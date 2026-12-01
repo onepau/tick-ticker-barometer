@@ -195,6 +195,10 @@ describe("capture targets", () => {
       "cartier-US",
       "rolex-CH",
     ]);
+    // The limit counts the pages left, not the pages listed before the filter.
+    const one = await listCaptureTargets(t.d1, { excludeRunId: run, limit: 1 });
+    expect(one).toHaveLength(1);
+    expect(one[0]!.brand_slug === "cartier" && one[0]!.market_code === "CH").toBe(false);
   });
 });
 

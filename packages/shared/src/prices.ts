@@ -600,18 +600,14 @@ export async function listCaptureTargets(
   if (f.brandSlugs?.length) inList("b.slug", f.brandSlugs);
   if (f.markets?.length) inList("u.market_code", f.markets);
   if (f.referenceIds?.length) inList("u.reference_id", f.referenceIds);
-  if (f.excludeRunId !== undefined) {
-    // An uncorrelated NOT IN is read once into a temporary index (about one row read
-    // per snapshot of the run). The correlated NOT EXISTS it replaces made SQLite scan
-    // the whole run for every URL: 561 x n rows read per call, which D1 bills.
-    where.push(
-      `(u.reference_id, u.market_code, u.source) NOT IN
-         (SELECT s.reference_id, s.market_code, s.source FROM price_snapshots s
-           WHERE s.run_id = ? AND s.source IS NOT NULL)`,
-    );
-    binds.push(f.excludeRunId);
-  }
-  const limit = f.limit !== undefined ? `LIMIT ${Math.max(0, f.limit | 0)}` : "";
+  // The resume filter (excludeRunId) is applied in code, not in SQL. Both SQL forms
+  // tried cost 561 x n rows read per call on D1, n being the run's snapshots: the
+  // correlated NOT EXISTS scanned the run for every URL, and the row-value NOT IN that
+  // replaced it did the same in production (6 million rows read on 1 December 2026,
+  // when the free plan allows 5 million a day). Reading the run's keys once costs one
+  // row per snapshot through idx_price_snapshots_run, whatever plan D1 picks.
+  const n = f.limit !== undefined ? Math.max(0, f.limit | 0) : undefined;
+  const limit = n !== undefined && f.excludeRunId === undefined ? `LIMIT ${n}` : "";
   const { results } = await db
     .prepare(
       `SELECT u.id AS url_id, u.reference_id, r.ref_code, r.slug AS reference_slug,
@@ -630,7 +626,25 @@ export async function listCaptureTargets(
     )
     .bind(...binds)
     .all<CaptureTarget>();
-  return results;
+  if (f.excludeRunId === undefined) return results;
+  const done = await capturedKeys(db, f.excludeRunId);
+  const left = results.filter((t) => !done.has(captureKey(t.reference_id, t.market_code, t.source)));
+  return n !== undefined ? left.slice(0, n) : left;
+}
+
+const captureKey = (referenceId: number, market: string, source: string): string =>
+  `${referenceId}\u0000${market}\u0000${source}`;
+
+/** reference × market × source keys that already have a snapshot in this run. */
+async function capturedKeys(db: D1Database, runId: number): Promise<Set<string>> {
+  const { results } = await db
+    .prepare(
+      `SELECT reference_id, market_code, source FROM price_snapshots
+        WHERE run_id = ? AND source IS NOT NULL`,
+    )
+    .bind(runId)
+    .all<{ reference_id: number; market_code: string; source: string }>();
+  return new Set(results.map((s) => captureKey(s.reference_id, s.market_code, s.source)));
 }
 
 /** The latest unfinished run with this trigger, if any. */

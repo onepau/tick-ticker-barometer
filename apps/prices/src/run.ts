@@ -182,7 +182,9 @@ export async function runCapture(
     }),
   );
 
-  const remaining = runnable(await listCaptureTargets(db, { ...o.filter, excludeRunId: runId })).length;
+  // Every result wrote a snapshot; deferred pages wrote none. Counting here instead of
+  // listing the targets a second time halves the rows each firing reads.
+  const remaining = targets.length - results.length;
   const counts = await countRunSnapshots(db, runId);
   // Manual runs close now; cron runs close when nothing is left.
   const finished = o.trigger === "manual" || remaining === 0;
