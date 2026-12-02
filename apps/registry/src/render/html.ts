@@ -1,7 +1,7 @@
 /**
  * Page chrome for the public registry: <head>, masthead, footer, breadcrumbs.
  * Adapted from the GPHG Index layout (tick-ticker-gphg/worker/src/lib/layout.js), with
- * the analytics and consent plumbing left out: this Worker sets no cookies, and every
+ * the analytics and consent plumbing left out: pages set no cookies (only sign-in does, see src/auth/session.ts), and every
  * page is complete server-rendered HTML and CSS. The only client script is the optional
  * Chart.js enhancement on a reference price page (`meta.bodyEnd`); the page reads the
  * same without it.
@@ -111,7 +111,7 @@ ${(meta.jsonld ?? []).map(jsonLdScript).join("\n")}
 ${bodyHtml}
 </main>
 <footer class="site-footer"><div class="wrap foot-in">
-  <span>Part of <a href="https://tick-ticker.com">tick-ticker.com</a> — the watch world, in data and words · <a href="https://gphg.tick-ticker.com/">GPHG Index</a> · <a href="https://onlywatch.tick-ticker.com/">Only Watch Index</a> · <a href="https://blog.tick-ticker.com/">Journal</a> · <a href="/contact">Contact</a></span>
+  <span>Part of <a href="https://tick-ticker.com">tick-ticker.com</a> — the watch world, in data and words · <a href="https://gphg.tick-ticker.com/">GPHG Index</a> · <a href="https://onlywatch.tick-ticker.com/">Only Watch Index</a> · <a href="https://blog.tick-ticker.com/">Journal</a> · <a href="/contact">Contact</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span>
   <span>Brand data: public records and Wikidata, reviewed by hand · independent project, not affiliated with any brand listed</span>
   <span>&copy; ${year}</span>
 </div></footer>
