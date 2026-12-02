@@ -21,6 +21,18 @@ PUBLIC_ORIGIN = "https://prices.tick-ticker.com"
 # "0" = off (price routes return 404). Paul sets "1" once the first January increases
 # are captured; each brand also needs brands.prices_public = 1.
 PRICES_PUBLIC = "0"
+# Master switch for reader accounts (/auth/*, /account*). "0" = those routes return 404;
+# /privacy and /terms are always served. Paul sets "1" at launch.
+UGC_ENABLED = "0"
+# Turnstile widget site key (public). Leave unset until the widget exists: with no
+# TURNSTILE_SECRET, sign-in and registration refuse to work (they fail closed).
+# TURNSTILE_SITE_KEY = ""
+# Sender for sign-in emails, a domain verified in Resend.
+# MAIL_FROM = "noreply@mail.tick-ticker.com"
+# Secrets (never in this file): AUTH_SECRET, TURNSTILE_SECRET, RESEND_API_KEY.
+# DEV_MODE = "1" is for local `wrangler dev` only: mail goes to the console and Turnstile
+# is skipped. It is ignored on any host except localhost, 127.0.0.1, [::1] and *.localhost.
+# Never set it in production.
 
 [[d1_databases]]
 binding = "DB"

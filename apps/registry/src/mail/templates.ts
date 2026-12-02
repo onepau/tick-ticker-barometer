@@ -1,0 +1,23 @@
+/** Plain text first, with a minimal HTML twin. Content is fixed text plus one link. */
+import { escapeHtml } from "../render/html.ts";
+import type { MailMessage } from "./index.ts";
+
+const EXPIRY = "The link works once and expires in 15 minutes.";
+const IGNORE = "If you did not ask for this, you can ignore this email: nothing happens unless the link is used.";
+
+function build(to: string, subject: string, intro: string, action: string, link: string): MailMessage {
+  const text = `${intro}\n\n${action}:\n${link}\n\n${EXPIRY}\n${IGNORE}\n\ntick-ticker brand registry`;
+  const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;line-height:1.5;color:#222">
+<p>${escapeHtml(intro)}</p>
+<p><a href="${escapeHtml(link)}">${escapeHtml(action)}</a></p>
+<p style="color:#555">${escapeHtml(EXPIRY)} ${escapeHtml(IGNORE)}</p>
+<p style="color:#555">tick-ticker brand registry</p>
+</body></html>`;
+  return { to, subject, text, html };
+}
+
+export const confirmRegistrationEmail = (to: string, link: string): MailMessage =>
+  build(to, "Confirm your tick-ticker account", "Thank you for registering. Please confirm your email address to finish creating your account.", "Confirm your account", link);
+
+export const signInEmail = (to: string, link: string): MailMessage =>
+  build(to, "Your tick-ticker sign-in link", "Use this link to sign in to your tick-ticker account.", "Sign in", link);
