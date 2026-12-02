@@ -25,6 +25,7 @@ import {
   type SeriesPoint,
 } from "@baromontres/shared/price-public";
 import { crumbs, escapeHtml, layout } from "./html.ts";
+import { commentsSection, type CommentsOpts } from "./comments.ts";
 import { breadcrumbLd, safeUrl, type Page } from "./pages.ts";
 
 export const METHODOLOGY_PATH = "/prices/methodology";
@@ -267,6 +268,7 @@ export async function referencePricePage(
   db: D1Database,
   origin: string,
   slug: string,
+  comments?: CommentsOpts,
 ): Promise<Page | null> {
   const ref = await getPublicReference(db, slug);
   if (!ref) return null;
@@ -291,6 +293,7 @@ export async function referencePricePage(
       ", ",
     )}, with dated history and tax treatment. Last checked ${lastChecked}.`;
 
+  const discuss = await commentsSection(db, ref, comments ?? { enabled: false, page: 1 });
   const body = `${crumbs([
     { name: "Prices", href: "/prices" },
     { name: ref.brand_name, href: `/brand/${ref.brand_slug}` },
@@ -303,7 +306,8 @@ export async function referencePricePage(
   <section class="block"><h2>Current list price by market</h2>${currentCards(series)}
     <p class="small">Prices are captured from public pages, not quoted by tick-ticker, and tick-ticker does not sell watches. See the <a href="${METHODOLOGY_PATH}">methodology</a> for sources, tax treatment and corrections. <a href="/contact?page=/prices/${escapeHtml(ref.slug)}">Report a correction</a>.</p></section>
   <section class="block"><h2>Price history</h2>${historyTable(series)}${chart.html}</section>
-  ${comparisonSection(series, fx)}`;
+  ${comparisonSection(series, fx)}
+  ${discuss.html}`;
 
   return {
     html: layout(
@@ -314,6 +318,7 @@ export async function referencePricePage(
         canonical: `/prices/${ref.slug}`,
         navCurrent: "/prices",
         pricesNav: true,
+        noindex: discuss.noindex,
         jsonld: referenceJsonLd(origin, ref, series),
         bodyEnd: chart.script,
       },

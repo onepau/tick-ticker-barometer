@@ -14,7 +14,7 @@ export interface QueueSlot {
   note?: string;
 }
 
-function shell(origin: string, path: string, title: string, trail: { name: string; href?: string }[], body: string): Page {
+export function shell(origin: string, path: string, title: string, trail: { name: string; href?: string }[], body: string): Page {
   const nav = [
     ["/admin", "Dashboard"],
     ["/admin/contact", "Contact inbox"],
