@@ -32,6 +32,8 @@ import {
 } from "@baromontres/shared/price-public";
 import { registerAdmin } from "./admin/index.ts";
 import { errorPageHtml } from "./render/html.ts";
+import { ugcEnabled, type AuthEnv } from "./auth/config.ts";
+import { registerAuthRoutes } from "./routes/auth.ts";
 import { llmsTxt } from "./render/llms.ts";
 import { DEFAULT_SALT, MAX_BODY_BYTES, cleanPage, makeToken, readValues, submitContact } from "./contact.ts";
 import { contactMessagePage, contactPage, contactThanksPage } from "./render/contact.ts";
@@ -47,7 +49,7 @@ import {
   type PageOpts,
 } from "./render/pages.ts";
 
-export interface RegistryEnv {
+export interface RegistryEnv extends AuthEnv {
   DB: D1Database;
   /** Public origin for canonical URLs and the sitemap; defaults to REGISTRY_ORIGIN. */
   PUBLIC_ORIGIN?: string;
@@ -153,12 +155,21 @@ async function cachedPage(
   }
   const built = await build();
   if (!built) return notFoundPage(c);
-  const res = new Response(built.body, {
+  const res = new Response(withSignInLink(c, contentType, built.body), {
     status: 200,
     headers: { ...HTML_HEADERS, "Content-Type": contentType, ...extraHeaders },
   });
   if (cache) waitUntil(c, cache.put(key, res.clone()));
   return res;
+}
+
+/**
+ * While accounts are on, cached HTML gets a plain "Sign in" link in the masthead. It is the
+ * same bytes for every visitor: cached pages never read the session cookie.
+ */
+function withSignInLink(c: Context<Env>, contentType: string, body: string): string {
+  if (!ugcEnabled(c.env) || !contentType.startsWith("text/html")) return body;
+  return body.replace("</nav>\n</div></header>", '<a href="/auth/login">Sign in</a></nav>\n</div></header>');
 }
 
 function notFoundPage(c: Context<Env>): Response {
@@ -428,6 +439,13 @@ export function createRegistryApp(): Hono<Env> {
     }
   });
 
+  // ── Reader accounts (/auth/*, /account*; 404 unless UGC_ENABLED) and /privacy, /terms ──
+  registerAuthRoutes(app, {
+    originOf,
+    notFound: notFoundPage,
+    waitUntil,
+    cached: (c, build) => htmlPage(c, "", build),
+  });
   registerAdmin(app);
 
   app.get("/llms.txt", (c) =>
@@ -438,7 +456,7 @@ export function createRegistryApp(): Hono<Env> {
   );
 
   app.get("/robots.txt", (c) =>
-    c.text(`User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${originOf(c)}/sitemap.xml\n`, 200, {
+    c.text(`User-agent: *\nAllow: /\nDisallow: /auth/\nDisallow: /account\nDisallow: /admin\n\nSitemap: ${originOf(c)}/sitemap.xml\n`, 200, {
       "Cache-Control": "public, max-age=3600",
     }),
   );
