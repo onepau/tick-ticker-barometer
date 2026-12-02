@@ -33,6 +33,12 @@ UGC_ENABLED = "0"
 # DEV_MODE = "1" is for local `wrangler dev` only: mail goes to the console and Turnstile
 # is skipped. It is ignored on any host except localhost, 127.0.0.1, [::1] and *.localhost.
 # Never set it in production.
+# /admin: Cloudflare Access team domain. ACCESS_AUD (the Access application's Audience tag)
+# and ADMIN_EMAILS (comma-separated allowlist) are set by Paul; with ACCESS_AUD empty,
+# /admin returns 403 to everyone. ADMIN_SECRET (CSRF) is a secret: `wrangler secret put`.
+ACCESS_TEAM_DOMAIN = "citesite.cloudflareaccess.com"
+ACCESS_AUD = ""
+ADMIN_EMAILS = ""
 
 [[d1_databases]]
 binding = "DB"

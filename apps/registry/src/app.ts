@@ -30,6 +30,7 @@ import {
   listReferenceFeedRows,
   pricesEnabled,
 } from "@baromontres/shared/price-public";
+import { registerAdmin } from "./admin/index.ts";
 import { errorPageHtml } from "./render/html.ts";
 import { ugcEnabled, type AuthEnv } from "./auth/config.ts";
 import { registerAuthRoutes } from "./routes/auth.ts";
@@ -58,6 +59,11 @@ export interface RegistryEnv extends AuthEnv {
    * Each brand also needs brands.prices_public = 1.
    */
   PRICES_PUBLIC?: string;
+  /** Access team domain, Access application AUD, admin email allowlist and CSRF secret: see src/admin. */
+  ACCESS_TEAM_DOMAIN?: string;
+  ACCESS_AUD?: string;
+  ADMIN_EMAILS?: string;
+  ADMIN_SECRET?: string;
   /** Salt for the contact form's signed timestamp and IP hash; a default is used if unset. */
   CONTACT_SALT?: string;
 }
@@ -440,6 +446,7 @@ export function createRegistryApp(): Hono<Env> {
     waitUntil,
     cached: (c, build) => htmlPage(c, "", build),
   });
+  registerAdmin(app);
 
   app.get("/llms.txt", (c) =>
     c.text(llmsTxt(originOf(c), pricesEnabled(c.env)), 200, {
@@ -449,7 +456,7 @@ export function createRegistryApp(): Hono<Env> {
   );
 
   app.get("/robots.txt", (c) =>
-    c.text(`User-agent: *\nAllow: /\nDisallow: /auth/\nDisallow: /account\n\nSitemap: ${originOf(c)}/sitemap.xml\n`, 200, {
+    c.text(`User-agent: *\nAllow: /\nDisallow: /auth/\nDisallow: /account\nDisallow: /admin\n\nSitemap: ${originOf(c)}/sitemap.xml\n`, 200, {
       "Cache-Control": "public, max-age=3600",
     }),
   );
