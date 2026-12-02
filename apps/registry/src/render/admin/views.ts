@@ -14,10 +14,11 @@ export interface QueueSlot {
   note?: string;
 }
 
-function shell(origin: string, path: string, title: string, trail: { name: string; href?: string }[], body: string): Page {
+export function shell(origin: string, path: string, title: string, trail: { name: string; href?: string }[], body: string): Page {
   const nav = [
     ["/admin", "Dashboard"],
     ["/admin/contact", "Contact inbox"],
+    ["/admin/prices", "Reader prices"],
     ["/admin/log", "Audit log"],
   ]
     .map(([h, l]) => `<a href="${h}"${h === path ? ' aria-current="page"' : ""}>${l}</a>`)
@@ -33,8 +34,8 @@ function shell(origin: string, path: string, title: string, trail: { name: strin
   };
 }
 
-const hidden = (csrf: string) => `<input type="hidden" name="csrf" value="${escapeHtml(csrf)}">`;
-const pagerLinks = (base: string, page: number, total: number, size: number): string => {
+export const hidden = (csrf: string) => `<input type="hidden" name="csrf" value="${escapeHtml(csrf)}">`;
+export const pagerLinks = (base: string, page: number, total: number, size: number): string => {
   const pages = Math.max(1, Math.ceil(total / size));
   if (pages === 1) return "";
   const sep = base.includes("?") ? "&" : "?";

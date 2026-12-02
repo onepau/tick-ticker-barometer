@@ -26,6 +26,8 @@ import {
 } from "@baromontres/shared/price-public";
 import { crumbs, escapeHtml, layout } from "./html.ts";
 import { breadcrumbLd, safeUrl, type Page } from "./pages.ts";
+import { readerPricesSection } from "./contribute.ts";
+import { listApprovedForReference } from "../ugc/prices.ts";
 
 export const METHODOLOGY_PATH = "/prices/methodology";
 /** Pinned Chart.js from cdnjs, with the subresource hash cdnjs publishes for this file. */
@@ -267,6 +269,7 @@ export async function referencePricePage(
   db: D1Database,
   origin: string,
   slug: string,
+  opts: { readerPrices?: boolean } = {},
 ): Promise<Page | null> {
   const ref = await getPublicReference(db, slug);
   if (!ref) return null;
@@ -282,6 +285,15 @@ export async function referencePricePage(
     .sort()
     .pop()!;
   const fx = await getFxSnapshot(db, lastChecked);
+  // Reader reports (UGC_ENABLED): approved rows only, in a section apart from every official figure.
+  let readers = "";
+  if (opts.readerPrices) {
+    try {
+      readers = readerPricesSection(ref.slug, await listApprovedForReference(db, ref.id));
+    } catch {
+      readers = ""; // migration 0014 not applied yet
+    }
+  }
   const title = referenceTitle(ref);
   const chart = chartSection(series);
   const facts = factsLine(ref);
@@ -303,7 +315,8 @@ export async function referencePricePage(
   <section class="block"><h2>Current list price by market</h2>${currentCards(series)}
     <p class="small">Prices are captured from public pages, not quoted by tick-ticker, and tick-ticker does not sell watches. See the <a href="${METHODOLOGY_PATH}">methodology</a> for sources, tax treatment and corrections. <a href="/contact?page=/prices/${escapeHtml(ref.slug)}">Report a correction</a>.</p></section>
   <section class="block"><h2>Price history</h2>${historyTable(series)}${chart.html}</section>
-  ${comparisonSection(series, fx)}`;
+  ${comparisonSection(series, fx)}
+  ${readers}`;
 
   return {
     html: layout(

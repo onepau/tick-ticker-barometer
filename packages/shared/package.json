@@ -11,7 +11,8 @@
     "./api": "./src/api.ts",
     "./registry": "./src/registry.ts",
     "./slug": "./src/slug.ts",
-    "./price-public": "./src/price-public.ts"
+    "./price-public": "./src/price-public.ts",
+    "./parse-price": "./src/parse-price.ts"
   },
   "scripts": {
     "build": "tsc --noEmit",
