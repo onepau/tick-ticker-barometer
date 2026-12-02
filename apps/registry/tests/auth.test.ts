@@ -377,6 +377,45 @@ describe("Turnstile", () => {
   });
 });
 
+describe("DEV_MODE only works on a local host", () => {
+  const onHost = (host: string, path: string, init: RequestInit = {}, e: Record<string, unknown> = {}) =>
+    app.request(`https://${host}${path}`, init, env(e), ctx());
+  const loginBody = async () => new URLSearchParams({ email: "a@example.com", website: "", t: await formToken() });
+
+  it("on prices.tick-ticker.com it is ignored: no AUTH_SECRET means 503, and Turnstile is still required", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect((await onHost("prices.tick-ticker.com", "/auth/login", {}, { AUTH_SECRET: undefined })).status).toBe(503);
+    expect((await onHost("prices.tick-ticker.com", "/account", {}, { AUTH_SECRET: undefined })).status).toBe(503);
+    // With a secret but no Turnstile secret: unavailable, not open.
+    const res = await onHost("prices.tick-ticker.com", "/auth/login", { method: "POST", body: await loginBody(), headers: { origin: ORIGIN, "content-type": "application/x-www-form-urlencoded" } });
+    expect(res.status).toBe(503);
+    // With Turnstile configured but no token, the check still runs.
+    const res2 = await onHost("prices.tick-ticker.com", "/auth/login", { method: "POST", body: await loginBody(), headers: { origin: ORIGIN, "content-type": "application/x-www-form-urlencoded" } }, { TURNSTILE_SECRET: "s" });
+    expect(res2.status).toBe(400);
+    expect(mailer.sent).toHaveLength(0);
+    expect(warn.mock.calls.length).toBeLessThanOrEqual(1);
+  });
+
+  it("without the injected test mailer, DEV_MODE on a real host does not fall back to the console", async () => {
+    const res = await onHost("prices.tick-ticker.com", "/auth/login", { method: "POST", body: await loginBody(), headers: { origin: ORIGIN, "content-type": "application/x-www-form-urlencoded" } }, { MAILER: undefined });
+    expect(res.status).toBe(503);
+  });
+
+  it("on localhost, 127.0.0.1, [::1] and *.localhost it still works", async () => {
+    for (const h of ["localhost:8787", "127.0.0.1:8787", "[::1]:8787", "dev.localhost"]) {
+      expect((await onHost(h, "/auth/login", {}, { AUTH_SECRET: undefined })).status, h).toBe(200);
+    }
+    const res = await onHost("localhost", "/auth/login", { method: "POST", body: await loginBody(), headers: { origin: ORIGIN, "content-type": "application/x-www-form-urlencoded" } });
+    expect(res.status).toBe(200);
+    expect(mailer.sent).toHaveLength(0); // unknown address: generic page, no mail
+  });
+
+  it("a look-alike host does not count as local", async () => {
+    for (const h of ["localhost.evil.example", "evil-localhost", "127.0.0.1.evil.example"])
+      expect((await onHost(h, "/auth/login", {}, { AUTH_SECRET: undefined })).status, h).toBe(503);
+  });
+});
+
 describe("session cookie", () => {
   it("is __Host-tt_sid, Secure, HttpOnly, SameSite=Lax, Path=/, with no Domain, and hashed in the database", async () => {
     const cookie = await signUp();

@@ -31,7 +31,8 @@ UGC_ENABLED = "0"
 # MAIL_FROM = "noreply@mail.tick-ticker.com"
 # Secrets (never in this file): AUTH_SECRET, TURNSTILE_SECRET, RESEND_API_KEY.
 # DEV_MODE = "1" is for local `wrangler dev` only: mail goes to the console and Turnstile
-# is skipped. Never set it in production.
+# is skipped. It is ignored on any host except localhost, 127.0.0.1, [::1] and *.localhost.
+# Never set it in production.
 
 [[d1_databases]]
 binding = "DB"

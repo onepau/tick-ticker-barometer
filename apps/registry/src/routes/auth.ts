@@ -9,7 +9,7 @@ import type { Context, Hono } from "hono";
 import type { RegistryEnv } from "../app.ts";
 import { MAX_BODY_BYTES, checkToken, makeToken } from "../contact.ts";
 import { DELETE_PHRASE, deleteAccount, exportAccount, renameUser } from "../auth/account.ts";
-import { authSecret, devMode, ugcEnabled } from "../auth/config.ts";
+import { authSecret, devMode, effectiveEnv, ugcEnabled } from "../auth/config.ts";
 import { hmacHex, timingSafeEqual, TOKEN_SHAPE } from "../auth/crypto.ts";
 import { completeSignIn, consumeToken, hashEmail, peekToken, requestRegistration, requestSignIn, type RequestContext, type RequestOutcome } from "../auth/service.ts";
 import { clearCookieHeader, createSession, endAllSessions, endSession, loadSession, readCookie, type Session } from "../auth/session.ts";
@@ -47,6 +47,15 @@ export function registerAuthRoutes(app: Hono<E>, deps: AuthDeps): void {
   app.get("/terms", (c) => deps.cached(c, async () => termsPage(originOf(c))));
 
   // ── Behind the master switch ─────────────────────────────────────────────
+  // First: DEV_MODE only counts on a local host (see effectiveEnv).
+  const devGuard = async (c: Context<E>, next: () => Promise<void>) => {
+    c.env = effectiveEnv(c.env, new URL(c.req.url).hostname);
+    return next();
+  };
+  app.use("/auth/*", devGuard);
+  app.use("/account", devGuard);
+  app.use("/account/*", devGuard);
+
   const gate = async (c: Context<E>, next: () => Promise<void>) => {
     if (!ugcEnabled(c.env)) return deps.notFound(c);
     return next();
