@@ -21,6 +21,12 @@ PUBLIC_ORIGIN = "https://prices.tick-ticker.com"
 # "0" = off (price routes return 404). Paul sets "1" once the first January increases
 # are captured; each brand also needs brands.prices_public = 1.
 PRICES_PUBLIC = "0"
+# /admin: Cloudflare Access team domain. ACCESS_AUD (the Access application's Audience tag)
+# and ADMIN_EMAILS (comma-separated allowlist) are set by Paul; with ACCESS_AUD empty,
+# /admin returns 403 to everyone. ADMIN_SECRET (CSRF) is a secret: `wrangler secret put`.
+ACCESS_TEAM_DOMAIN = "citesite.cloudflareaccess.com"
+ACCESS_AUD = ""
+ADMIN_EMAILS = ""
 
 [[d1_databases]]
 binding = "DB"
