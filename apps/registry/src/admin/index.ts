@@ -14,6 +14,8 @@ import type { Page } from "../render/pages.ts";
 import { verifyAccessJwt, type AccessConfig } from "./access.ts";
 import { countContact, deleteContact, getContact, listContact, setContactStatus } from "./contact.ts";
 import { listLog, logAction } from "./log.ts";
+import { registerPriceAdmin } from "./prices.ts";
+import { countByStatus } from "../ugc/prices.ts";
 
 /** Admin-only settings, on top of the registry's own. */
 export interface AdminEnv extends RegistryEnv, AccessConfig {
@@ -96,9 +98,13 @@ export function registerAdmin(app: Hono<{ Bindings: RegistryEnv }>): void {
     } catch {
       slots.push({ label: "Contact messages (new)", count: null, note: "table unavailable" });
     }
+    try {
+      slots.push({ label: "Reader-reported prices (pending)", href: "/admin/prices", count: (await countByStatus(c.env.DB)).pending });
+    } catch {
+      slots.push({ label: "Reader-reported prices (pending)", count: null, note: "table unavailable" });
+    }
     // Slots later units fill. No tables exist for these yet.
     slots.push(
-      { label: "Reader-reported prices (pending)", count: null, note: "arrives with reader prices" },
       { label: "Comments (pending and reported)", count: null, note: "arrives with comments" },
       { label: "Users (search, suspend, ban)", count: null, note: "arrives with reader accounts" },
     );
@@ -157,6 +163,21 @@ export function registerAdmin(app: Hono<{ Bindings: RegistryEnv }>): void {
     } catch {
       return unavailable(c);
     }
+  });
+
+  registerPriceAdmin(admin, {
+    origin,
+    html,
+    csrf,
+    unavailable,
+    waitUntil: (c, p) => {
+      try {
+        c.executionCtx.waitUntil(p);
+      } catch {
+        p.catch(() => {});
+      }
+    },
+    pageNo,
   });
 
   // Anything else under /admin is a 404 inside the guard, never the public 404 page.

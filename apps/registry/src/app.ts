@@ -34,6 +34,7 @@ import { registerAdmin } from "./admin/index.ts";
 import { errorPageHtml } from "./render/html.ts";
 import { ugcEnabled, type AuthEnv } from "./auth/config.ts";
 import { registerAuthRoutes } from "./routes/auth.ts";
+import { registerContributeRoutes } from "./routes/contribute.ts";
 import { llmsTxt } from "./render/llms.ts";
 import { DEFAULT_SALT, MAX_BODY_BYTES, cleanPage, makeToken, readValues, submitContact } from "./contact.ts";
 import { contactMessagePage, contactPage, contactThanksPage } from "./render/contact.ts";
@@ -337,7 +338,7 @@ export function createRegistryApp(): Hono<Env> {
     const { brand, ref } = c.req.param();
     const slug = `${brand}/${ref}`;
     if (slug !== slug.toLowerCase()) return c.redirect(`/prices/${slug.toLowerCase()}`, 301);
-    return htmlPage(c, "", () => referencePricePage(c.env.DB, originOf(c), slug));
+    return htmlPage(c, "", () => referencePricePage(c.env.DB, originOf(c), slug, { readerPrices: ugcEnabled(c.env) }));
   });
 
   app.get("/sitemap.xml", (c) =>
@@ -446,6 +447,7 @@ export function createRegistryApp(): Hono<Env> {
     waitUntil,
     cached: (c, build) => htmlPage(c, "", build),
   });
+  registerContributeRoutes(app, { originOf, notFound: notFoundPage });
   registerAdmin(app);
 
   app.get("/llms.txt", (c) =>
@@ -456,7 +458,7 @@ export function createRegistryApp(): Hono<Env> {
   );
 
   app.get("/robots.txt", (c) =>
-    c.text(`User-agent: *\nAllow: /\nDisallow: /auth/\nDisallow: /account\nDisallow: /admin\n\nSitemap: ${originOf(c)}/sitemap.xml\n`, 200, {
+    c.text(`User-agent: *\nAllow: /\nDisallow: /auth/\nDisallow: /account\nDisallow: /contribute/\nDisallow: /admin\n\nSitemap: ${originOf(c)}/sitemap.xml\n`, 200, {
       "Cache-Control": "public, max-age=3600",
     }),
   );
