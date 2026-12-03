@@ -251,6 +251,113 @@ describe("metadata stripping", () => {
   });
 });
 
+// ── Orientation is the one EXIF tag that survives ──
+
+/** A TIFF block with Make, Orientation (when given), a GPS IFD pointer and a GPS payload. */
+function tiffWithGps(le: boolean, orientation: number | null): Uint8Array {
+  const out: number[] = [];
+  const p16 = (n: number) => (le ? out.push(n & 255, n >> 8) : out.push(n >> 8, n & 255));
+  const p32 = (n: number) => (le ? out.push(n & 255, (n >> 8) & 255, (n >> 16) & 255, n >>> 24) : out.push(n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255));
+  out.push(...(le ? [0x49, 0x49] : [0x4d, 0x4d]));
+  p16(42);
+  p32(8);
+  const entries = orientation === null ? 2 : 3;
+  p16(entries);
+  p16(0x010f); p16(2); p32(8); p32(8 + 2 + entries * 12 + 4); // Make: ASCII, 8 chars at an offset
+  if (orientation !== null) (p16(0x0112), p16(3), p32(1), p16(orientation), p16(0));
+  p16(0x8825); p16(4); p32(1); p32(8 + 2 + entries * 12 + 4 + 8); // GPS IFD pointer
+  p32(0); // next IFD
+  out.push(...enc("MAKEMARK")); // Make data
+  p16(1); p16(2); p16(2); p32(0); p32(0); // GPS IFD: one entry
+  out.push(...enc("GPSMARK-47.37N-8.54E"));
+  return Uint8Array.from(out);
+}
+const exifPayload = (tiff: Uint8Array) => cat(enc("Exif\0\0"), tiff);
+const jpegWith = (...segs: Uint8Array[]) => cat(u8(0xff, 0xd8), ...segs, jseg(0xc0, u8(8, 0, 16, 0, 16, 1, 1, 0x11, 0)), jseg(0xda, u8(1, 1, 0, 0, 63, 0)), SCAN, u8(0xff, 0xd9));
+/** The minimal APP1 expected for orientation `o`. */
+function minimalApp1(o: number, le: boolean) {
+  const t = new Uint8Array(26);
+  const dv = new DataView(t.buffer);
+  t.set(le ? [0x49, 0x49] : [0x4d, 0x4d]);
+  dv.setUint16(2, 42, le); dv.setUint32(4, 8, le); dv.setUint16(8, 1, le); dv.setUint16(10, 0x0112, le);
+  dv.setUint16(12, 3, le); dv.setUint32(14, 1, le); dv.setUint16(18, o, le);
+  return t;
+}
+
+describe("orientation is kept", () => {
+  for (const le of [true, false]) {
+    const order = le ? "little-endian (II)" : "big-endian (MM)";
+    it(`JPEG ${order}: GPS + Orientation 6 becomes exactly the minimal APP1`, () => {
+      const src = jpegWith(jseg(0xe1, exifPayload(tiffWithGps(le, 6))));
+      expect(has(src, "GPSMARK")).toBe(true);
+      const out = (stripPhoto(src) as { ok: true; bytes: Uint8Array }).bytes;
+      for (const s of ["GPSMARK", "MAKEMARK", "47.37"]) expect(has(out, s)).toBe(false);
+      const expected = cat(u8(0xff, 0xd8), jseg(0xe1, exifPayload(minimalApp1(6, le))), jseg(0xc0, u8(8, 0, 16, 0, 16, 1, 1, 0x11, 0)), jseg(0xda, u8(1, 1, 0, 0, 63, 0)), SCAN, u8(0xff, 0xd9));
+      expect(Buffer.from(out).equals(Buffer.from(expected))).toBe(true);
+      expect(out.length).toBe(stripPhoto(jpegWith()).ok ? (stripPhoto(jpegWith()) as { bytes: Uint8Array }).bytes.length + 36 : -1); // 2+2 header + 6 + 26
+    });
+    it(`WebP ${order}: rebuilds a minimal EXIF chunk and keeps the VP8X flag`, () => {
+      const src = riff(vp8x(0x20 | 0x08), VP8, wchunk("EXIF", tiffWithGps(le, 8)));
+      expect(has(src, "GPSMARK")).toBe(true);
+      const out = (stripPhoto(src) as { ok: true; bytes: Uint8Array }).bytes;
+      expect(has(out, "GPSMARK")).toBe(false);
+      expect(Buffer.from(out).equals(Buffer.from(riff(vp8x(0x20 | 0x08), VP8, wchunk("EXIF", minimalApp1(8, le)))))).toBe(true);
+      expect(new DataView(out.buffer, out.byteOffset).getUint32(4, true)).toBe(out.length - 8);
+    });
+  }
+  it("WebP: an EXIF chunk with the Exif prefix works too, and XMP still goes", () => {
+    const src = riff(vp8x(0x2c), VP8, wchunk("EXIF", exifPayload(tiffWithGps(true, 3))), wchunk("XMP ", enc("<x:xmpmeta/>")));
+    const out = (stripPhoto(src) as { ok: true; bytes: Uint8Array }).bytes;
+    expect(Buffer.from(out).equals(Buffer.from(riff(vp8x(0x28), VP8, wchunk("EXIF", minimalApp1(3, true)))))).toBe(true);
+  });
+  it("Orientation 1 or missing: no APP1 / EXIF at all", () => {
+    for (const o of [1, null]) {
+      const j = (stripPhoto(jpegWith(jseg(0xe1, exifPayload(tiffWithGps(true, o))))) as { bytes: Uint8Array }).bytes;
+      expect(Buffer.from(j).equals(Buffer.from(jpegWith()))).toBe(true);
+      const w = (stripPhoto(riff(vp8x(0x28), VP8, wchunk("EXIF", tiffWithGps(false, o)))) as { bytes: Uint8Array }).bytes;
+      expect(Buffer.from(w).equals(Buffer.from(riff(vp8x(0x20), VP8)))).toBe(true);
+    }
+  });
+  it("corrupt EXIF: image accepted, APP1 dropped", () => {
+    const good = tiffWithGps(true, 6);
+    const corrupt = [
+      good.slice(0, 12), // truncated inside the IFD
+      cat(enc("XX"), good.slice(2)), // bad byte order
+      (() => { const g = good.slice(); g[4] = 0xff; g[5] = 0xff; return g; })(), // IFD offset out of range
+      (() => { const g = good.slice(); g[8] = 0xff; g[9] = 0xff; return g; })(), // entry count overruns
+      (() => { const g = good.slice(); g[24] = 9; return g; })(), // Orientation with a wrong type
+      (() => { const g = good.slice(); g[30] = 99; return g; })(), // value out of range
+      new Uint8Array(0),
+    ];
+    for (const c of corrupt) {
+      const j = stripPhoto(jpegWith(jseg(0xe1, exifPayload(c))));
+      expect(j.ok).toBe(true);
+      expect(Buffer.from((j as { bytes: Uint8Array }).bytes).equals(Buffer.from(jpegWith()))).toBe(true);
+      const w = stripPhoto(riff(vp8x(0x28), VP8, wchunk("EXIF", c)));
+      expect(w.ok).toBe(true);
+      expect(Buffer.from((w as { bytes: Uint8Array }).bytes).equals(Buffer.from(riff(vp8x(0x20), VP8)))).toBe(true);
+    }
+  });
+  it("only the first Exif APP1 counts and XMP APP1 is never mistaken for it", () => {
+    const j = jpegWith(jseg(0xe1, enc("http://ns.adobe.com/xap/1.0/\0<x/>")), jseg(0xe1, exifPayload(tiffWithGps(true, 6))), jseg(0xe1, exifPayload(tiffWithGps(true, 3))));
+    const out = (stripPhoto(j) as { bytes: Uint8Array }).bytes;
+    expect(out.length).toBe(jpegWith().length + 36);
+    expect(has(out, minimalApp1(6, true))).toBe(true);
+  });
+  it("the uploaded object keeps the orientation end to end", async () => {
+    const cookie = await signUp();
+    expect((await submit(cookie, { bytes: jpegWith(jseg(0xe1, exifPayload(tiffWithGps(false, 6))))})).status).toBe(303);
+    const out = stored(rows()[0]!.photo_key);
+    expect(has(out, minimalApp1(6, false))).toBe(true);
+    expect(has(out, "GPSMARK")).toBe(false);
+  });
+  it("PNG eXIf is still dropped, orientation included", () => {
+    const src = cat(PNG_SIG, IHDR, pchunk("eXIf", exifPayload(tiffWithGps(true, 6))), IDAT, IEND);
+    const out = (stripPhoto(src) as { bytes: Uint8Array }).bytes;
+    expect(Buffer.from(out).equals(Buffer.from(cat(PNG_SIG, IHDR, IDAT, IEND)))).toBe(true);
+  });
+});
+
 describe("upload", () => {
   it("stores the stripped object under p/<128-bit hex> and records it", async () => {
     const cookie = await signUp();

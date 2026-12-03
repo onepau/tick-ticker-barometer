@@ -6,14 +6,16 @@
  * allows 10 ms) and leaves the pixels byte-identical. Malformed files are rejected.
  *
  *   JPEG  drops APP1 (EXIF, XMP), APP13 (Photoshop/IPTC) and COM; stops at EOI, so
- *         anything appended after the image is dropped too.
+ *         anything appended after the image is dropped too. If the Exif APP1 holds an
+ *         Orientation of 2-8, a fresh minimal APP1 with only that tag replaces it (no GPS,
+ *         no maker notes, no thumbnail); malformed EXIF is dropped silently.
  *   PNG   drops tEXt, iTXt, zTXt and eXIf; stops after IEND. Chunk CRCs are not checked
  *         (that would mean a pass over every byte); a bad CRC only breaks the image.
  *   WebP  drops EXIF and XMP chunks, rewrites the RIFF size and clears the EXIF and XMP
- *         flags in VP8X.
+ *         flags in VP8X; a rebuilt minimal EXIF chunk (Orientation only) keeps the EXIF flag.
  *
- * Note: EXIF also carries the orientation. Phone photos taken sideways will show
- * unrotated once it is gone; see the PR notes.
+ * Orientation is the one EXIF tag kept, so sideways phone photos still display upright.
+ * PNG's eXIf chunk is dropped outright (rare; orientation is not preserved there).
  */
 
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
@@ -49,21 +51,81 @@ const u32be = (b: Uint8Array, i: number): number =>
 const u32le = (b: Uint8Array, i: number): number =>
   (b[i]! | (b[i + 1]! << 8) | (b[i + 2]! << 16) | (b[i + 3]! << 24)) >>> 0;
 
-/** Concatenate kept ranges into one fresh array (one allocation, one copy per range). */
-function join(
-  b: Uint8Array,
-  ranges: Array<[number, number]>,
-  extra?: (out: Uint8Array) => void,
-): Uint8Array {
+type Part = [number, number] | Uint8Array;
+
+/** Concatenate kept ranges (and synthesized byte runs) into one fresh array. */
+function join(b: Uint8Array, parts: Part[], extra?: (out: Uint8Array) => void): Uint8Array {
+  // Nothing was dropped or added: no copy at all.
+  if (!extra && parts.length > 0 && parts.every((r, i) => Array.isArray(r) && (i === 0 ? r[0] === 0 : r[0] === (parts[i - 1] as [number, number])[1]) && (i < parts.length - 1 || r[1] === b.length))) return b;
   let n = 0;
-  for (const [s, e] of ranges) n += e - s;
+  for (const r of parts) n += Array.isArray(r) ? r[1] - r[0] : r.length;
   const out = new Uint8Array(n);
   let o = 0;
-  for (const [s, e] of ranges) {
-    out.set(b.subarray(s, e), o);
-    o += e - s;
+  for (const r of parts) {
+    const chunk = Array.isArray(r) ? b.subarray(r[0], r[1]) : r;
+    out.set(chunk, o);
+    o += chunk.length;
   }
   extra?.(out);
+  return out;
+}
+
+/**
+ * Orientation (2-8) from a TIFF block (the bytes after "Exif\0\0"), or 0 when it is 1,
+ * missing or the block is malformed. Every offset is bounds-checked; never throws.
+ */
+function exifOrientation(t: Uint8Array): { value: number; le: boolean } | 0 {
+  if (t.length < 8) return 0;
+  const le = t[0] === 0x49 && t[1] === 0x49;
+  if (!le && !(t[0] === 0x4d && t[1] === 0x4d)) return 0;
+  const u16 = (i: number) => (le ? t[i]! | (t[i + 1]! << 8) : (t[i]! << 8) | t[i + 1]!);
+  const u32 = (i: number) => (le ? u32le(t, i) : u32be(t, i));
+  if (u16(2) !== 42) return 0;
+  const ifd = u32(4);
+  if (ifd < 8 || ifd + 2 > t.length) return 0;
+  const count = u16(ifd);
+  if (ifd + 2 + count * 12 > t.length) return 0;
+  for (let i = 0; i < count; i++) {
+    const e = ifd + 2 + i * 12;
+    if (u16(e) !== 0x0112) continue;
+    if (u16(e + 2) !== 3 || u32(e + 4) !== 1) return 0;
+    const value = u16(e + 8);
+    return value >= 2 && value <= 8 ? { value, le } : 0;
+  }
+  return 0;
+}
+
+/** A TIFF block holding only Orientation: header, IFD0 with one SHORT entry, next-IFD offset 0 (26 bytes). */
+function minimalTiff(o: { value: number; le: boolean }): Uint8Array {
+  const t = new Uint8Array(26);
+  const dv = new DataView(t.buffer);
+  t.set(o.le ? [0x49, 0x49] : [0x4d, 0x4d]);
+  dv.setUint16(2, 42, o.le);
+  dv.setUint32(4, 8, o.le);
+  dv.setUint16(8, 1, o.le); // one entry
+  dv.setUint16(10, 0x0112, o.le);
+  dv.setUint16(12, 3, o.le); // SHORT
+  dv.setUint32(14, 1, o.le); // count
+  dv.setUint16(18, o.value, o.le);
+  return t; // bytes 20-21 padding and 22-25 next IFD stay 0
+}
+
+/** Orientation from an Exif APP1 payload or WebP EXIF chunk (with or without the "Exif\0\0" prefix). */
+function orientationOf(data: Uint8Array): { value: number; le: boolean } | 0 {
+  const prefixed = data.length >= 6 && ascii(data, 0, 4) === "Exif" && data[4] === 0 && data[5] === 0;
+  return exifOrientation(prefixed ? data.subarray(6) : data);
+}
+
+const enc4exif = Uint8Array.of(0x45, 0x58, 0x49, 0x46); // "EXIF"
+const le32b = (n: number): Uint8Array => Uint8Array.of(n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255);
+const jpegApp1 = (tiff: Uint8Array): Uint8Array => cat3(u8x(0xff, 0xe1, 0, 2 + 6 + tiff.length), enc6, tiff);
+const enc6 = Uint8Array.of(0x45, 0x78, 0x69, 0x66, 0, 0); // "Exif\0\0"
+const u8x = (...n: number[]) => Uint8Array.from(n);
+function cat3(a: Uint8Array, b: Uint8Array, c: Uint8Array): Uint8Array {
+  const out = new Uint8Array(a.length + b.length + c.length);
+  out.set(a);
+  out.set(b, a.length);
+  out.set(c, a.length + b.length);
   return out;
 }
 
@@ -83,10 +145,11 @@ const SOF = new Set([
 
 function stripJpeg(b: Uint8Array): Stripped {
   const n = b.length;
-  const keep: Array<[number, number]> = [[0, 2]]; // SOI
+  const keep: Part[] = [[0, 2]]; // SOI
   let pos = 2;
   let sawSof = false;
   let sawScan = false;
+  let orient: ReturnType<typeof orientationOf> = 0;
   let from = 2; // start of the run being kept
   for (;;) {
     // pos is at a marker: FF, then a code.
@@ -113,6 +176,10 @@ function stripJpeg(b: Uint8Array): Stripped {
     if (code === 0xe1 || code === 0xed || code === 0xfe) {
       if (pos > from) keep.push([from, pos]);
       from = end;
+      if (code === 0xe1 && !orient && len > 8 && ascii(b, pos + 4, pos + 8) === "Exif") {
+        orient = orientationOf(b.subarray(pos + 4, end));
+        if (orient) keep.push(jpegApp1(minimalTiff(orient)));
+      }
     } else if (SOF.has(code)) sawSof = true;
     if (code === 0xda) {
       // Start of scan: entropy-coded data follows until the next real marker.
@@ -140,7 +207,7 @@ const PNG_DROP = new Set(["tEXt", "iTXt", "zTXt", "eXIf"]);
 
 function stripPng(b: Uint8Array): Stripped {
   const n = b.length;
-  const keep: Array<[number, number]> = [];
+  const keep: Part[] = [];
   let pos = 8;
   let from = 0;
   let first = true;
@@ -172,12 +239,13 @@ function stripWebp(b: Uint8Array): Stripped {
   const riffEnd = u32le(b, 4) + 8;
   if (riffEnd < 20 || riffEnd > b.length || riffEnd % 2 !== 0)
     return bad("WebP");
-  const keep: Array<[number, number]> = [[0, 12]];
+  const keep: Part[] = [[0, 12]];
   let pos = 12;
   let from = 12;
   let vp8x = -1; // offset of the flags byte in the output
   let outLen = 12;
   let sawImage = false;
+  let exifKept = false;
   let chunks = 0;
   while (pos < riffEnd) {
     if (pos + 8 > riffEnd) return bad("WebP");
@@ -194,6 +262,15 @@ function stripWebp(b: Uint8Array): Stripped {
         outLen += pos - from;
       }
       from = end;
+      if (type === "EXIF" && vp8x >= 0 && !exifKept) {
+        const o = orientationOf(b.subarray(pos + 8, pos + 8 + size));
+        if (o) {
+          const tiff = minimalTiff(o);
+          keep.push(cat3(enc4exif, le32b(tiff.length), tiff));
+          outLen += 8 + tiff.length;
+          exifKept = true;
+        }
+      }
     } else {
       if (type === "VP8X") {
         if (size < 10 || vp8x >= 0) return bad("WebP");
@@ -210,7 +287,7 @@ function stripWebp(b: Uint8Array): Stripped {
   const bytes = join(b, keep, (out) => {
     const dv = new DataView(out.buffer);
     dv.setUint32(4, outLen - 8, true);
-    if (vp8x >= 0) out[vp8x] = out[vp8x]! & ~0x0c; // EXIF (0x08) and XMP (0x04) flags
+    if (vp8x >= 0) out[vp8x] = (out[vp8x]! & ~0x0c) | (exifKept ? 0x08 : 0); // EXIF (0x08) and XMP (0x04) flags
   });
   return { ok: true, type: "image/webp", bytes };
 }

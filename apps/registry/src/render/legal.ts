@@ -50,7 +50,7 @@ export function privacyPage(origin: string): Page {
 <h2>Contributions</h2>
 <p>Prices you report and comments you write are checked by hand before anything is published. Until then only you and the moderator can see them. Content that is rejected, and the IP hashes stored with it, are deleted after 90 days.</p>
 <h3>Photos</h3>
-<p>When you report a price you may attach one photo (JPEG, PNG or WebP, up to 5 MB). Before the photo is stored we remove the metadata it carries, such as camera details, the date and any GPS location, without changing the picture itself. We store only that cleaned copy, in Cloudflare R2 file storage; the original is not kept. The photo is seen only by you and the moderator until it is approved, and then it is shown next to your report. If your report is rejected or you withdraw it while it is pending, the photo is deleted at once. Please do not photograph people or include anything that identifies you or someone else.</p>
+<p>When you report a price you may attach one photo (JPEG, PNG or WebP, up to 5 MB). Before the photo is stored we remove the metadata it carries, such as camera details, the date and any GPS location, without changing the picture itself. The one thing we keep is the rotation flag, so that a photo taken sideways is shown the right way up. We store only that cleaned copy, in Cloudflare R2 file storage; the original is not kept. The photo is seen only by you and the moderator until it is approved, and then it is shown next to your report. If your report is rejected or you withdraw it while it is pending, the photo is deleted at once. Please do not photograph people or include anything that identifies you or someone else.</p>
 
 <h2>Why we use your data</h2>
 <ul>
