@@ -12,6 +12,8 @@ import type { RegistryEnv } from "../app.ts";
 import { adminMessagePage, auditLogPage, contactDetailPage, contactListPage, dashboardPage, type QueueSlot } from "../render/admin/views.ts";
 import type { Page } from "../render/pages.ts";
 import { verifyAccessJwt, type AccessConfig } from "./access.ts";
+import { registerAdminComments } from "./comments.ts";
+import { countQueues } from "../comments/store.ts";
 import { countContact, deleteContact, getContact, listContact, setContactStatus } from "./contact.ts";
 import { listLog, logAction } from "./log.ts";
 import { registerPriceAdmin } from "./prices.ts";
@@ -104,10 +106,16 @@ export function registerAdmin(app: Hono<{ Bindings: RegistryEnv }>): void {
       slots.push({ label: "Reader-reported prices (pending)", count: null, note: "table unavailable" });
     }
     // Slots later units fill. No tables exist for these yet.
-    slots.push(
-      { label: "Comments (pending and reported)", count: null, note: "arrives with comments" },
-      { label: "Users (search, suspend, ban)", count: null, note: "arrives with reader accounts" },
-    );
+    try {
+      const q = await countQueues(c.env.DB);
+      slots.push(
+        { label: "Comments (pending)", href: "/admin/comments", count: q.pending },
+        { label: "Comments (reported)", href: "/admin/comments/reported", count: q.reported },
+      );
+    } catch {
+      slots.push({ label: "Comments (pending and reported)", count: null, note: "table unavailable" });
+    }
+    slots.push({ label: "Users (search, suspend, ban)", count: null, note: "arrives with reader accounts" });
     return html(dashboardPage(origin(c), c.get("admin"), slots));
   });
 
@@ -165,6 +173,7 @@ export function registerAdmin(app: Hono<{ Bindings: RegistryEnv }>): void {
     }
   });
 
+  registerAdminComments(admin, { origin, html, unavailable, csrf, pageNo, positiveId });
   registerPriceAdmin(admin, {
     origin,
     html,

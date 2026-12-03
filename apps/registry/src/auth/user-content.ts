@@ -13,8 +13,6 @@
 /** Extra sections for the JSON export, keyed by section name. */
 export async function exportUserContent(db: D1Database, userId: number): Promise<Record<string, unknown>> {
   const sections: Record<string, unknown> = {};
-  void db;
-  void userId;
 
   // U3 (reader prices): everything the reader sent, whatever its status.
   sections.prices = (
@@ -29,19 +27,40 @@ export async function exportUserContent(db: D1Database, userId: number): Promise
       .all()
   ).results;
 
-  // U4 (comments): sections.comments = ...
+  // U4 (comments): the reader's comments (not deleted ones) and the reports they made.
+  try {
+    const { results } = await db
+      .prepare(
+        `SELECT c.id, r.slug AS reference, c.body, c.status, c.reject_reason, c.created_at, c.edited_at
+           FROM comments c JOIN watch_references r ON r.id = c.reference_id
+          WHERE c.user_id = ? AND c.status <> 'deleted' ORDER BY c.id`,
+      )
+      .bind(userId)
+      .all();
+    const reports = await db
+      .prepare(`SELECT comment_id, reason, created_at FROM comment_reports WHERE reporter_id = ? ORDER BY id`)
+      .bind(userId)
+      .all();
+    sections.comments = results;
+    sections.comment_reports = reports.results;
+  } catch {
+    // Migration 0015 not applied: there is nothing to export.
+  }
 
   return sections;
 }
 
 /** Remove or anonymise this reader's contributions. Runs before the account is anonymised. */
 export async function eraseUserContent(db: D1Database, userId: number): Promise<void> {
-  void db;
-  void userId;
-
   // U3 (reader prices): approved prices stay, anonymised ("a reader"); the rest are deleted.
   await db.prepare(`DELETE FROM user_prices WHERE user_id = ? AND status <> 'approved'`).bind(userId).run();
   await db.prepare(`UPDATE user_prices SET user_id = NULL, ip_hash = NULL WHERE user_id = ?`).bind(userId).run();
 
-  // U4 (comments): delete comments and reports by this reader.
+  // U4 (comments): delete comments and reports by this reader (reports on their comments go with them).
+  try {
+    await db.prepare(`DELETE FROM comment_reports WHERE reporter_id = ? OR comment_id IN (SELECT id FROM comments WHERE user_id = ?)`).bind(userId, userId).run();
+    await db.prepare(`DELETE FROM comments WHERE user_id = ?`).bind(userId).run();
+  } catch {
+    // Migration 0015 not applied: there is nothing to delete.
+  }
 }
