@@ -135,7 +135,7 @@ async function submit(cookie: string, photo: { bytes: Uint8Array; name?: string;
   const fd = new FormData();
   const all = { ...fields(o.over), csrf: await csrfOf(cookie), t: await makeToken(`${SECRET}:form`, Date.now() - 30_000) };
   for (const [k, v] of Object.entries(all)) fd.append(k, v);
-  if (photo) fd.append("photo", new File([photo.bytes], photo.name ?? "photo.jpg", { type: photo.type ?? "image/jpeg" }));
+  if (photo) fd.append("photo", new File([photo.bytes as BlobPart], photo.name ?? "photo.jpg", { type: photo.type ?? "image/jpeg" }));
   else fd.append("photo", new File([], "", { type: "application/octet-stream" }));
   const raw = new Response(fd);
   const type = raw.headers.get("content-type")!;

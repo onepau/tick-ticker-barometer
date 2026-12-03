@@ -18,7 +18,7 @@ export class FakeR2 {
       key,
       size: bytes.length,
       httpMetadata: { contentType: o.contentType },
-      body: new Response(bytes).body!,
+      body: new Response(bytes as BodyInit).body!,
       arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
     };
   }
