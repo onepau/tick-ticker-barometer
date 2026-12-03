@@ -7,6 +7,7 @@
  */
 import { parsePrice } from "@baromontres/shared/parse-price";
 import { deletePhoto, type PhotoType } from "./photo.ts";
+import { flagCountSql } from "./spam.ts";
 
 export const CURRENCIES = ["CHF", "EUR", "GBP", "USD"] as const;
 export const MARKETS = ["CH", "FR", "UK", "US"] as const;
@@ -167,15 +168,15 @@ export async function matchReference(db: D1Database, brandId: number, text: stri
   return results.find((r) => norm(r.ref_code) === key)?.id ?? null;
 }
 
-export async function insertPrice(db: D1Database, userId: number, c: CleanPrice, ipHash: string, photo?: { key: string; type: PhotoType }): Promise<number> {
+export async function insertPrice(db: D1Database, userId: number, c: CleanPrice, ipHash: string, photo?: { key: string; type: PhotoType }, spamFlags: string | null = null): Promise<number> {
   const brandId = await matchBrand(db, c.brand_text);
   const referenceId = brandId ? await matchReference(db, brandId, c.reference_text) : null;
   const r = await db
     .prepare(
-      `INSERT INTO user_prices (user_id, brand_id, brand_text, reference_id, reference_text, model_text, amount_minor, currency, market, source_url, source_text, seen_on, ip_hash, photo_key, photo_type)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+      `INSERT INTO user_prices (user_id, brand_id, brand_text, reference_id, reference_text, model_text, amount_minor, currency, market, source_url, source_text, seen_on, ip_hash, photo_key, photo_type, spam_flags)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
-    .bind(userId, brandId, c.brand_text, referenceId, c.reference_text, c.model_text, c.amount_minor, c.currency, c.market, c.source_url, c.source_text, c.seen_on, ipHash, photo?.key ?? null, photo?.type ?? null)
+    .bind(userId, brandId, c.brand_text, referenceId, c.reference_text, c.model_text, c.amount_minor, c.currency, c.market, c.source_url, c.source_text, c.seen_on, ipHash, photo?.key ?? null, photo?.type ?? null, spamFlags)
     .first<{ id: number }>();
   return r!.id;
 }
@@ -270,11 +271,14 @@ export interface AdminPrice extends MyPrice {
   moderated_at: string | null;
   photo_key: string | null;
   photo_type: string | null;
+  spam_flags: string | null;
+  ai_score: number | null;
+  ai_label: string | null;
 }
 
 const ADMIN_SELECT = `SELECT p.id, p.created_at, p.brand_text, p.reference_text, p.model_text, p.amount_minor, p.currency, p.seen_on, p.status,
          p.reject_reason, p.user_id, u.display_name AS user_name, p.brand_id, p.reference_id, b.name AS brand_name,
-         r.ref_code, r.slug AS ref_slug, p.market, p.source_url, p.source_text, p.moderated_by, p.moderated_at, p.photo_key, p.photo_type
+         r.ref_code, r.slug AS ref_slug, p.market, p.source_url, p.source_text, p.moderated_by, p.moderated_at, p.photo_key, p.photo_type, p.spam_flags, p.ai_score, p.ai_label
     FROM user_prices p
     LEFT JOIN users u ON u.id = p.user_id
     LEFT JOIN brands b ON b.id = p.brand_id
@@ -295,7 +299,7 @@ export async function listAdmin(db: D1Database, status: AdminFilter, page: numbe
   const args = status === "all" ? [] : [status];
   const total = (await db.prepare(`SELECT COUNT(*) AS n FROM user_prices p ${where}`).bind(...args).first<{ n: number }>())?.n ?? 0;
   const { results } = await db
-    .prepare(`${ADMIN_SELECT} ${where} ORDER BY p.id ${status === "pending" ? "ASC" : "DESC"} LIMIT ? OFFSET ?`)
+    .prepare(`${ADMIN_SELECT} ${where} ORDER BY ${status === "pending" ? `${flagCountSql("p.spam_flags")} DESC, coalesce(p.ai_score, -1) DESC, p.id ASC` : "p.id DESC"} LIMIT ? OFFSET ?`)
     .bind(...args, ADMIN_PAGE_SIZE, (page - 1) * ADMIN_PAGE_SIZE)
     .all<AdminPrice>();
   return { rows: results, total };

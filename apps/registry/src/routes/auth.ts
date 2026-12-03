@@ -21,6 +21,7 @@ import { privacyPage, termsPage } from "../render/legal.ts";
 import type { Page } from "../render/pages.ts";
 import { mySubmissionsSection } from "../render/contribute.ts";
 import { listMine } from "../ugc/prices.ts";
+import { setNotify } from "../ugc/notify.ts";
 
 type E = { Bindings: RegistryEnv };
 
@@ -241,7 +242,7 @@ export function registerAuthRoutes(app: Hono<E>, deps: AuthDeps): void {
     const s = await session(c);
     if (!s) return redirect("/auth/login");
     const done = c.req.query("done");
-    const notice = done === "name" ? "Your display name has been changed." : done === "withdrawn" ? "Your report has been withdrawn." : "";
+    const notice = done === "name" ? "Your display name has been changed." : done === "withdrawn" ? "Your report has been withdrawn." : done === "notify" ? "Your notice setting has been saved." : "";
     const csrf = await csrfFor(c, s);
     // Reader prices (migration 0014): a missing table leaves the section out rather than failing the page.
     const mine = await listMine(c.env.DB, s.user.id).then((rows) => mySubmissionsSection(rows, csrf), () => "");
@@ -271,6 +272,13 @@ export function registerAuthRoutes(app: Hono<E>, deps: AuthDeps): void {
     const r = await renameUser(c.env.DB, a.s.user.id, a.form.get("display_name"));
     if (r.ok) return redirect("/account?done=name", a.s.setCookie);
     return withCookie(html(accountPage(originOf(c), a.s.user, await csrfFor(c, a.s), "", [r.error]), 400), a.s.setCookie);
+  });
+
+  app.post("/account/notify", async (c) => {
+    const a = await authedPost(c);
+    if (a instanceof Response) return a;
+    await setNotify(c.env.DB, a.s.user.id, a.form.get("notify") === "1");
+    return redirect("/account?done=notify", a.s.setCookie);
   });
 
   app.post("/auth/logout", async (c) => {

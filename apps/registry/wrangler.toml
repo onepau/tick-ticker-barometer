@@ -53,5 +53,15 @@ migrations_dir = "../../migrations"
 binding = "UGC"
 bucket_name = "tick-ticker-ugc"
 
+# Workers AI (U6): optional spam triage with @cf/meta/llama-guard-3-8b. The binding is optional
+# at runtime: without it, items stay "unscored". Usage is capped at 9,000 neurons a day in code.
+[ai]
+binding = "AI"
+
+# One daily trigger for the clean-up (retention, expired tokens and sessions). The Workers Free
+# plan allows 5 cron triggers per account; see the PR for how many are in use.
+[triggers]
+crons = ["37 3 * * *"]
+
 [observability]
 enabled = true

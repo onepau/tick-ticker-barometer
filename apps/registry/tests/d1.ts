@@ -37,9 +37,9 @@ class Statement {
     return row ? ({ ...row } as T) : null;
   }
 
-  async run(): Promise<{ success: true; meta: { changes: number } }> {
+  async run(): Promise<{ success: true; meta: { changes: number; last_row_id: number } }> {
     const r = this.db.prepare(this.sql).run(...this.params);
-    return { success: true, meta: { changes: Number(r.changes) } };
+    return { success: true, meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } };
   }
 }
 

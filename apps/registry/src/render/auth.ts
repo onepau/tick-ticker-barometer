@@ -139,6 +139,12 @@ export function accountPage(origin: string, user: SessionUser, csrf: string, not
     <button type="submit">Change name</button>
   </form>
   ${extra}
+  <h2>Email notices</h2>
+  <form class="contact" method="post" action="/account/notify">${c}
+    <label><input type="checkbox" name="notify" value="1"${user.notify_decisions ? " checked" : ""}> Email me when something I posted is approved or rejected (with the reason)</label>
+    <button type="submit">Save</button>
+  </form>
+  <p class="small">Off by default. Notices are best effort: on a busy day we may skip them, and the status is always shown on this page.</p>
   <h2>Sessions</h2>
   <form class="contact" method="post" action="/auth/logout">${c}<button type="submit">Sign out</button></form>
   <form class="contact" method="post" action="/auth/logout-all">${c}<button type="submit">Sign out everywhere</button></form>

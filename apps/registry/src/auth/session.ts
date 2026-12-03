@@ -22,6 +22,8 @@ export interface SessionUser {
   confirmed_at: string | null;
   last_login_at: string | null;
   terms_version: string | null;
+  /** 1 = opted in to approve / reject emails (migration 0017). */
+  notify_decisions?: number;
 }
 
 export interface Session {
@@ -68,7 +70,7 @@ export async function loadSession(db: D1Database, cookieValue: string | null, no
   const r = await db
     .prepare(
       `SELECT s.id AS sid, s.created_at AS s_created, s.issued_at AS s_issued, s.last_seen_at AS s_seen, s.expires_at AS s_expires,
-              u.id, u.email, u.display_name, u.status, u.created_at, u.confirmed_at, u.last_login_at, u.terms_version
+              u.id, u.email, u.display_name, u.status, u.created_at, u.confirmed_at, u.last_login_at, u.terms_version, u.notify_decisions
          FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?`,
     )
     .bind(sid)
@@ -78,7 +80,7 @@ export async function loadSession(db: D1Database, cookieValue: string | null, no
   if (r.status !== "active" && r.status !== "suspended") return null;
   const user: SessionUser = {
     id: r.id, email: r.email, display_name: r.display_name, status: r.status,
-    created_at: r.created_at, confirmed_at: r.confirmed_at, last_login_at: r.last_login_at, terms_version: r.terms_version,
+    created_at: r.created_at, confirmed_at: r.confirmed_at, last_login_at: r.last_login_at, terms_version: r.terms_version, notify_decisions: r.notify_decisions ?? 0,
   };
 
   if (nowS - r.s_created >= ROTATE_AFTER_S) {

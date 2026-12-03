@@ -48,7 +48,11 @@ export function privacyPage(origin: string): Page {
 <p>We also keep a one-way hash of your IP address and of your email address to limit sign-in requests and prevent abuse. Sign-in links are stored only as hashes and expire after 15 minutes.</p>
 
 <h2>Contributions</h2>
-<p>Prices you report and comments you write are checked by hand before anything is published. Until then only you and the moderator can see them. Content that is rejected, and the IP hashes stored with it, are deleted after 90 days.</p>
+<p>Prices you report and comments you write are checked by hand before anything is published. Until then only you and the moderator can see them. Content that is rejected, and the IP hashes stored with it, are deleted after 90 days (see below).</p>
+<h3>Automated spam checks</h3>
+<p>When you send a price or a comment, simple rules look at it (for example how many links it has, whether it repeats the same text, and how old your account is), and the text is also sent to Cloudflare Workers AI, a safety-classification model hosted by Cloudflare, which rates it as safe or unsafe. These checks only decide the order in which the moderator reads things: nothing is approved, rejected or hidden automatically, and a person always makes the decision. The rule results and the rating are stored with your contribution and deleted with it. Cloudflare does not keep the text sent to the model for training. If the AI service is unavailable or busy, the text is simply not scored. To keep the service usable we also limit how many prices and comments one account, and one network address, can send in a day.</p>
+<h3>Optional email notices</h3>
+<p>On your account page you can ask for an email when something you sent is approved or rejected (a rejection includes the reason). It is off unless you turn it on, it uses the same address and email provider as sign-in, and you can turn it off at any time.</p>
 <h3>Photos</h3>
 <p>When you report a price you may attach one photo (JPEG, PNG or WebP, up to 5 MB). Before the photo is stored we remove the metadata it carries, such as camera details, the date and any GPS location, without changing the picture itself. The one thing we keep is the rotation flag, so that a photo taken sideways is shown the right way up. We store only that cleaned copy, in Cloudflare R2 file storage; the original is not kept. The photo is seen only by you and the moderator until it is approved, and then it is shown next to your report. If your report is rejected or you withdraw it while it is pending, the photo is deleted at once. Please do not photograph people or include anything that identifies you or someone else.</p>
 
@@ -62,7 +66,8 @@ export function privacyPage(origin: string): Page {
 <h2>Who else handles your data</h2>
 <ul>
 <li><strong>Cloudflare, Inc.</strong>: hosting, the database, file storage for photos, and the Turnstile check that tells people from robots on the sign-up and sign-in forms.</li>
-<li><strong>Resend</strong>: sends the sign-in emails. It receives your email address and the message.</li>
+<li><strong>Resend</strong>: sends the sign-in emails and, if you opt in, the approval notices. It receives your email address and the message.</li>
+<li><strong>Cloudflare Workers AI</strong>: rates the text you send as safe or unsafe, as described under automated spam checks.</li>
 </ul>
 <p>These providers may process data outside Switzerland and the European Economic Area, under standard contractual clauses or an adequacy decision where one applies.</p>
 
@@ -70,7 +75,10 @@ export function privacyPage(origin: string): Page {
 <ul>
 <li>Account details: until you delete your account.</li>
 <li>Accounts that are never confirmed: 7 days.</li>
-<li>Rejected content and IP hashes: 90 days.</li>
+<li>Rejected, withdrawn and deleted prices and comments, and their reports and photos: deleted after 90 days.</li>
+<li>IP hashes stored with accounts, prices and comments: cleared after 90 days.</li>
+<li>Expired sign-in links and sessions: deleted automatically.</li>
+<li>Daily counters of the AI checks (numbers only, no content): 90 days.</li>
 <li>Sign-in request records: 2 days.</li>
 </ul>
 

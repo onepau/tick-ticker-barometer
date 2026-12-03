@@ -18,6 +18,9 @@ import { countContact, deleteContact, getContact, listContact, setContactStatus 
 import { listLog, logAction } from "./log.ts";
 import { registerPriceAdmin } from "./prices.ts";
 import { countByStatus } from "../ugc/prices.ts";
+import { neuronsToday, DAILY_NEURON_CAP } from "../ugc/ai.ts";
+import { runCleanup, summarise } from "../ugc/cleanup.ts";
+import { setUserStatus } from "../auth/status.ts";
 
 /** Admin-only settings, on top of the registry's own. */
 export interface AdminEnv extends RegistryEnv, AccessConfig {
@@ -115,8 +118,13 @@ export function registerAdmin(app: Hono<{ Bindings: RegistryEnv }>): void {
     } catch {
       slots.push({ label: "Comments (pending and reported)", count: null, note: "table unavailable" });
     }
-    slots.push({ label: "Users (search, suspend, ban)", count: null, note: "arrives with reader accounts" });
-    return html(dashboardPage(origin(c), c.get("admin"), slots));
+    try {
+      const ai = await neuronsToday(c.env.DB);
+      slots.push({ label: `AI scoring today (neurons used, cap ${DAILY_NEURON_CAP.toLocaleString("en-GB")})`, count: c.env.AI ? ai.neurons : null, note: "no AI binding: items stay unscored" });
+    } catch {
+      slots.push({ label: "AI scoring today", count: null, note: "table unavailable" });
+    }
+    return html(dashboardPage(origin(c), c.get("admin"), slots, await csrf(c)));
   });
 
   admin.get("/admin/contact", async (c) => {
@@ -163,6 +171,32 @@ export function registerAdmin(app: Hono<{ Bindings: RegistryEnv }>): void {
   act("reopen");
   act("delete");
 
+  admin.post("/admin/cleanup", async (c) => {
+    try {
+      const r = await runCleanup(c.env);
+      await logAction(c.env.DB, c.get("admin"), "cleanup.run", "system", "cleanup", summarise(r));
+      return html(adminMessagePage(origin(c), "Clean-up done", `${summarise(r)}${r.more ? ". More remains: run it again." : ""}`));
+    } catch {
+      return unavailable(c);
+    }
+  });
+
+  admin.post("/admin/users/status", async (c) => {
+    const body = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>);
+    const id = typeof body.user === "string" ? positiveId(body.user.trim()) : null;
+    const to = body.to === "suspended" || body.to === "banned" || body.to === "active" ? body.to : null;
+    const reason = (typeof body.reason === "string" ? body.reason : "").replace(/\s+/g, " ").trim().slice(0, 200) || null;
+    if (!id || !to) return html(adminMessagePage(origin(c), "Nothing changed", "Give a reader number and an action."), 400);
+    try {
+      const r = await setUserStatus(c.env.DB, id, to);
+      if (!r.ok) return html(adminMessagePage(origin(c), "Nothing changed", "No such active, suspended or banned reader."), 404);
+      await logAction(c.env.DB, c.get("admin"), `user.${to === "active" ? "reinstate" : to === "banned" ? "ban" : "suspend"}`, "user", id, reason);
+    } catch {
+      return unavailable(c);
+    }
+    return html(adminMessagePage(origin(c), "Done", `Reader ${id} is now ${to}.`));
+  });
+
   admin.get("/admin/log", async (c) => {
     const page = pageNo(c.req.query("page"));
     try {
@@ -173,19 +207,20 @@ export function registerAdmin(app: Hono<{ Bindings: RegistryEnv }>): void {
     }
   });
 
-  registerAdminComments(admin, { origin, html, unavailable, csrf, pageNo, positiveId });
+  const waitUntil = (c: { executionCtx: ExecutionContext }, p: Promise<unknown>) => {
+    try {
+      c.executionCtx.waitUntil(p);
+    } catch {
+      p.catch(() => {});
+    }
+  };
+  registerAdminComments(admin, { origin, html, unavailable, csrf, pageNo, positiveId, waitUntil });
   registerPriceAdmin(admin, {
     origin,
     html,
     csrf,
     unavailable,
-    waitUntil: (c, p) => {
-      try {
-        c.executionCtx.waitUntil(p);
-      } catch {
-        p.catch(() => {});
-      }
-    },
+    waitUntil,
     pageNo,
   });
 

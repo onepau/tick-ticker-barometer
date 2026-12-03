@@ -10,24 +10,27 @@ import {
   rejectComment,
   type AdminList,
 } from "../comments/store.ts";
+import type { MailEnv } from "../mail/index.ts";
 import { adminCommentsPage } from "../render/comments.ts";
 import { shell } from "../render/admin/views.ts";
 import type { Page } from "../render/pages.ts";
+import { notifyDecision } from "../ugc/notify.ts";
 import { logAction } from "./log.ts";
 
 /** What registerAdmin shares with this module (its guard has already run). */
-export interface AdminCommentsDeps<E extends { Bindings: { DB: D1Database; PUBLIC_ORIGIN?: string }; Variables: { admin: string } }> {
+export interface AdminCommentsDeps<E extends { Bindings: { DB: D1Database; PUBLIC_ORIGIN?: string } & MailEnv; Variables: { admin: string } }> {
   origin: (c: Context<E>) => string;
   html: (p: Page, status?: number) => Response;
   unavailable: (c: Context<E>) => Response;
   csrf: (c: Context<E>) => Promise<string>;
   pageNo: (s: string | undefined) => number;
   positiveId: (s: string) => number | null;
+  waitUntil: (c: Context<E>, p: Promise<unknown>) => void;
 }
 
 const LISTS: AdminList[] = ["pending", "approved", "rejected"];
 
-export function registerAdminComments<E extends { Bindings: { DB: D1Database; PUBLIC_ORIGIN?: string }; Variables: { admin: string } }>(
+export function registerAdminComments<E extends { Bindings: { DB: D1Database; PUBLIC_ORIGIN?: string } & MailEnv; Variables: { admin: string } }>(
   admin: Hono<E>,
   d: AdminCommentsDeps<E>,
 ): void {
@@ -80,6 +83,7 @@ export function registerAdminComments<E extends { Bindings: { DB: D1Database; PU
         await logAction(c.env.DB, actor, `comment.${action}`, "comment", id, reason);
         // A comment becoming public, or ceasing to be, changes the cached reference page.
         if (action === "approve" || (action === "reject" && "wasApproved" in r && r.wasApproved)) await purge(c, r.slug);
+        if (action !== "dismiss") d.waitUntil(c, notifyDecision(c.env, "comment", id, action === "approve" ? "approved" : "rejected", reason, d.origin(c)));
       } catch {
         return d.unavailable(c);
       }
