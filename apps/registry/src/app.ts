@@ -37,6 +37,7 @@ import { registerAuthRoutes } from "./routes/auth.ts";
 import { registerDiscussRoutes } from "./routes/discuss.ts";
 import { parseCommentPage } from "./render/comments.ts";
 import { registerContributeRoutes } from "./routes/contribute.ts";
+import { registerMediaRoutes } from "./routes/media.ts";
 import { llmsTxt } from "./render/llms.ts";
 import { DEFAULT_SALT, MAX_BODY_BYTES, cleanPage, makeToken, readValues, submitContact } from "./contact.ts";
 import { contactMessagePage, contactPage, contactThanksPage } from "./render/contact.ts";
@@ -54,6 +55,8 @@ import {
 
 export interface RegistryEnv extends AuthEnv {
   DB: D1Database;
+  /** R2 bucket for reader photos (U5). Optional: without it the price form has no photo field. */
+  UGC?: R2Bucket;
   /** Public origin for canonical URLs and the sitemap; defaults to REGISTRY_ORIGIN. */
   PUBLIC_ORIGIN?: string;
   /**
@@ -458,6 +461,7 @@ export function createRegistryApp(): Hono<Env> {
   });
   registerDiscussRoutes(app, { originOf, notFound: notFoundPage, waitUntil });
   registerContributeRoutes(app, { originOf, notFound: notFoundPage });
+  registerMediaRoutes(app, { notFound: notFoundPage });
   registerAdmin(app);
 
   app.get("/llms.txt", (c) =>
@@ -468,7 +472,7 @@ export function createRegistryApp(): Hono<Env> {
   );
 
   app.get("/robots.txt", (c) =>
-    c.text(`User-agent: *\nAllow: /\nDisallow: /auth/\nDisallow: /account\nDisallow: /contribute/\nDisallow: /discuss/\nDisallow: /admin\n\nSitemap: ${originOf(c)}/sitemap.xml\n`, 200, {
+    c.text(`User-agent: *\nAllow: /\nDisallow: /auth/\nDisallow: /account\nDisallow: /contribute/\nDisallow: /discuss/\nDisallow: /media/r/\nDisallow: /admin\n\nSitemap: ${originOf(c)}/sitemap.xml\n`, 200, {
       "Cache-Control": "public, max-age=3600",
     }),
   );

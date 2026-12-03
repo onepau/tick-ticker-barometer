@@ -51,8 +51,8 @@ export async function exportAccount(db: D1Database, user: SessionUser, now: Date
  * the account row is anonymised: the address is cleared so it can register again, the
  * name becomes "Deleted reader". Mail-log hashes of the address are removed as well.
  */
-export async function deleteAccount(db: D1Database, user: SessionUser, emailHash: string | null): Promise<void> {
-  await eraseUserContent(db, user.id);
+export async function deleteAccount(db: D1Database, user: SessionUser, emailHash: string | null, bucket?: R2Bucket): Promise<void> {
+  await eraseUserContent(db, user.id, bucket);
   await db.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(user.id).run();
   await db.prepare(`DELETE FROM login_tokens WHERE user_id = ?`).bind(user.id).run();
   if (emailHash) await db.prepare(`DELETE FROM mail_log WHERE to_hash = ?`).bind(emailHash).run();

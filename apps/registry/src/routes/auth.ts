@@ -296,7 +296,7 @@ export function registerAuthRoutes(app: Hono<E>, deps: AuthDeps): void {
         a.s.setCookie,
       );
     const emailHash = a.s.user.email ? await hashEmail(a.s.user.email, salt(c)) : null;
-    await deleteAccount(c.env.DB, a.s.user, emailHash);
+    await deleteAccount(c.env.DB, a.s.user, emailHash, c.env.UGC);
     return html(messagePage(originOf(c), "Account deleted", `Your account has been deleted. Anything you posted has been removed or shown as from “a reader”.`, { href: "/brands", label: "Back to the registry" }), 200, { "Set-Cookie": clearCookieHeader() });
   });
 }

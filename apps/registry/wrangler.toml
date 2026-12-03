@@ -46,5 +46,12 @@ database_name = "baromontres"
 database_id = "40793010-0c4d-4a80-a1af-963a50273fc5"
 migrations_dir = "../../migrations"
 
+# Reader photos (U5). Paul creates the bucket (`wrangler r2 bucket create tick-ticker-ugc`)
+# before deploying; the binding is optional at runtime: without it the form has no photo
+# field and everything else works.
+[[r2_buckets]]
+binding = "UGC"
+bucket_name = "tick-ticker-ugc"
+
 [observability]
 enabled = true

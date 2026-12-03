@@ -15,6 +15,7 @@ import { loadSession, readCookie, type Session } from "../auth/session.ts";
 import { messagePage } from "../render/auth.ts";
 import { priceFormPage, priceThanksPage } from "../render/contribute.ts";
 import type { Page } from "../render/pages.ts";
+import { MAX_PHOTO_BYTES, MAX_UPLOAD_BODY, deletePhoto, newPhotoKey, stripPhoto } from "../ugc/photo.ts";
 import { emptyValues, insertPrice, readPriceForm, validatePrice, withdrawPrice } from "../ugc/prices.ts";
 
 type E = { Bindings: RegistryEnv };
@@ -70,22 +71,47 @@ export function registerContributeRoutes(app: Hono<E>, deps: ContributeDeps): vo
   const suspended = (c: Context<E>): Response =>
     message(c, "You cannot post", "Your account is suspended. You can still manage or delete it from your account page.", 403);
 
-  /** Session, Origin and CSRF for a POST; the form on success. */
-  async function authedPost(c: Context<E>): Promise<{ s: Session; form: URLSearchParams } | Response> {
+  const tooLarge = (c: Context<E>, s: Session): Response =>
+    withCookie(message(c, "Request too large", "Please shorten what you sent and try again. A photo can be up to 5 MB.", 413), s);
+
+  /**
+   * Session, Origin and CSRF for a POST; the form on success. `upload` (the price form
+   * only) also accepts multipart/form-data up to MAX_UPLOAD_BODY, with an optional photo.
+   */
+  async function authedPost(c: Context<E>, upload = false): Promise<{ s: Session; form: URLSearchParams; photo: File | null } | Response> {
     if (c.req.header("origin") !== originOf(c)) return message(c, "Request refused", "That request did not come from this site. Please go back and try again.", 403);
     const s = await session(c);
     if (!s) return back("/auth/login");
-    if (Number(c.req.header("content-length") ?? 0) > MAX_BODY_BYTES) return withCookie(message(c, "Request too large", "Please shorten what you sent and try again.", 413), s);
-    let text = "";
-    try {
-      text = await c.req.text();
-    } catch {
-      /* unreadable: empty */
+    const multipart = upload && (c.req.header("content-type") ?? "").toLowerCase().startsWith("multipart/form-data");
+    const declared = Number(c.req.header("content-length") ?? 0);
+    // A browser always declares the length of a multipart body; without it we cannot bound it.
+    if (declared > (multipart ? MAX_UPLOAD_BODY : MAX_BODY_BYTES) || (multipart && !declared)) return tooLarge(c, s);
+    const form = new URLSearchParams();
+    let photo: File | null = null;
+    if (multipart) {
+      try {
+        const fd = await c.req.formData();
+        for (const [k, v] of fd.entries()) {
+          if (typeof v === "string") {
+            if (v.length > MAX_BODY_BYTES) return tooLarge(c, s);
+            form.append(k, v);
+          } else if (k === "photo" && !photo) photo = v;
+        }
+      } catch {
+        /* unreadable: empty form, fails the CSRF check below */
+      }
+    } else {
+      let text = "";
+      try {
+        text = await c.req.text();
+      } catch {
+        /* unreadable: empty */
+      }
+      if (text.length > MAX_BODY_BYTES) return tooLarge(c, s);
+      for (const [k, v] of new URLSearchParams(text)) form.append(k, v);
     }
-    if (text.length > MAX_BODY_BYTES) return withCookie(message(c, "Request too large", "Please shorten what you sent and try again.", 413), s);
-    const form = new URLSearchParams(text);
     if (!timingSafeEqual(form.get("csrf") ?? "", await csrfFor(c, s))) return withCookie(message(c, "Request refused", "That request did not come from this site. Please go back and try again.", 403), s);
-    return { s, form };
+    return { s, form, photo };
   }
 
   async function brandNames(db: D1Database): Promise<string[]> {
@@ -99,7 +125,7 @@ export function registerContributeRoutes(app: Hono<E>, deps: ContributeDeps): vo
   async function renderForm(c: Context<E>, s: Session, values = emptyValues(), errors: string[] = [], status = 200, from?: { href: string; name: string }): Promise<Response> {
     return withCookie(
       html(
-        priceFormPage(originOf(c), values, { csrf: await csrfFor(c, s), token: await makeToken(formSalt(c), Date.now()), brands: await brandNames(c.env.DB), errors, back: from }),
+        priceFormPage(originOf(c), values, { csrf: await csrfFor(c, s), token: await makeToken(formSalt(c), Date.now()), brands: await brandNames(c.env.DB), photo: !!c.env.UGC, errors, back: from }),
         status,
       ),
       s,
@@ -129,9 +155,12 @@ export function registerContributeRoutes(app: Hono<E>, deps: ContributeDeps): vo
   });
 
   app.post("/contribute/price", async (c) => {
-    const a = await authedPost(c);
+    const a = await authedPost(c, true);
     if (a instanceof Response) return a;
     const { s, form } = a;
+    // A photo only counts when the bucket is bound (the form does not offer the field otherwise).
+    const photo = c.env.UGC && a.photo && a.photo.size > 0 ? a.photo : null;
+    if (photo && photo.size > MAX_PHOTO_BYTES) return tooLarge(c, s);
     if (s.user.status !== "active") return withCookie(suspended(c), s);
     // A bot sees the same page a person would, and nothing is stored.
     if ((form.get("website") ?? "").trim() !== "") return back("/contribute/price/thanks", s.setCookie);
@@ -141,11 +170,20 @@ export function registerContributeRoutes(app: Hono<E>, deps: ContributeDeps): vo
     const v = validatePrice(values, Date.now());
     if (state === "expired" || !v.ok) return renderForm(c, s, values, state === "expired" && v.ok ? ["The form timed out. Please check it and send it again."] : v.ok ? [] : v.errors, 400);
     const ip = c.req.header("cf-connecting-ip") ?? "unknown";
+    let stored: { key: string; type: "image/jpeg" | "image/png" | "image/webp" } | undefined;
     try {
       const pending = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM user_prices WHERE user_id = ? AND status = 'pending'`).bind(s.user.id).first<{ n: number }>();
       if ((pending?.n ?? 0) >= MAX_PENDING) return withCookie(message(c, "Too many reports waiting", `You already have ${MAX_PENDING} reports waiting for review. Please wait until some have been checked.`, 429), s);
-      await insertPrice(c.env.DB, s.user.id, v.clean, await sha256Hex(`${ip}:${salt(c)}`));
+      if (photo) {
+        // Cheap checks are done: now the one pass over the bytes, then R2, then the row.
+        const r = stripPhoto(new Uint8Array(await photo.arrayBuffer()));
+        if (!r.ok) return renderForm(c, s, values, [r.error], 400);
+        stored = { key: newPhotoKey(), type: r.type };
+        await c.env.UGC!.put(stored.key, r.bytes, { httpMetadata: { contentType: r.type } });
+      }
+      await insertPrice(c.env.DB, s.user.id, v.clean, await sha256Hex(`${ip}:${salt(c)}`), stored);
     } catch (e) {
+      if (stored) await deletePhoto(c.env.UGC, stored.key); // do not leave an orphan object
       console.error("price store failed", e);
       return withCookie(message(c, "Unavailable", "We could not save your report just now. Please try again later.", 503), s);
     }
@@ -162,7 +200,7 @@ export function registerContributeRoutes(app: Hono<E>, deps: ContributeDeps): vo
     const a = await authedPost(c);
     if (a instanceof Response) return a;
     const id = /^[1-9]\d{0,9}$/.test(c.req.param("id")) ? Number(c.req.param("id")) : 0;
-    const ok = id ? await withdrawPrice(c.env.DB, a.s.user.id, id) : false;
+    const ok = id ? await withdrawPrice(c.env.DB, a.s.user.id, id, c.env.UGC) : false;
     if (!ok) return withCookie(message(c, "Nothing changed", "That report does not exist or is no longer pending."), a.s);
     return back("/account?done=withdrawn", a.s.setCookie);
   });
