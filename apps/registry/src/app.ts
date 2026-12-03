@@ -36,6 +36,7 @@ import { ugcEnabled, type AuthEnv } from "./auth/config.ts";
 import { registerAuthRoutes } from "./routes/auth.ts";
 import { registerDiscussRoutes } from "./routes/discuss.ts";
 import { parseCommentPage } from "./render/comments.ts";
+import { registerContributeRoutes } from "./routes/contribute.ts";
 import { llmsTxt } from "./render/llms.ts";
 import { DEFAULT_SALT, MAX_BODY_BYTES, cleanPage, makeToken, readValues, submitContact } from "./contact.ts";
 import { contactMessagePage, contactPage, contactThanksPage } from "./render/contact.ts";
@@ -342,7 +343,10 @@ export function createRegistryApp(): Hono<Env> {
     // Comment pages ("older comments") are part of the cache key; page 1 keeps the plain key.
     const cpage = ugcEnabled(c.env) ? parseCommentPage(c.req.query("cpage")) : 1;
     return htmlPage(c, cpage > 1 ? `cpage=${cpage}` : "", () =>
-      referencePricePage(c.env.DB, originOf(c), slug, { enabled: ugcEnabled(c.env), page: cpage }),
+      referencePricePage(c.env.DB, originOf(c), slug, {
+        readerPrices: ugcEnabled(c.env),
+        comments: { enabled: ugcEnabled(c.env), page: cpage },
+      }),
     );
   });
 
@@ -453,6 +457,7 @@ export function createRegistryApp(): Hono<Env> {
     cached: (c, build) => htmlPage(c, "", build),
   });
   registerDiscussRoutes(app, { originOf, notFound: notFoundPage, waitUntil });
+  registerContributeRoutes(app, { originOf, notFound: notFoundPage });
   registerAdmin(app);
 
   app.get("/llms.txt", (c) =>
@@ -463,7 +468,7 @@ export function createRegistryApp(): Hono<Env> {
   );
 
   app.get("/robots.txt", (c) =>
-    c.text(`User-agent: *\nAllow: /\nDisallow: /auth/\nDisallow: /account\nDisallow: /discuss/\nDisallow: /admin\n\nSitemap: ${originOf(c)}/sitemap.xml\n`, 200, {
+    c.text(`User-agent: *\nAllow: /\nDisallow: /auth/\nDisallow: /account\nDisallow: /contribute/\nDisallow: /discuss/\nDisallow: /admin\n\nSitemap: ${originOf(c)}/sitemap.xml\n`, 200, {
       "Cache-Control": "public, max-age=3600",
     }),
   );

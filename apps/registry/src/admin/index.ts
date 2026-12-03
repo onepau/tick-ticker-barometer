@@ -16,6 +16,8 @@ import { registerAdminComments } from "./comments.ts";
 import { countQueues } from "../comments/store.ts";
 import { countContact, deleteContact, getContact, listContact, setContactStatus } from "./contact.ts";
 import { listLog, logAction } from "./log.ts";
+import { registerPriceAdmin } from "./prices.ts";
+import { countByStatus } from "../ugc/prices.ts";
 
 /** Admin-only settings, on top of the registry's own. */
 export interface AdminEnv extends RegistryEnv, AccessConfig {
@@ -98,8 +100,12 @@ export function registerAdmin(app: Hono<{ Bindings: RegistryEnv }>): void {
     } catch {
       slots.push({ label: "Contact messages (new)", count: null, note: "table unavailable" });
     }
+    try {
+      slots.push({ label: "Reader-reported prices (pending)", href: "/admin/prices", count: (await countByStatus(c.env.DB)).pending });
+    } catch {
+      slots.push({ label: "Reader-reported prices (pending)", count: null, note: "table unavailable" });
+    }
     // Slots later units fill. No tables exist for these yet.
-    slots.push({ label: "Reader-reported prices (pending)", count: null, note: "arrives with reader prices" });
     try {
       const q = await countQueues(c.env.DB);
       slots.push(
@@ -168,6 +174,20 @@ export function registerAdmin(app: Hono<{ Bindings: RegistryEnv }>): void {
   });
 
   registerAdminComments(admin, { origin, html, unavailable, csrf, pageNo, positiveId });
+  registerPriceAdmin(admin, {
+    origin,
+    html,
+    csrf,
+    unavailable,
+    waitUntil: (c, p) => {
+      try {
+        c.executionCtx.waitUntil(p);
+      } catch {
+        p.catch(() => {});
+      }
+    },
+    pageNo,
+  });
 
   // Anything else under /admin is a 404 inside the guard, never the public 404 page.
   admin.all("/admin/*", () => new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } }));

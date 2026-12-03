@@ -1,0 +1,172 @@
+/**
+ * Reader price reports: /contribute/price (form, PRG) and /account/prices/:id/withdraw.
+ *
+ * Behind UGC_ENABLED like every account route (404 when off). Signed-in, active readers
+ * only. The form is a per-user, no-store page; the POST checks Origin, the session CSRF
+ * token, the form's timing token and honeypot, then stores a `pending` row. Nothing here
+ * is ever served from the cache.
+ */
+import type { Context, Hono } from "hono";
+import type { RegistryEnv } from "../app.ts";
+import { MAX_BODY_BYTES, checkToken, makeToken } from "../contact.ts";
+import { authSecret, effectiveEnv, ugcEnabled } from "../auth/config.ts";
+import { hmacHex, sha256Hex, timingSafeEqual } from "../auth/crypto.ts";
+import { loadSession, readCookie, type Session } from "../auth/session.ts";
+import { messagePage } from "../render/auth.ts";
+import { priceFormPage, priceThanksPage } from "../render/contribute.ts";
+import type { Page } from "../render/pages.ts";
+import { emptyValues, insertPrice, readPriceForm, validatePrice, withdrawPrice } from "../ugc/prices.ts";
+
+type E = { Bindings: RegistryEnv };
+
+export interface ContributeDeps {
+  originOf: (c: Context<E>) => string;
+  notFound: (c: Context<E>) => Response;
+}
+
+const HEADERS = {
+  "Content-Type": "text/html; charset=utf-8",
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+  "X-Robots-Tag": "noindex",
+};
+
+export function registerContributeRoutes(app: Hono<E>, deps: ContributeDeps): void {
+  const { originOf } = deps;
+
+  // Same order as the account routes: DEV_MODE only on local hosts, master switch, secret.
+  const devGuard = async (c: Context<E>, next: () => Promise<void>) => {
+    c.env = effectiveEnv(c.env, new URL(c.req.url).hostname);
+    return next();
+  };
+  const gate = async (c: Context<E>, next: () => Promise<void>) => (ugcEnabled(c.env) ? next() : deps.notFound(c));
+  const html = (page: Page, status = 200, extra: Record<string, string> = {}): Response =>
+    new Response(page.html, { status, headers: { ...HEADERS, ...extra } });
+  const unavailable = async (c: Context<E>, next: () => Promise<void>) =>
+    authSecret(c.env)
+      ? next()
+      : html(messagePage(originOf(c), "Unavailable", "This is not available just now. Please try again later.", { href: "/brands", label: "Browse the registry" }), 503);
+  for (const path of ["/contribute", "/contribute/*", "/account/prices/*"]) {
+    app.use(path, devGuard);
+    app.use(path, gate);
+    app.use(path, unavailable);
+  }
+
+  const salt = (c: Context<E>): string => authSecret(c.env) ?? "";
+  const formSalt = (c: Context<E>): string => `${salt(c)}:form`;
+  const csrfFor = (c: Context<E>, s: Session): Promise<string> => hmacHex(salt(c), `csrf:${s.id}`);
+  const back = (to: string, cookie?: string): Response => {
+    const h = new Headers({ Location: to, "Cache-Control": "no-store" });
+    if (cookie) h.append("Set-Cookie", cookie);
+    return new Response(null, { status: 303, headers: h });
+  };
+  const withCookie = (res: Response, s: Session): Response => {
+    if (s.setCookie) res.headers.append("Set-Cookie", s.setCookie);
+    return res;
+  };
+  const session = (c: Context<E>) => loadSession(c.env.DB, readCookie(c.req.header("cookie")), Math.floor(Date.now() / 1000));
+  const message = (c: Context<E>, heading: string, text: string, status = 400): Response =>
+    html(messagePage(originOf(c), heading, text, { href: "/account", label: "Your account" }), status);
+  const suspended = (c: Context<E>): Response =>
+    message(c, "You cannot post", "Your account is suspended. You can still manage or delete it from your account page.", 403);
+
+  /** Session, Origin and CSRF for a POST; the form on success. */
+  async function authedPost(c: Context<E>): Promise<{ s: Session; form: URLSearchParams } | Response> {
+    if (c.req.header("origin") !== originOf(c)) return message(c, "Request refused", "That request did not come from this site. Please go back and try again.", 403);
+    const s = await session(c);
+    if (!s) return back("/auth/login");
+    if (Number(c.req.header("content-length") ?? 0) > MAX_BODY_BYTES) return withCookie(message(c, "Request too large", "Please shorten what you sent and try again.", 413), s);
+    let text = "";
+    try {
+      text = await c.req.text();
+    } catch {
+      /* unreadable: empty */
+    }
+    if (text.length > MAX_BODY_BYTES) return withCookie(message(c, "Request too large", "Please shorten what you sent and try again.", 413), s);
+    const form = new URLSearchParams(text);
+    if (!timingSafeEqual(form.get("csrf") ?? "", await csrfFor(c, s))) return withCookie(message(c, "Request refused", "That request did not come from this site. Please go back and try again.", 403), s);
+    return { s, form };
+  }
+
+  async function brandNames(db: D1Database): Promise<string[]> {
+    try {
+      return (await db.prepare(`SELECT name FROM brands ORDER BY name COLLATE NOCASE`).all<{ name: string }>()).results.map((b) => b.name);
+    } catch {
+      return [];
+    }
+  }
+
+  async function renderForm(c: Context<E>, s: Session, values = emptyValues(), errors: string[] = [], status = 200, from?: { href: string; name: string }): Promise<Response> {
+    return withCookie(
+      html(
+        priceFormPage(originOf(c), values, { csrf: await csrfFor(c, s), token: await makeToken(formSalt(c), Date.now()), brands: await brandNames(c.env.DB), errors, back: from }),
+        status,
+      ),
+      s,
+    );
+  }
+
+  app.get("/contribute/price", async (c) => {
+    const s = await session(c);
+    if (!s) return back("/auth/login");
+    if (s.user.status !== "active") return withCookie(suspended(c), s);
+    const values = emptyValues();
+    let from: { href: string; name: string } | undefined;
+    const ref = c.req.query("ref") ?? "";
+    if (/^[a-z0-9-]+\/[a-z0-9.-]{1,80}$/.test(ref)) {
+      const r = await c.env.DB
+        .prepare(`SELECT r.slug, r.ref_code, r.name, r.family, b.name AS brand FROM watch_references r JOIN brands b ON b.id = r.brand_id WHERE r.slug = ?`)
+        .bind(ref)
+        .first<{ slug: string; ref_code: string; name: string | null; family: string | null; brand: string }>();
+      if (r) {
+        values.brand = r.brand;
+        values.reference = r.ref_code;
+        values.model = r.name ?? r.family ?? "";
+        from = { href: `/prices/${r.slug}`, name: `${r.brand} ${r.name ?? r.ref_code}` };
+      }
+    }
+    return renderForm(c, s, values, [], 200, from);
+  });
+
+  app.post("/contribute/price", async (c) => {
+    const a = await authedPost(c);
+    if (a instanceof Response) return a;
+    const { s, form } = a;
+    if (s.user.status !== "active") return withCookie(suspended(c), s);
+    // A bot sees the same page a person would, and nothing is stored.
+    if ((form.get("website") ?? "").trim() !== "") return back("/contribute/price/thanks", s.setCookie);
+    const state = await checkToken(formSalt(c), form.get("t") ?? "", Date.now());
+    if (state === "too_fast" || state === "invalid") return back("/contribute/price/thanks", s.setCookie);
+    const values = readPriceForm(form);
+    const v = validatePrice(values, Date.now());
+    if (state === "expired" || !v.ok) return renderForm(c, s, values, state === "expired" && v.ok ? ["The form timed out. Please check it and send it again."] : v.ok ? [] : v.errors, 400);
+    const ip = c.req.header("cf-connecting-ip") ?? "unknown";
+    try {
+      const pending = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM user_prices WHERE user_id = ? AND status = 'pending'`).bind(s.user.id).first<{ n: number }>();
+      if ((pending?.n ?? 0) >= MAX_PENDING) return withCookie(message(c, "Too many reports waiting", `You already have ${MAX_PENDING} reports waiting for review. Please wait until some have been checked.`, 429), s);
+      await insertPrice(c.env.DB, s.user.id, v.clean, await sha256Hex(`${ip}:${salt(c)}`));
+    } catch (e) {
+      console.error("price store failed", e);
+      return withCookie(message(c, "Unavailable", "We could not save your report just now. Please try again later.", 503), s);
+    }
+    return back("/contribute/price/thanks", s.setCookie);
+  });
+
+  app.get("/contribute/price/thanks", async (c) => {
+    const s = await session(c);
+    if (!s) return back("/auth/login");
+    return withCookie(html(priceThanksPage(originOf(c))), s);
+  });
+
+  app.post("/account/prices/:id/withdraw", async (c) => {
+    const a = await authedPost(c);
+    if (a instanceof Response) return a;
+    const id = /^[1-9]\d{0,9}$/.test(c.req.param("id")) ? Number(c.req.param("id")) : 0;
+    const ok = id ? await withdrawPrice(c.env.DB, a.s.user.id, id) : false;
+    if (!ok) return withCookie(message(c, "Nothing changed", "That report does not exist or is no longer pending."), a.s);
+    return back("/account?done=withdrawn", a.s.setCookie);
+  });
+}
+
+/** A reader may have this many reports waiting at once (the spam unit adds daily limits). */
+export const MAX_PENDING = 20;

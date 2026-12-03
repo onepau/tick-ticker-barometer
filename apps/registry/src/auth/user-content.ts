@@ -14,7 +14,18 @@
 export async function exportUserContent(db: D1Database, userId: number): Promise<Record<string, unknown>> {
   const sections: Record<string, unknown> = {};
 
-  // U3 (reader prices): sections.prices = ...
+  // U3 (reader prices): everything the reader sent, whatever its status.
+  sections.prices = (
+    await db
+      .prepare(
+        `SELECT p.id, p.created_at, p.status, p.brand_text, p.reference_text, p.model_text, p.amount_minor, p.currency, p.market,
+                p.source_url, p.source_text, p.seen_on, p.reject_reason, r.slug AS matched_reference
+           FROM user_prices p LEFT JOIN watch_references r ON r.id = p.reference_id
+          WHERE p.user_id = ? ORDER BY p.id`,
+      )
+      .bind(userId)
+      .all()
+  ).results;
 
   // U4 (comments): the reader's comments (not deleted ones) and the reports they made.
   try {
@@ -41,7 +52,9 @@ export async function exportUserContent(db: D1Database, userId: number): Promise
 
 /** Remove or anonymise this reader's contributions. Runs before the account is anonymised. */
 export async function eraseUserContent(db: D1Database, userId: number): Promise<void> {
-  // U3 (reader prices): anonymise approved prices, delete the rest and their photos.
+  // U3 (reader prices): approved prices stay, anonymised ("a reader"); the rest are deleted.
+  await db.prepare(`DELETE FROM user_prices WHERE user_id = ? AND status <> 'approved'`).bind(userId).run();
+  await db.prepare(`UPDATE user_prices SET user_id = NULL, ip_hash = NULL WHERE user_id = ?`).bind(userId).run();
 
   // U4 (comments): delete comments and reports by this reader (reports on their comments go with them).
   try {

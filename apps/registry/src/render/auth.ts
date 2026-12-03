@@ -120,7 +120,7 @@ export function verifyPage(origin: string, token: string): Page {
   );
 }
 
-export function accountPage(origin: string, user: SessionUser, csrf: string, notice = "", errors: string[] = []): Page {
+export function accountPage(origin: string, user: SessionUser, csrf: string, notice = "", errors: string[] = [], extra = ""): Page {
   const c = `<input type="hidden" name="csrf" value="${escapeHtml(csrf)}">`;
   return shell(
     origin,
@@ -138,6 +138,7 @@ export function accountPage(origin: string, user: SessionUser, csrf: string, not
     <label>Name shown with your contributions<input name="display_name" maxlength="${NAME_MAX + 10}" required value="${escapeHtml(user.display_name)}"></label>
     <button type="submit">Change name</button>
   </form>
+  ${extra}
   <h2>Sessions</h2>
   <form class="contact" method="post" action="/auth/logout">${c}<button type="submit">Sign out</button></form>
   <form class="contact" method="post" action="/auth/logout-all">${c}<button type="submit">Sign out everywhere</button></form>

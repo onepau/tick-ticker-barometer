@@ -19,6 +19,8 @@ import { createMailer } from "../mail/index.ts";
 import { accountPage, checkEmailPage, loginPage, messagePage, registerPage, verifyPage, type TurnstileWidget } from "../render/auth.ts";
 import { privacyPage, termsPage } from "../render/legal.ts";
 import type { Page } from "../render/pages.ts";
+import { mySubmissionsSection } from "../render/contribute.ts";
+import { listMine } from "../ugc/prices.ts";
 
 type E = { Bindings: RegistryEnv };
 
@@ -238,8 +240,12 @@ export function registerAuthRoutes(app: Hono<E>, deps: AuthDeps): void {
   app.get("/account", async (c) => {
     const s = await session(c);
     if (!s) return redirect("/auth/login");
-    const notice = c.req.query("done") === "name" ? "Your display name has been changed." : "";
-    return withCookie(html(accountPage(originOf(c), s.user, await csrfFor(c, s), notice)), s.setCookie);
+    const done = c.req.query("done");
+    const notice = done === "name" ? "Your display name has been changed." : done === "withdrawn" ? "Your report has been withdrawn." : "";
+    const csrf = await csrfFor(c, s);
+    // Reader prices (migration 0014): a missing table leaves the section out rather than failing the page.
+    const mine = await listMine(c.env.DB, s.user.id).then((rows) => mySubmissionsSection(rows, csrf), () => "");
+    return withCookie(html(accountPage(originOf(c), s.user, csrf, notice, [], mine)), s.setCookie);
   });
 
   app.get("/account/export", async (c) => {
