@@ -49,6 +49,8 @@ export function privacyPage(origin: string): Page {
 
 <h2>Contributions</h2>
 <p>Prices you report and comments you write are checked by hand before anything is published. Until then only you and the moderator can see them. Content that is rejected, and the IP hashes stored with it, are deleted after 90 days.</p>
+<h3>Photos</h3>
+<p>When you report a price you may attach one photo (JPEG, PNG or WebP, up to 5 MB). Before the photo is stored we remove the metadata it carries, such as camera details, the date and any GPS location, without changing the picture itself. We store only that cleaned copy, in Cloudflare R2 file storage; the original is not kept. The photo is seen only by you and the moderator until it is approved, and then it is shown next to your report. If your report is rejected or you withdraw it while it is pending, the photo is deleted at once. Please do not photograph people or include anything that identifies you or someone else.</p>
 
 <h2>Why we use your data</h2>
 <ul>
@@ -59,7 +61,7 @@ export function privacyPage(origin: string): Page {
 
 <h2>Who else handles your data</h2>
 <ul>
-<li><strong>Cloudflare, Inc.</strong>: hosting, the database, and the Turnstile check that tells people from robots on the sign-up and sign-in forms.</li>
+<li><strong>Cloudflare, Inc.</strong>: hosting, the database, file storage for photos, and the Turnstile check that tells people from robots on the sign-up and sign-in forms.</li>
 <li><strong>Resend</strong>: sends the sign-in emails. It receives your email address and the message.</li>
 </ul>
 <p>These providers may process data outside Switzerland and the European Economic Area, under standard contractual clauses or an adequacy decision where one applies.</p>
@@ -73,7 +75,7 @@ export function privacyPage(origin: string): Page {
 </ul>
 
 <h2>Deleting your account</h2>
-<p>You can delete your account at any time from your account page. Your sign-in is removed, your email address is cleared, your name becomes “Deleted reader” and your comments are deleted. Prices you reported that have been published stay, shown as from “a reader”, because they are part of the price record.</p>
+<p>You can delete your account at any time from your account page. Your sign-in is removed, your email address is cleared, your name becomes “Deleted reader” and your comments are deleted. Prices you reported that have been published stay, shown as from “a reader”, because they are part of the price record; any photo attached to them is deleted.</p>
 
 <h2>Your rights</h2>
 <p>Under the Swiss Federal Act on Data Protection and the GDPR you may ask to see, correct, export or delete your data and object to its use. From your account page you can download your data and delete your account yourself. For anything else, use <a href="/contact">the contact form</a>. You may also complain to your data protection authority.</p>`,
@@ -98,7 +100,7 @@ export function termsPage(origin: string): Page {
 
 <h2>What you may post</h2>
 <ul>
-<li>Prices you have genuinely seen, with where you saw them.</li>
+<li>Prices you have genuinely seen, with where you saw them, and optionally a photo you took yourself of the price tag or label, without people in it.</li>
 <li>Comments about the watches and prices on the page.</li>
 <li>Nothing unlawful, abusive, misleading or defamatory; no advertising, spam or personal data about others; nothing you do not have the right to post.</li>
 </ul>

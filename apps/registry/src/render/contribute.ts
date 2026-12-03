@@ -18,7 +18,7 @@ const page = (origin: string, title: string, body: string): Page => ({
 export function priceFormPage(
   origin: string,
   v: PriceFormValues,
-  o: { csrf: string; token: string; brands: string[]; errors?: string[]; back?: { href: string; name: string } },
+  o: { csrf: string; token: string; brands: string[]; photo?: boolean; errors?: string[]; back?: { href: string; name: string } },
 ): Page {
   const opt = (value: string, label: string, sel: string) => `<option value="${value}"${sel === value ? " selected" : ""}>${escapeHtml(label)}</option>`;
   return page(
@@ -31,7 +31,7 @@ export function priceFormPage(
     ${o.back ? `<p class="small">From <a href="${escapeHtml(o.back.href)}">${escapeHtml(o.back.name)}</a>.</p>` : ""}
   </header>
   ${errorBlock(o.errors ?? [])}
-  <form class="contact" method="post" action="/contribute/price">
+  <form class="contact" method="post" action="/contribute/price"${o.photo ? ' enctype="multipart/form-data"' : ""}>
     <input type="hidden" name="csrf" value="${escapeHtml(o.csrf)}"><input type="hidden" name="t" value="${escapeHtml(o.token)}">
     <label>Brand<input name="brand" list="brand-list" maxlength="${MAX_FIELD + 20}" required value="${escapeHtml(v.brand)}"></label>
     <datalist id="brand-list">${o.brands.map((b) => `<option value="${escapeHtml(b)}"></option>`).join("")}</datalist>
@@ -43,6 +43,12 @@ export function priceFormPage(
     <label>Date you saw it <span class="muted">(YYYY-MM-DD)</span><input name="seen_on" type="date" required value="${escapeHtml(v.seen_on)}"></label>
     <label>Source link <span class="muted">(https, a page showing the price)</span><input name="source_url" type="url" maxlength="500" value="${escapeHtml(v.source_url)}"></label>
     <label>Or describe the source <span class="muted">(for example “boutique, Zurich Bahnhofstrasse”; up to ${MAX_SOURCE_TEXT} characters; a link or a description is needed)</span><input name="source_text" maxlength="${MAX_SOURCE_TEXT + 50}" value="${escapeHtml(v.source_text)}"></label>
+    ${
+      o.photo
+        ? `<label>Photo <span class="muted">(optional: JPEG, PNG or WebP, up to 5 MB, of the price tag or label)</span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+    <p class="small">Camera and location data are removed from the photo before it is stored. A moderator sees it before it is published; it is deleted if the report is rejected or withdrawn. Do not include people's faces.</p>`
+        : ""
+    }
     ${NOTE}
     <button type="submit">Send for review</button>
   </form>
@@ -94,8 +100,12 @@ export function readerPricesSection(slug: string, rows: ReaderPrice[]): string {
           const src = url
             ? `<a href="${escapeHtml(url)}" rel="nofollow ugc noopener">${escapeHtml(hostOf(url))}</a>${r.source_text ? ` · ${escapeHtml(r.source_text)}` : ""}`
             : escapeHtml(r.source_text ?? "");
+          // (the thumbnail is appended to the source cell below)
+          const thumb = r.photo_key?.startsWith("p/")
+            ? ` <a href="/media/r/${escapeHtml(r.photo_key.slice(2))}" rel="nofollow"><img src="/media/r/${escapeHtml(r.photo_key.slice(2))}" alt="Photo sent by the reader" width="64" height="64" loading="lazy" decoding="async" style="object-fit:cover;vertical-align:middle"></a>`
+            : "";
           const market = r.market && r.market in MARKET_NAME ? MARKET_NAME[r.market as keyof typeof MARKET_NAME] : "";
-          return `<tr><td>${escapeHtml(r.seen_on)}</td><td class="num">${escapeHtml(formatMoney(r.amount_minor, r.currency))}</td><td>${escapeHtml(market)}</td><td>${src}</td><td>${escapeHtml(r.name ?? "a reader")}</td></tr>`;
+          return `<tr><td>${escapeHtml(r.seen_on)}</td><td class="num">${escapeHtml(formatMoney(r.amount_minor, r.currency))}</td><td>${escapeHtml(market)}</td><td>${src}${thumb}</td><td>${escapeHtml(r.name ?? "a reader")}</td></tr>`;
         })
         .join("")}</tbody></table></div>`
     : `<p class="small">No reader reports yet.</p>`;

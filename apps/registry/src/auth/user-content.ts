@@ -10,6 +10,8 @@
  *     anonymised: the steps are idempotent, so a half-finished deletion can be repeated.
  */
 
+import { deletePhoto } from "../ugc/photo.ts";
+
 /** Extra sections for the JSON export, keyed by section name. */
 export async function exportUserContent(db: D1Database, userId: number): Promise<Record<string, unknown>> {
   const sections: Record<string, unknown> = {};
@@ -19,7 +21,7 @@ export async function exportUserContent(db: D1Database, userId: number): Promise
     await db
       .prepare(
         `SELECT p.id, p.created_at, p.status, p.brand_text, p.reference_text, p.model_text, p.amount_minor, p.currency, p.market,
-                p.source_url, p.source_text, p.seen_on, p.reject_reason, r.slug AS matched_reference
+                p.source_url, p.source_text, p.seen_on, p.reject_reason, p.photo_key IS NOT NULL AS has_photo, r.slug AS matched_reference
            FROM user_prices p LEFT JOIN watch_references r ON r.id = p.reference_id
           WHERE p.user_id = ? ORDER BY p.id`,
       )
@@ -51,7 +53,14 @@ export async function exportUserContent(db: D1Database, userId: number): Promise
 }
 
 /** Remove or anonymise this reader's contributions. Runs before the account is anonymised. */
-export async function eraseUserContent(db: D1Database, userId: number): Promise<void> {
+export async function eraseUserContent(db: D1Database, userId: number, bucket?: R2Bucket): Promise<void> {
+  // U5 (photos): every photo goes, including those on approved prices (which stay, without
+  // it: the safer privacy choice). Objects first, then the keys; if a delete fails we throw
+  // before touching the rows, so repeating the deletion finds the keys again.
+  const photos = (await db.prepare(`SELECT id, photo_key FROM user_prices WHERE user_id = ? AND photo_key IS NOT NULL`).bind(userId).all<{ id: number; photo_key: string }>()).results;
+  for (const p of photos) if (!(await deletePhoto(bucket, p.photo_key))) throw new Error("photo delete failed");
+  await db.prepare(`UPDATE user_prices SET photo_key = NULL, photo_type = NULL WHERE user_id = ? AND photo_key IS NOT NULL`).bind(userId).run();
+
   // U3 (reader prices): approved prices stay, anonymised ("a reader"); the rest are deleted.
   await db.prepare(`DELETE FROM user_prices WHERE user_id = ? AND status <> 'approved'`).bind(userId).run();
   await db.prepare(`UPDATE user_prices SET user_id = NULL, ip_hash = NULL WHERE user_id = ?`).bind(userId).run();

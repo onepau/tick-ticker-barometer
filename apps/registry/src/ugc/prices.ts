@@ -6,6 +6,7 @@
  * "Reported by readers" section and nowhere else.
  */
 import { parsePrice } from "@baromontres/shared/parse-price";
+import { deletePhoto, type PhotoType } from "./photo.ts";
 
 export const CURRENCIES = ["CHF", "EUR", "GBP", "USD"] as const;
 export const MARKETS = ["CH", "FR", "UK", "US"] as const;
@@ -166,15 +167,15 @@ export async function matchReference(db: D1Database, brandId: number, text: stri
   return results.find((r) => norm(r.ref_code) === key)?.id ?? null;
 }
 
-export async function insertPrice(db: D1Database, userId: number, c: CleanPrice, ipHash: string): Promise<number> {
+export async function insertPrice(db: D1Database, userId: number, c: CleanPrice, ipHash: string, photo?: { key: string; type: PhotoType }): Promise<number> {
   const brandId = await matchBrand(db, c.brand_text);
   const referenceId = brandId ? await matchReference(db, brandId, c.reference_text) : null;
   const r = await db
     .prepare(
-      `INSERT INTO user_prices (user_id, brand_id, brand_text, reference_id, reference_text, model_text, amount_minor, currency, market, source_url, source_text, seen_on, ip_hash)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+      `INSERT INTO user_prices (user_id, brand_id, brand_text, reference_id, reference_text, model_text, amount_minor, currency, market, source_url, source_text, seen_on, ip_hash, photo_key, photo_type)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
-    .bind(userId, brandId, c.brand_text, referenceId, c.reference_text, c.model_text, c.amount_minor, c.currency, c.market, c.source_url, c.source_text, c.seen_on, ipHash)
+    .bind(userId, brandId, c.brand_text, referenceId, c.reference_text, c.model_text, c.amount_minor, c.currency, c.market, c.source_url, c.source_text, c.seen_on, ipHash, photo?.key ?? null, photo?.type ?? null)
     .first<{ id: number }>();
   return r!.id;
 }
@@ -190,13 +191,15 @@ export interface ReaderPrice {
   source_url: string | null;
   source_text: string | null;
   name: string | null;
+  /** `p/<id>` when an approved photo is attached; shown as a thumbnail link. */
+  photo_key: string | null;
 }
 
 /** Approved prices for one reference, newest first. The display name is NULL for anonymised rows. */
 export async function listApprovedForReference(db: D1Database, referenceId: number): Promise<ReaderPrice[]> {
   const { results } = await db
     .prepare(
-      `SELECT p.id, p.seen_on, p.amount_minor, p.currency, p.market, p.source_url, p.source_text,
+      `SELECT p.id, p.seen_on, p.amount_minor, p.currency, p.market, p.source_url, p.source_text, p.photo_key,
               CASE WHEN u.status = 'deleted' THEN NULL ELSE u.display_name END AS name
          FROM user_prices p LEFT JOIN users u ON u.id = p.user_id
         WHERE p.reference_id = ? AND p.status = 'approved'
@@ -233,13 +236,21 @@ export async function listMine(db: D1Database, userId: number): Promise<MyPrice[
   return results;
 }
 
-/** Withdraw while pending. Returns false when it is not theirs or no longer pending. */
-export async function withdrawPrice(db: D1Database, userId: number, id: number): Promise<boolean> {
+/** Withdraw while pending; the photo, if any, is deleted. Returns false when it is not theirs or no longer pending. */
+export async function withdrawPrice(db: D1Database, userId: number, id: number, bucket?: R2Bucket): Promise<boolean> {
   const r = await db
-    .prepare(`UPDATE user_prices SET status = 'withdrawn' WHERE id = ? AND user_id = ? AND status = 'pending'`)
+    .prepare(`UPDATE user_prices SET status = 'withdrawn' WHERE id = ? AND user_id = ? AND status = 'pending' RETURNING photo_key`)
     .bind(id, userId)
-    .run();
-  return r.meta.changes === 1;
+    .first<{ photo_key: string | null }>();
+  if (!r) return false;
+  await dropPhoto(db, id, r.photo_key, bucket);
+  return true;
+}
+
+/** Delete the object, then forget the key. If the delete fails the key stays, so a later sweep can retry. */
+export async function dropPhoto(db: D1Database, id: number, key: string | null, bucket?: R2Bucket): Promise<void> {
+  if (!key) return;
+  if (await deletePhoto(bucket, key)) await db.prepare(`UPDATE user_prices SET photo_key = NULL, photo_type = NULL WHERE id = ?`).bind(id).run();
 }
 
 // ── Moderation ────────────────────────────────────────────────────────────
@@ -257,11 +268,13 @@ export interface AdminPrice extends MyPrice {
   source_text: string | null;
   moderated_by: string | null;
   moderated_at: string | null;
+  photo_key: string | null;
+  photo_type: string | null;
 }
 
 const ADMIN_SELECT = `SELECT p.id, p.created_at, p.brand_text, p.reference_text, p.model_text, p.amount_minor, p.currency, p.seen_on, p.status,
          p.reject_reason, p.user_id, u.display_name AS user_name, p.brand_id, p.reference_id, b.name AS brand_name,
-         r.ref_code, r.slug AS ref_slug, p.market, p.source_url, p.source_text, p.moderated_by, p.moderated_at
+         r.ref_code, r.slug AS ref_slug, p.market, p.source_url, p.source_text, p.moderated_by, p.moderated_at, p.photo_key, p.photo_type
     FROM user_prices p
     LEFT JOIN users u ON u.id = p.user_id
     LEFT JOIN brands b ON b.id = p.brand_id
@@ -300,13 +313,14 @@ export async function approvePrice(db: D1Database, id: number, actor: string): P
   return { slug: await slugOf(db, id) };
 }
 
-/** Reject a pending or approved price (taking an approved one down). Returns the slug to purge, or false. */
-export async function rejectPrice(db: D1Database, id: number, actor: string, reason: string): Promise<{ slug: string | null } | false> {
+/** Reject a pending or approved price (taking an approved one down) and delete its photo. Returns the slug to purge, or false. */
+export async function rejectPrice(db: D1Database, id: number, actor: string, reason: string, bucket?: R2Bucket): Promise<{ slug: string | null } | false> {
   const r = await db
-    .prepare(`UPDATE user_prices SET status = 'rejected', reject_reason = ?, moderated_by = ?, moderated_at = datetime('now') WHERE id = ? AND status IN ('pending', 'approved')`)
+    .prepare(`UPDATE user_prices SET status = 'rejected', reject_reason = ?, moderated_by = ?, moderated_at = datetime('now') WHERE id = ? AND status IN ('pending', 'approved') RETURNING photo_key`)
     .bind(reason, actor, id)
-    .run();
-  if (r.meta.changes !== 1) return false;
+    .first<{ photo_key: string | null }>();
+  if (!r) return false;
+  await dropPhoto(db, id, r.photo_key, bucket);
   return { slug: await slugOf(db, id) };
 }
 

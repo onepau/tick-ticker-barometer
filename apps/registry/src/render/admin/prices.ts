@@ -56,6 +56,7 @@ export function priceDetailPage(origin: string, p: AdminPrice, csrf: string, not
     ${row("Date seen", escapeHtml(p.seen_on))}
     ${row("Source link", src)}
     ${row("Source description", escapeHtml(p.source_text ?? ""))}
+    ${row("Photo", p.photo_key ? `<a href="/admin/prices/${p.id}/photo"><img src="/admin/prices/${p.id}/photo" alt="Photo sent with this price" style="max-width:24rem;max-height:24rem;height:auto"></a><br><span class="small muted">Metadata was stripped on upload.</span>` : '<span class="muted">none</span>')}
     ${row("Matched to", matched)}
     ${p.reject_reason ? row("Reject reason", escapeHtml(p.reject_reason)) : ""}
   </tbody></table></div>
