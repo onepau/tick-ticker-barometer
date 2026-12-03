@@ -42,7 +42,7 @@ export const pagerLinks = (base: string, page: number, total: number, size: numb
   return `<p class="small">Page ${page} of ${pages}${page > 1 ? ` · <a href="${escapeHtml(base)}${sep}page=${page - 1}">Previous</a>` : ""}${page < pages ? ` · <a href="${escapeHtml(base)}${sep}page=${page + 1}">Next</a>` : ""}</p>`;
 };
 
-export function dashboardPage(origin: string, actor: string, slots: QueueSlot[]): Page {
+export function dashboardPage(origin: string, actor: string, slots: QueueSlot[], csrf = "", notice = ""): Page {
   const rows = slots
     .map((s) => {
       const label = s.href && s.count !== null ? `<a href="${escapeHtml(s.href)}">${escapeHtml(s.label)}</a>` : escapeHtml(s.label);
@@ -57,7 +57,23 @@ export function dashboardPage(origin: string, actor: string, slots: QueueSlot[])
     [],
     `<header class="page-head"><span class="eyebrow">Admin</span><h1 class="display">Moderation dashboard</h1>
     <p class="lead">Signed in as ${escapeHtml(actor)}.</p></header>
-  <div class="tablewrap"><table><thead><tr><th>Queue</th><th>Waiting</th></tr></thead><tbody>${rows}</tbody></table></div>`,
+  <div class="tablewrap"><table><thead><tr><th>Queue</th><th>Waiting</th></tr></thead><tbody>${rows}</tbody></table></div>
+  ${notice ? `<div class="note" role="status">${escapeHtml(notice)}</div>` : ""}
+  ${
+    csrf
+      ? `<h2>Maintenance</h2>
+  <p class="small">The clean-up also runs daily on its own. It deletes rejected, withdrawn and deleted content older than 90 days (and its photos), clears IP hashes older than 90 days, and removes expired sign-in tokens and sessions and unconfirmed accounts.</p>
+  <form method="post" action="/admin/cleanup" class="contact">${hidden(csrf)}<button type="submit">Run clean-up now</button></form>
+  <h2>Users: suspend, ban or reinstate</h2>
+  <p class="small">The reader's number is shown next to their comments in the queue. Suspending stops posting; banning also signs the reader out everywhere.</p>
+  <form method="post" action="/admin/users/status" class="contact">${hidden(csrf)}
+    <label>Reader number<input name="user" inputmode="numeric" pattern="[0-9]+" maxlength="10" required></label>
+    <label>Action<select name="to"><option value="suspended">Suspend</option><option value="banned">Ban</option><option value="active">Reinstate</option></select></label>
+    <label>Reason (for the log)<input name="reason" maxlength="200"></label>
+    <button type="submit">Apply</button>
+  </form>`
+      : ""
+  }`,
   );
 }
 

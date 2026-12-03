@@ -16,6 +16,9 @@ import { messagePage } from "../render/auth.ts";
 import { priceFormPage, priceThanksPage } from "../render/contribute.ts";
 import type { Page } from "../render/pages.ts";
 import { MAX_PHOTO_BYTES, MAX_UPLOAD_BODY, deletePhoto, newPhotoKey, stripPhoto } from "../ugc/photo.ts";
+import { scoreItem } from "../ugc/ai.ts";
+import { LIMITS, checkPriceLimits, type LimitHit } from "../ugc/limits.ts";
+import { accountAgeMs, loadSpamConfig, priceFlags, priceText } from "../ugc/screen.ts";
 import { emptyValues, insertPrice, readPriceForm, validatePrice, withdrawPrice } from "../ugc/prices.ts";
 
 type E = { Bindings: RegistryEnv };
@@ -23,6 +26,7 @@ type E = { Bindings: RegistryEnv };
 export interface ContributeDeps {
   originOf: (c: Context<E>) => string;
   notFound: (c: Context<E>) => Response;
+  waitUntil: (c: Context<E>, p: Promise<unknown>) => void;
 }
 
 const HEADERS = {
@@ -70,6 +74,21 @@ export function registerContributeRoutes(app: Hono<E>, deps: ContributeDeps): vo
     html(messagePage(originOf(c), heading, text, { href: "/account", label: "Your account" }), status);
   const suspended = (c: Context<E>): Response =>
     message(c, "You cannot post", "Your account is suspended. You can still manage or delete it from your account page.", 403);
+
+  /** A clear 429 page for a posting limit. */
+  const limited = (c: Context<E>, hit: LimitHit, isNew: boolean): Response => {
+    const [heading, text] =
+      hit === "pending"
+        ? ["Too many items waiting", `You already have ${LIMITS.pendingPerUser} prices and comments waiting for review. Please wait until some have been checked.`]
+        : hit === "user_day"
+          ? isNew
+            ? ["Daily limit reached", `New accounts can send ${LIMITS.pricesPerNewUserDay} price reports a day during their first day. Please try again tomorrow.`]
+            : ["Daily limit reached", `You can send ${LIMITS.pricesPerUserDay} price reports a day. Please try again tomorrow.`]
+          : ["Too many reports from your network", "Several reports have been sent from your network address today. Please try again tomorrow."];
+    const res = message(c, heading, text, 429);
+    res.headers.set("Retry-After", "3600");
+    return res;
+  };
 
   const tooLarge = (c: Context<E>, s: Session): Response =>
     withCookie(message(c, "Request too large", "Please shorten what you sent and try again. A photo can be up to 5 MB.", 413), s);
@@ -170,10 +189,16 @@ export function registerContributeRoutes(app: Hono<E>, deps: ContributeDeps): vo
     const v = validatePrice(values, Date.now());
     if (state === "expired" || !v.ok) return renderForm(c, s, values, state === "expired" && v.ok ? ["The form timed out. Please check it and send it again."] : v.ok ? [] : v.errors, 400);
     const ip = c.req.header("cf-connecting-ip") ?? "unknown";
+    const ipHash = await sha256Hex(`${ip}:${salt(c)}`);
+    let id = 0;
     let stored: { key: string; type: "image/jpeg" | "image/png" | "image/webp" } | undefined;
     try {
       const pending = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM user_prices WHERE user_id = ? AND status = 'pending'`).bind(s.user.id).first<{ n: number }>();
       if ((pending?.n ?? 0) >= MAX_PENDING) return withCookie(message(c, "Too many reports waiting", `You already have ${MAX_PENDING} reports waiting for review. Please wait until some have been checked.`, 429), s);
+      const cfg = await loadSpamConfig(c.env.DB);
+      const isNew = accountAgeMs(s.user.created_at, Date.now()) < cfg.newAccountHours * 3_600_000;
+      const hit = await checkPriceLimits(c.env.DB, s.user.id, ipHash, isNew);
+      if (hit) return withCookie(limited(c, hit, isNew), s);
       if (photo) {
         // Cheap checks are done: now the one pass over the bytes, then R2, then the row.
         const r = stripPhoto(new Uint8Array(await photo.arrayBuffer()));
@@ -181,12 +206,13 @@ export function registerContributeRoutes(app: Hono<E>, deps: ContributeDeps): vo
         stored = { key: newPhotoKey(), type: r.type };
         await c.env.UGC!.put(stored.key, r.bytes, { httpMetadata: { contentType: r.type } });
       }
-      await insertPrice(c.env.DB, s.user.id, v.clean, await sha256Hex(`${ip}:${salt(c)}`), stored);
+      id = await insertPrice(c.env.DB, s.user.id, v.clean, ipHash, stored, await priceFlags(c.env.DB, s.user, v.clean, Date.now()));
     } catch (e) {
       if (stored) await deletePhoto(c.env.UGC, stored.key); // do not leave an orphan object
       console.error("price store failed", e);
       return withCookie(message(c, "Unavailable", "We could not save your report just now. Please try again later.", 503), s);
     }
+    deps.waitUntil(c, scoreItem(c.env, "user_prices", id, priceText(v.clean)));
     return back("/contribute/price/thanks", s.setCookie);
   });
 

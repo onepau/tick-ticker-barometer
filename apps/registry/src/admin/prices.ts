@@ -5,6 +5,7 @@ import { priceDetailPage, pricesListPage } from "../render/admin/prices.ts";
 import type { Page } from "../render/pages.ts";
 import { MAX_REASON, approvePrice, countByStatus, getAdminPrice, listAdmin, matchPrice, purgeReferencePage, rejectPrice, type AdminFilter } from "../ugc/prices.ts";
 import { PHOTO_HEADERS } from "../routes/media.ts";
+import { notifyDecision } from "../ugc/notify.ts";
 import { logAction } from "./log.ts";
 
 export interface PriceAdminDeps {
@@ -65,6 +66,7 @@ export function registerPriceAdmin(admin: Hono<any>, d: PriceAdminDeps): void {
       if (!r) return nothing(c);
       await logAction(c.env.DB, c.get("admin"), "price.approve", "user_price", id!);
       d.waitUntil(c, purgeReferencePage(d.origin(c), [r.slug]));
+      d.waitUntil(c, notifyDecision(c.env, "price", id!, "approved", null, d.origin(c)));
     } catch {
       return d.unavailable(c);
     }
@@ -81,6 +83,7 @@ export function registerPriceAdmin(admin: Hono<any>, d: PriceAdminDeps): void {
       if (!r) return nothing(c);
       await logAction(c.env.DB, c.get("admin"), "price.reject", "user_price", id!, reason);
       d.waitUntil(c, purgeReferencePage(d.origin(c), [r.slug]));
+      d.waitUntil(c, notifyDecision(c.env, "price", id!, "rejected", reason, d.origin(c)));
     } catch {
       return d.unavailable(c);
     }

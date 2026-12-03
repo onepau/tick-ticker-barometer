@@ -57,6 +57,8 @@ export interface RegistryEnv extends AuthEnv {
   DB: D1Database;
   /** R2 bucket for reader photos (U5). Optional: without it the price form has no photo field. */
   UGC?: R2Bucket;
+  /** Workers AI (U6): optional; without it nothing is scored and queues show "unscored". */
+  AI?: Ai;
   /** Public origin for canonical URLs and the sitemap; defaults to REGISTRY_ORIGIN. */
   PUBLIC_ORIGIN?: string;
   /**
@@ -460,7 +462,7 @@ export function createRegistryApp(): Hono<Env> {
     cached: (c, build) => htmlPage(c, "", build),
   });
   registerDiscussRoutes(app, { originOf, notFound: notFoundPage, waitUntil });
-  registerContributeRoutes(app, { originOf, notFound: notFoundPage });
+  registerContributeRoutes(app, { originOf, notFound: notFoundPage, waitUntil });
   registerMediaRoutes(app, { notFound: notFoundPage });
   registerAdmin(app);
 

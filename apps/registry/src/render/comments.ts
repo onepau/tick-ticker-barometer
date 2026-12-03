@@ -3,6 +3,7 @@
  * and the admin queues. The section on the reference page is identical for every visitor
  * (approved comments plus plain links); anything per-reader lives on /discuss.
  */
+import { aiText, flagsText } from "./admin/triage.ts";
 import { REPORT_THRESHOLD, BODY_MAX, BODY_MIN, commentHtml } from "../comments/text.ts";
 import {
   ADMIN_PAGE_SIZE,
@@ -217,7 +218,7 @@ export function adminCommentsPage(
         : "",
     ].join(" ");
     return `<li id="c${r.id}" style="border-top:1px solid var(--paper-line);padding:12px 0">
-<p class="small"><strong>#${r.id}</strong> · ${escapeHtml(r.author)}${r.user_id ? ` (user ${r.user_id})` : ""} on <a href="${pageSlug(r)}">${escapeHtml(r.ref_code)}</a> · ${escapeHtml(r.created_at)} UTC${r.edited_at ? " · edited" : ""} · ${escapeHtml(r.status)}${r.ai_score != null ? ` · score ${escapeHtml(r.ai_score)}` : " · unscored"}${r.open_reports ? ` · <strong>${r.open_reports} open report${r.open_reports === 1 ? "" : "s"}</strong>` : ""}${r.reject_reason ? ` · reason: ${escapeHtml(r.reject_reason)}` : ""}</p>
+<p class="small"><strong>#${r.id}</strong> · ${escapeHtml(r.author)}${r.user_id ? ` (user ${r.user_id})` : ""} on <a href="${pageSlug(r)}">${escapeHtml(r.ref_code)}</a> · ${escapeHtml(r.created_at)} UTC${r.edited_at ? " · edited" : ""} · ${escapeHtml(r.status)}· flags: ${escapeHtml(flagsText(r.spam_flags))} · AI: ${escapeHtml(aiText(r.ai_score, r.ai_label))}${r.open_reports ? ` · <strong>${r.open_reports} open report${r.open_reports === 1 ? "" : "s"}</strong>` : ""}${r.reject_reason ? ` · reason: ${escapeHtml(r.reject_reason)}` : ""}</p>
 ${r.report_reasons ? `<p class="small">Reporters said: ${escapeHtml(r.report_reasons)}</p>` : ""}
 ${paragraphs(r.body)}
 <p>${actions}</p></li>`;

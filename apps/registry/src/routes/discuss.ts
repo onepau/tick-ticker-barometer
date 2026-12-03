@@ -27,6 +27,8 @@ import {
   reportComment,
 } from "../comments/store.ts";
 import { cleanBody } from "../comments/text.ts";
+import { scoreItem } from "../ugc/ai.ts";
+import { commentFlags } from "../ugc/screen.ts";
 import {
   discussPage,
   editPage,
@@ -285,6 +287,7 @@ export function registerDiscussRoutes(app: Hono<E>, deps: DiscussDeps): void {
         userId: s.user.id,
         referenceId: ref.id,
         body: body.body,
+        spamFlags: await commentFlags(c.env.DB, s.user, body.body, Date.now()),
         ipHash: await sha256Hex(
           `${c.req.header("cf-connecting-ip") ?? "unknown"}:${secret(c)}`,
         ),
@@ -303,6 +306,7 @@ export function registerDiscussRoutes(app: Hono<E>, deps: DiscussDeps): void {
           ],
           429,
         );
+      deps.waitUntil(c, scoreItem(c.env, "comments", r.id, body.body));
     } catch (e) {
       console.error(
         "comment store failed",
@@ -353,8 +357,15 @@ export function registerDiscussRoutes(app: Hono<E>, deps: DiscussDeps): void {
         400,
         a.s.setCookie,
       );
-    const r = await editComment(c.env.DB, id, a.s.user.id, body.body);
+    const r = await editComment(
+      c.env.DB,
+      id,
+      a.s.user.id,
+      body.body,
+      await commentFlags(c.env.DB, a.s.user, body.body, Date.now(), id),
+    );
     if (!r.ok) return deps.notFound(c);
+    deps.waitUntil(c, scoreItem(c.env, "comments", id, body.body));
     if (r.wasApproved) await purge(c, a.ref);
     return redirect(`/discuss/${a.ref.slug}?done=edited`, a.s.setCookie);
   });
@@ -460,7 +471,7 @@ async function findApproved(db: D1Database, referenceId: number, id: number) {
       `SELECT c.id, c.created_at, c.edited_at, c.body,
               CASE WHEN u.id IS NULL OR u.status = 'deleted' THEN 'Deleted reader' ELSE u.display_name END AS author
          FROM comments c LEFT JOIN users u ON u.id = c.user_id
-        WHERE c.id = ? AND c.reference_id = ? AND c.status = 'approved'`,
+        WHERE c.id = ? AND c.reference_id = ? AND c.status = 'approved' AND (u.id IS NULL OR u.status NOT IN ('suspended', 'banned'))`,
     )
     .bind(id, referenceId)
     .first<{

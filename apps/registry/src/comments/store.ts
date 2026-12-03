@@ -1,11 +1,15 @@
 /** Queries behind reader comments. Every status change is a guarded UPDATE checked with changes = 1. */
 import { REPORT_THRESHOLD } from "./text.ts";
+import { flagCountSql } from "../ugc/spam.ts";
+import { combinedPendingFull } from "../ugc/limits.ts";
 
 export const PAGE_SIZE = 50;
 export const MAX_PENDING_PER_USER = 20;
 export const MAX_PER_USER_PER_DAY = 10;
 export const MAX_REPORTS_PER_USER_PER_DAY = 20;
 export const DELETED_READER = "Deleted reader";
+/** SQL: the author may not be suspended or banned (their approved comments are hidden while they are). Needs `u` joined. */
+export const AUTHOR_VISIBLE = `(u.id IS NULL OR u.status NOT IN ('suspended', 'banned'))`;
 
 export interface PublicComment {
   id: number;
@@ -32,6 +36,8 @@ export interface QueueComment {
   status: string;
   reject_reason: string | null;
   ai_score: number | null;
+  ai_label: string | null;
+  spam_flags: string | null;
   author: string;
   user_id: number | null;
   ref_slug: string;
@@ -46,7 +52,7 @@ export const pageCount = (total: number): number => Math.max(1, Math.ceil(total 
 
 export async function countApproved(db: D1Database, referenceId: number): Promise<number> {
   return (
-    (await db.prepare(`SELECT COUNT(*) AS n FROM comments WHERE reference_id = ? AND status = 'approved'`).bind(referenceId).first<{ n: number }>())?.n ?? 0
+    (await db.prepare(`SELECT COUNT(*) AS n FROM comments c LEFT JOIN users u ON u.id = c.user_id WHERE c.reference_id = ? AND c.status = 'approved' AND ${AUTHOR_VISIBLE}`).bind(referenceId).first<{ n: number }>())?.n ?? 0
   );
 }
 
@@ -61,7 +67,7 @@ export async function listApproved(db: D1Database, referenceId: number, page: nu
       `SELECT * FROM (
          SELECT c.id, c.created_at, c.edited_at, c.body, ${AUTHOR} AS author
            FROM comments c LEFT JOIN users u ON u.id = c.user_id
-          WHERE c.reference_id = ? AND c.status = 'approved'
+          WHERE c.reference_id = ? AND c.status = 'approved' AND ${AUTHOR_VISIBLE}
           ORDER BY c.id DESC LIMIT ? OFFSET ?) ORDER BY id ASC`,
     )
     .bind(referenceId, PAGE_SIZE, (page - 1) * PAGE_SIZE)
@@ -93,37 +99,37 @@ export type CreateResult = { kind: "created"; id: number } | { kind: "too_many_p
 
 export async function createComment(
   db: D1Database,
-  input: { userId: number; referenceId: number; body: string; ipHash: string },
+  input: { userId: number; referenceId: number; body: string; ipHash: string; spamFlags?: string | null },
 ): Promise<CreateResult> {
   const n = await db
     .prepare(
       `SELECT SUM(status = 'pending') AS pending,
               SUM(created_at > datetime('now', '-1 day')) AS today
-         FROM comments WHERE user_id = ? AND status <> 'deleted'`,
+         FROM comments WHERE user_id = ?`,
     )
     .bind(input.userId)
     .first<{ pending: number | null; today: number | null }>();
-  if ((n?.pending ?? 0) >= MAX_PENDING_PER_USER) return { kind: "too_many_pending" };
+  if ((n?.pending ?? 0) >= MAX_PENDING_PER_USER || (await combinedPendingFull(db, input.userId))) return { kind: "too_many_pending" };
   if ((n?.today ?? 0) >= MAX_PER_USER_PER_DAY) return { kind: "daily_limit" };
   const r = await db
-    .prepare(`INSERT INTO comments (user_id, reference_id, body, ip_hash) VALUES (?, ?, ?, ?)`)
-    .bind(input.userId, input.referenceId, input.body, input.ipHash)
+    .prepare(`INSERT INTO comments (user_id, reference_id, body, ip_hash, spam_flags) VALUES (?, ?, ?, ?, ?)`)
+    .bind(input.userId, input.referenceId, input.body, input.ipHash, input.spamFlags ?? null)
     .run();
   const id = Number((r.meta as { last_row_id?: number }).last_row_id ?? 0);
   return { kind: "created", id };
 }
 
 /** Edit own comment: it goes back to pending, and reports about the old text are closed. Returns whether it was public before. */
-export async function editComment(db: D1Database, id: number, userId: number, body: string): Promise<{ ok: boolean; wasApproved: boolean }> {
+export async function editComment(db: D1Database, id: number, userId: number, body: string, spamFlags: string | null = null): Promise<{ ok: boolean; wasApproved: boolean }> {
   const before = await db.prepare(`SELECT status FROM comments WHERE id = ? AND user_id = ?`).bind(id, userId).first<{ status: string }>();
   if (!before || before.status === "deleted") return { ok: false, wasApproved: false };
   const r = await db
     .prepare(
       `UPDATE comments SET body = ?, status = 'pending', edited_at = datetime('now'), reject_reason = NULL,
-              moderated_by = NULL, moderated_at = NULL, ai_score = NULL
+              moderated_by = NULL, moderated_at = NULL, ai_score = NULL, ai_label = NULL, spam_flags = ?
         WHERE id = ? AND user_id = ? AND status = ?`,
     )
-    .bind(body, id, userId, before.status)
+    .bind(body, spamFlags, id, userId, before.status)
     .run();
   if (r.meta.changes !== 1) return { ok: false, wasApproved: false };
   await resolveReports(db, id);
@@ -135,7 +141,7 @@ export async function deleteOwn(db: D1Database, id: number, userId: number): Pro
   const before = await db.prepare(`SELECT status FROM comments WHERE id = ? AND user_id = ?`).bind(id, userId).first<{ status: string }>();
   if (!before || before.status === "deleted") return { ok: false, wasApproved: false };
   const r = await db
-    .prepare(`UPDATE comments SET status = 'deleted', body = '', reject_reason = NULL, ai_score = NULL, ip_hash = NULL WHERE id = ? AND user_id = ? AND status = ?`)
+    .prepare(`UPDATE comments SET status = 'deleted', body = '', reject_reason = NULL, ai_score = NULL, ai_label = NULL, spam_flags = NULL, ip_hash = NULL WHERE id = ? AND user_id = ? AND status = ?`)
     .bind(id, userId, before.status)
     .run();
   if (r.meta.changes !== 1) return { ok: false, wasApproved: false };
@@ -182,7 +188,7 @@ export async function reportComment(db: D1Database, commentId: number, reference
 // ── Admin ────────────────────────────────────────────────────────────────────
 
 const QUEUE_SELECT = `
-  SELECT c.id, c.created_at, c.edited_at, c.body, c.status, c.reject_reason, c.ai_score, c.user_id,
+  SELECT c.id, c.created_at, c.edited_at, c.body, c.status, c.reject_reason, c.ai_score, c.ai_label, c.spam_flags, c.user_id,
          ${AUTHOR} AS author, r.slug AS ref_slug, r.ref_code AS ref_code,
          (SELECT COUNT(*) FROM comment_reports x WHERE x.comment_id = c.id AND x.resolved_at IS NULL) AS open_reports,
          (SELECT GROUP_CONCAT(x.reason, ' | ') FROM comment_reports x WHERE x.comment_id = c.id AND x.resolved_at IS NULL AND x.reason IS NOT NULL) AS report_reasons
@@ -211,8 +217,14 @@ export async function listQueue(db: D1Database, which: AdminList, page: number):
       ? `WHERE c.status IN ('pending', 'approved') AND EXISTS (SELECT 1 FROM comment_reports x WHERE x.comment_id = c.id AND x.resolved_at IS NULL)`
       : `WHERE c.status = '${which}'`;
   const total = (await db.prepare(`SELECT COUNT(*) AS n FROM comments c ${where}`).first<{ n: number }>())?.n ?? 0;
-  // Reports first (most reported at the top), then oldest waiting first.
-  const order = which === "reported" ? "open_reports DESC, c.id ASC" : which === "pending" ? "c.id ASC" : "c.id DESC";
+  // Reports first (most reported at the top); the pending queue puts the most-flagged first, then the
+  // highest AI score (unscored last), then oldest waiting first.
+  const order =
+    which === "reported"
+      ? "open_reports DESC, c.id ASC"
+      : which === "pending"
+        ? `${flagCountSql("c.spam_flags")} DESC, coalesce(c.ai_score, -1) DESC, c.id ASC`
+        : "c.id DESC";
   const { results } = await db
     .prepare(`${QUEUE_SELECT} ${where} ORDER BY ${order} LIMIT ? OFFSET ?`)
     .bind(ADMIN_PAGE_SIZE, (page - 1) * ADMIN_PAGE_SIZE)

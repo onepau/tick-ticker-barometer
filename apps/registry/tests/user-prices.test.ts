@@ -76,6 +76,8 @@ async function signUp(email = "a@example.com", name = "Alice") {
   const token = new URL(mailer.lastLink()!).searchParams.get("token")!;
   const res = await formPost("/auth/verify", { token });
   expect(res.status).toBe(303);
+  // An account older than a day, so the new-account limits (2 prices a day) do not apply here.
+  t.raw.exec(`UPDATE users SET created_at = datetime('now', '-3 days')`);
   return cookieOf(res);
 }
 const csrfOf = async (cookie: string) => /name="csrf" value="([0-9a-f]+)"/.exec(await (await req("/account", { headers: { cookie } })).text())![1]!;
@@ -288,7 +290,9 @@ describe("the form and its guards", () => {
 
   it("caps pending reports per reader", async () => {
     const cookie = await signUp();
-    for (let i = 0; i < 20; i++) expect((await submit(cookie)).status).toBe(303);
+    // (The daily limit would stop the form at 5, so the 20 waiting reports are inserted directly.)
+    for (let i = 0; i < 20; i++)
+      t.raw.exec(`INSERT INTO user_prices (user_id, brand_text, reference_text, model_text, amount_minor, currency, source_text, seen_on, created_at) VALUES (1, 'Omega', 'x', 'y', 100000, 'CHF', 'shop', '2026-01-01', datetime('now', '-3 days'))`);
     expect((await submit(cookie)).status).toBe(429);
     expect(rows()).toHaveLength(20);
   });
