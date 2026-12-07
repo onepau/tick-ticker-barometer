@@ -37,12 +37,13 @@ MAIL_FROM = "tick-ticker <noreply@mail.tick-ticker.com>"
 # is skipped. It is ignored on any host except localhost, 127.0.0.1, [::1] and *.localhost.
 # Never set it in production.
 # /admin: Cloudflare Access team domain and ACCESS_AUD (the Access application's Audience
-# tag, not secret). With ACCESS_AUD empty, /admin returns 403 to everyone. ADMIN_EMAILS is an
-# optional comma-separated allowlist checked after Access; it is a secret (`wrangler secret
-# put ADMIN_EMAILS`) so addresses stay out of this public repo. Do not add it here as a var:
-# a var and a secret cannot share a name. ADMIN_SECRET (CSRF for admin forms) is a secret.
+# tag of the app for prices.tick-ticker.com/admin; not secret). With ACCESS_AUD empty,
+# /admin returns 403 to everyone. ADMIN_EMAILS is an optional comma-separated allowlist
+# checked after Access; it is a secret (`wrangler secret put ADMIN_EMAILS`) so addresses
+# stay out of this public repo. Do not add it here as a var: a var and a secret cannot
+# share a name. ADMIN_SECRET (CSRF for admin forms) is a secret.
 ACCESS_TEAM_DOMAIN = "citesite.cloudflareaccess.com"
-ACCESS_AUD = ""
+ACCESS_AUD = "18d95c348ee07445302dbb7f9d36fbfbc06a796b355353b37e40d8d57e34ec7b"
 
 [[d1_databases]]
 binding = "DB"
