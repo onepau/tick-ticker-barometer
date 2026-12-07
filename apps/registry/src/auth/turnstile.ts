@@ -9,7 +9,16 @@ export const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile
 
 export type TurnstileResult = "ok" | "failed" | "unavailable";
 
-export async function verifyTurnstile(env: AuthEnv, response: unknown, ip: string): Promise<TurnstileResult> {
+/** What a valid token must have been issued for: this site's hostname and the form's action. */
+export interface TurnstileExpect {
+  hostname: string;
+  action: TurnstileAction;
+}
+
+/** One stable action name per protected form, sent as data-action and checked on the server. */
+export type TurnstileAction = "register" | "login";
+
+export async function verifyTurnstile(env: AuthEnv, response: unknown, ip: string, expect: TurnstileExpect): Promise<TurnstileResult> {
   if (devMode(env)) return "ok";
   if (!env.TURNSTILE_SECRET) return "unavailable";
   if (typeof response !== "string" || response === "" || response.length > 2048) return "failed";
@@ -20,8 +29,9 @@ export async function verifyTurnstile(env: AuthEnv, response: unknown, ip: strin
       signal: AbortSignal.timeout(4_000),
     });
     if (!res.ok) return "failed";
-    const data = (await res.json()) as { success?: boolean };
-    return data.success === true ? "ok" : "failed";
+    const data = (await res.json()) as { success?: boolean; hostname?: string; action?: string };
+    // A token solved on another site, or on the other form, is not accepted.
+    return data.success === true && data.hostname === expect.hostname && data.action === expect.action ? "ok" : "failed";
   } catch {
     return "failed";
   }

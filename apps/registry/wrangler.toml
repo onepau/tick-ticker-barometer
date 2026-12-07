@@ -24,9 +24,10 @@ PRICES_PUBLIC = "0"
 # Master switch for reader accounts (/auth/*, /account*). "0" = those routes return 404;
 # /privacy and /terms are always served. Paul sets "1" at launch.
 UGC_ENABLED = "0"
-# Turnstile widget site key (public). Leave unset until the widget exists: with no
-# TURNSTILE_SECRET, sign-in and registration refuse to work (they fail closed).
-# TURNSTILE_SITE_KEY = ""
+# Turnstile widget site key (public; the widget allows prices.tick-ticker.com). With no
+# TURNSTILE_SECRET, sign-in and registration refuse to work (they fail closed). The server
+# also checks that each token was issued for this hostname and for the form's action.
+TURNSTILE_SITE_KEY = "0x4AAAAAAGkBu6wzLjLthcsG"
 # Sender for sign-in and notice emails; the domain must be verified in Resend. No mail is
 # sent until the RESEND_API_KEY secret is also set.
 MAIL_FROM = "tick-ticker <noreply@mail.tick-ticker.com>"
