@@ -27,8 +27,9 @@ UGC_ENABLED = "0"
 # Turnstile widget site key (public). Leave unset until the widget exists: with no
 # TURNSTILE_SECRET, sign-in and registration refuse to work (they fail closed).
 # TURNSTILE_SITE_KEY = ""
-# Sender for sign-in emails, a domain verified in Resend.
-# MAIL_FROM = "noreply@mail.tick-ticker.com"
+# Sender for sign-in and notice emails; the domain must be verified in Resend. No mail is
+# sent until the RESEND_API_KEY secret is also set.
+MAIL_FROM = "tick-ticker <noreply@mail.tick-ticker.com>"
 # Secrets (never in this file): AUTH_SECRET, TURNSTILE_SECRET, RESEND_API_KEY.
 # DEV_MODE = "1" is for local `wrangler dev` only: mail goes to the console and Turnstile
 # is skipped. It is ignored on any host except localhost, 127.0.0.1, [::1] and *.localhost.
