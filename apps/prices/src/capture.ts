@@ -1,5 +1,5 @@
 // Manual capture from Paul's bookmarklet (POST /api/capture). Paul opens a brand
-// page himself (rolex.com, panerai.com: sites that block automated requests), clicks
+// page himself (rolex.com, panerai.com, breguet.com, blancpain.com: sites that block automated requests), clicks
 // the bookmarklet, checks the reference and price it read, and sends them with a
 // copy of the page HTML. Nothing here fetches a brand page.
 //
@@ -27,6 +27,9 @@ import { parsePrice } from "./parse.ts";
 export const MANUAL_HOSTS: Record<string, string> = {
   "www.rolex.com": "rolex",
   "www.panerai.com": "panerai",
+  // Captured through Bucherer; a manual capture here makes those prices countable.
+  "www.breguet.com": "breguet",
+  "www.blancpain.com": "blancpain",
 };
 
 export const MAX_HTML_BYTES = 8 * 1024 * 1024;

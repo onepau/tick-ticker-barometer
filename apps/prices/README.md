@@ -72,7 +72,7 @@ If the reference is not in the list yet, tick **Add this reference** and give th
 
 If a site stops the hand-over (the window opens empty), the bookmarklet copies the data to the clipboard instead: paste it into the box on the capture page and save.
 
-It never opens brand pages, never runs on its own and never requests anything from the brand site. Manual capture is limited to `www.rolex.com` and `www.panerai.com` (`MANUAL_HOSTS` in `src/capture.ts`).
+It never opens brand pages, never runs on its own and never requests anything from the brand site. Manual capture is limited to `www.rolex.com`, `www.panerai.com`, `www.breguet.com` and `www.blancpain.com` (`MANUAL_HOSTS` in `src/capture.ts`).
 
 ## Local development
 
