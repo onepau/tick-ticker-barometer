@@ -31,16 +31,18 @@ TURNSTILE_SITE_KEY = "0x4AAAAAAGkBu6wzLjLthcsG"
 # Sender for sign-in and notice emails; the domain must be verified in Resend. No mail is
 # sent until the RESEND_API_KEY secret is also set.
 MAIL_FROM = "tick-ticker <noreply@mail.tick-ticker.com>"
-# Secrets (never in this file): AUTH_SECRET, TURNSTILE_SECRET, RESEND_API_KEY.
+# Secrets (never in this file): AUTH_SECRET, TURNSTILE_SECRET, RESEND_API_KEY, ADMIN_SECRET,
+# ADMIN_EMAILS.
 # DEV_MODE = "1" is for local `wrangler dev` only: mail goes to the console and Turnstile
 # is skipped. It is ignored on any host except localhost, 127.0.0.1, [::1] and *.localhost.
 # Never set it in production.
-# /admin: Cloudflare Access team domain. ACCESS_AUD (the Access application's Audience tag)
-# and ADMIN_EMAILS (comma-separated allowlist) are set by Paul; with ACCESS_AUD empty,
-# /admin returns 403 to everyone. ADMIN_SECRET (CSRF) is a secret: `wrangler secret put`.
+# /admin: Cloudflare Access team domain and ACCESS_AUD (the Access application's Audience
+# tag, not secret). With ACCESS_AUD empty, /admin returns 403 to everyone. ADMIN_EMAILS is an
+# optional comma-separated allowlist checked after Access; it is a secret (`wrangler secret
+# put ADMIN_EMAILS`) so addresses stay out of this public repo. Do not add it here as a var:
+# a var and a secret cannot share a name. ADMIN_SECRET (CSRF for admin forms) is a secret.
 ACCESS_TEAM_DOMAIN = "citesite.cloudflareaccess.com"
 ACCESS_AUD = ""
-ADMIN_EMAILS = ""
 
 [[d1_databases]]
 binding = "DB"
