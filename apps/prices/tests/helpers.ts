@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { freshPriceDb, type TestDb } from '../../../packages/shared/tests/d1-shim.ts';
 import { buildReferencesSql } from '../scripts/references-sql.ts';
 
-export const BRANDS = ['omega', 'cartier', 'longines', 'tissot', 'breitling', 'rado', 'oris', 'grand-seiko', 'rolex', 'panerai', 'alpina', 'arnold-son', 'armin-strom'];
+export const BRANDS = ['omega', 'cartier', 'longines', 'tissot', 'breitling', 'rado', 'oris', 'grand-seiko', 'rolex', 'panerai', 'alpina', 'arnold-son', 'armin-strom', 'breguet', 'blancpain'];
 
 export const CSV = readFileSync(new URL('../../../docs/plans/u5-reference-candidates.csv', import.meta.url), 'utf8');
 

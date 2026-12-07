@@ -4987,6 +4987,660 @@ SELECT r.id, 'CH', 'brand:arminstrom.com', 'https://arminstrom.com/watch-collect
  WHERE b.slug = 'armin-strom' AND r.ref_code = 'RG21-TRI.70'
 ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
   updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'breguet/5527ti-ga-tw0', '5527TI/GA/TW0', 'Marine', 'Marine titanium', 'titanium', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; Bucherer US shows no price for Breguet (checked on 5527TI/GA/TW0), so no US URL'
+  FROM brands WHERE slug = 'breguet'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/breguet/marine/1518-615-7.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '5527TI/GA/TW0'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/breguet/marine/1518-615-7.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '5527TI/GA/TW0'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'breguet/5527ti-ga-5wv', '5527TI/GA/5WV', 'Marine', 'Marine titanium', 'titanium', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; Bucherer US shows no price for Breguet (checked on 5527TI/GA/TW0), so no US URL'
+  FROM brands WHERE slug = 'breguet'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/breguet/marine/1518-603-3.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '5527TI/GA/5WV'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/breguet/marine/1518-603-3.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '5527TI/GA/5WV'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'breguet/5517ti-y9-tz0', '5517TI/Y9/TZ0', 'Marine', 'Marine titanium', 'titanium', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; Bucherer US shows no price for Breguet (checked on 5527TI/GA/TW0), so no US URL'
+  FROM brands WHERE slug = 'breguet'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/breguet/marine/1518-576-7.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '5517TI/Y9/TZ0'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/breguet/marine/1518-576-7.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '5517TI/Y9/TZ0'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'breguet/5527ti-g2-tw0', '5527TI/G2/TW0', 'Marine', 'Marine titanium', 'titanium', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; Bucherer US shows no price for Breguet (checked on 5527TI/GA/TW0), so no US URL'
+  FROM brands WHERE slug = 'breguet'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/breguet/marine/1318-348-1.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '5527TI/G2/TW0'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/breguet/marine/1318-348-1.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '5527TI/G2/TW0'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'breguet/5527bb-y2-9wv', '5527BB/Y2/9WV', 'La Marine', 'La Marine white gold', 'white gold', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; Bucherer US shows no price for Breguet (checked on 5527TI/GA/TW0), so no US URL'
+  FROM brands WHERE slug = 'breguet'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/breguet/la-marine/1307-616-1.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '5527BB/Y2/9WV'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/breguet/la-marine/1307-616-1.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '5527BB/Y2/9WV'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'breguet/5177br-2n-9v602', '5177BR/2N/9V602', 'Classique', 'Classique rose gold', 'rose gold', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; Bucherer US shows no price for Breguet (checked on 5527TI/GA/TW0), so no US URL'
+  FROM brands WHERE slug = 'breguet'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/breguet/classique/1443-425-6.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '5177BR/2N/9V602'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/breguet/classique/1443-425-6.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '5177BR/2N/9V602'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'breguet/7787bb-29-9v6', '7787BB/29/9V6', 'Classique', 'Classique white gold', 'white gold', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; Bucherer US shows no price for Breguet (checked on 5527TI/GA/TW0), so no US URL'
+  FROM brands WHERE slug = 'breguet'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/breguet/classique/1297-545-8.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '7787BB/29/9V6'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/breguet/classique/1297-545-8.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '7787BB/29/9V6'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'breguet/7327bb-11-9vu', '7327BB/11/9VU', 'Classique', 'Classique white gold', 'white gold', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; Bucherer US shows no price for Breguet (checked on 5527TI/GA/TW0), so no US URL'
+  FROM brands WHERE slug = 'breguet'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/breguet/classique/1372-272-6.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '7327BB/11/9VU'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/breguet/classique/1372-272-6.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '7327BB/11/9VU'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'breguet/7235bh-0h-9v6', '7235BH/0H/9V6', 'Classique', 'Classique rose gold', 'rose gold', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; Bucherer US shows no price for Breguet (checked on 5527TI/GA/TW0), so no US URL'
+  FROM brands WHERE slug = 'breguet'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/breguet/classique/1442-376-0.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '7235BH/0H/9V6'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/breguet/classique/1442-376-0.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '7235BH/0H/9V6'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'breguet/2057st-92-3wu', '2057ST/92/3WU', 'Type XX-XXI-XXII', 'Type XX-XXI-XXII steel', 'steel', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; Bucherer US shows no price for Breguet (checked on 5527TI/GA/TW0), so no US URL'
+  FROM brands WHERE slug = 'breguet'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/breguet/type-xx-xxi-xxii/1374-629-3.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '2057ST/92/3WU'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/breguet/type-xx-xxi-xxii/1374-629-3.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '2057ST/92/3WU'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'breguet/2075bh-99-398', '2075BH/99/398', 'Type XX-XXI-XXII', 'Type XX-XXI-XXII rose gold', 'rose gold', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; Bucherer US shows no price for Breguet (checked on 5527TI/GA/TW0), so no US URL'
+  FROM brands WHERE slug = 'breguet'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/breguet/type-xx-xxi-xxii/1432-615-9.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '2075BH/99/398'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/breguet/type-xx-xxi-xxii/1432-615-9.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '2075BH/99/398'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'breguet/7037bb-yb-5v6', '7037BB/YB/5V6', 'Tradition', 'Tradition white gold', 'white gold', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; Bucherer US shows no price for Breguet (checked on 5527TI/GA/TW0), so no US URL'
+  FROM brands WHERE slug = 'breguet'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/breguet/tradition/1458-571-2.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '7037BB/YB/5V6'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/breguet/tradition/1458-571-2.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '7037BB/YB/5V6'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'breguet/7037pt-n9-5v6', '7037PT/N9/5V6', 'Tradition', 'Tradition platinum', 'platinum', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; Bucherer US shows no price for Breguet (checked on 5527TI/GA/TW0), so no US URL'
+  FROM brands WHERE slug = 'breguet'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/breguet/tradition/1458-570-1.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '7037PT/N9/5V6'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/breguet/tradition/1458-570-1.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '7037PT/N9/5V6'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'breguet/9935bh-5w-964d0', '9935BH/5W/964D0', 'Reine de Naples', 'Reine de Naples rose gold', 'rose gold', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; Bucherer US shows no price for Breguet (checked on 5527TI/GA/TW0), so no US URL'
+  FROM brands WHERE slug = 'breguet'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/breguet/reine-de-naples/1442-341-9.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '9935BH/5W/964D0'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/breguet/reine-de-naples/1442-341-9.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '9935BH/5W/964D0'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'breguet/8918br-2c-364d00d', '8918BR/2C/364D00D', 'Reine de Naples', 'Reine de Naples rose gold', 'rose gold', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; Bucherer US shows no price for Breguet (checked on 5527TI/GA/TW0), so no US URL'
+  FROM brands WHERE slug = 'breguet'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/breguet/reine-de-naples/1370-635-5.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '8918BR/2C/364D00D'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/breguet/reine-de-naples/1370-635-5.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'breguet' AND r.ref_code = '8918BR/2C/364D00D'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'blancpain/5100-1140-o52a', '5100-1140-O52A', 'Fifty Fathoms', 'Fifty Fathoms steel', 'steel', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; FR page for 5100-1140-O52A served a collection page, so FR may fail'
+  FROM brands WHERE slug = 'blancpain'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/blancpain/fifty-fathoms/1297-194-5.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5100-1140-O52A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/blancpain/fifty-fathoms/1297-194-5.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5100-1140-O52A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'retailer:www.bucherer.com', 'https://www.bucherer.com/us/en/watches/blancpain/fifty-fathoms/1297-194-5.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5100-1140-O52A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'blancpain/5100b-1110-b52a', '5100B-1110-B52A', 'Fifty Fathoms', 'Fifty Fathoms steel', 'steel', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; FR page for 5100-1140-O52A served a collection page, so FR may fail'
+  FROM brands WHERE slug = 'blancpain'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/blancpain/fifty-fathoms/1298-147-2.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5100B-1110-B52A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/blancpain/fifty-fathoms/1298-147-2.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5100B-1110-B52A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'retailer:www.bucherer.com', 'https://www.bucherer.com/us/en/watches/blancpain/fifty-fathoms/1298-147-2.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5100B-1110-B52A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'blancpain/5000-0130-b52a', '5000-0130-B52A', 'Fifty Fathoms', 'Fifty Fathoms ceramic', 'ceramic', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; FR page for 5100-1140-O52A served a collection page, so FR may fail'
+  FROM brands WHERE slug = 'blancpain'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/blancpain/fifty-fathoms/1274-323-0.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5000-0130-B52A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/blancpain/fifty-fathoms/1274-323-0.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5000-0130-B52A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'retailer:www.bucherer.com', 'https://www.bucherer.com/us/en/watches/blancpain/fifty-fathoms/1274-323-0.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5000-0130-B52A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'blancpain/5200-0153-b52a', '5200-0153-B52A', 'Fifty Fathoms', 'Fifty Fathoms ceramic', 'ceramic', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; FR page for 5100-1140-O52A served a collection page, so FR may fail'
+  FROM brands WHERE slug = 'blancpain'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/blancpain/fifty-fathoms/1336-700-3.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5200-0153-B52A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/blancpain/fifty-fathoms/1336-700-3.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5200-0153-B52A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'retailer:www.bucherer.com', 'https://www.bucherer.com/us/en/watches/blancpain/fifty-fathoms/1336-700-3.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5200-0153-B52A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'blancpain/5054-0140-o52a', '5054-0140-O52A', 'Fifty Fathoms', 'Fifty Fathoms ceramic', 'ceramic', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; FR page for 5100-1140-O52A served a collection page, so FR may fail'
+  FROM brands WHERE slug = 'blancpain'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/blancpain/fifty-fathoms/1412-851-5.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5054-0140-O52A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/blancpain/fifty-fathoms/1412-851-5.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5054-0140-O52A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'retailer:www.bucherer.com', 'https://www.bucherer.com/us/en/watches/blancpain/fifty-fathoms/1412-851-5.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5054-0140-O52A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'blancpain/5007-1130-b52a', '5007-1130-B52A', 'Fifty Fathoms', 'Fifty Fathoms steel', 'steel', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; FR page for 5100-1140-O52A served a collection page, so FR may fail'
+  FROM brands WHERE slug = 'blancpain'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/blancpain/fifty-fathoms/1434-311-4.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5007-1130-B52A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/blancpain/fifty-fathoms/1434-311-4.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5007-1130-B52A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'retailer:www.bucherer.com', 'https://www.bucherer.com/us/en/watches/blancpain/fifty-fathoms/1434-311-4.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5007-1130-B52A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'blancpain/5010-1130-b64a', '5010-1130-B64A', 'Fifty Fathoms', 'Fifty Fathoms steel', 'steel', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; FR page for 5100-1140-O52A served a collection page, so FR may fail'
+  FROM brands WHERE slug = 'blancpain'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/blancpain/fifty-fathoms/1430-968-3.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5010-1130-B64A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/blancpain/fifty-fathoms/1430-968-3.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5010-1130-B64A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'retailer:www.bucherer.com', 'https://www.bucherer.com/us/en/watches/blancpain/fifty-fathoms/1430-968-3.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5010-1130-B64A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'blancpain/5010-12b40-o64a', '5010-12B40-O64A', 'Fifty Fathoms', 'Fifty Fathoms titanium', 'titanium', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; FR page for 5100-1140-O52A served a collection page, so FR may fail'
+  FROM brands WHERE slug = 'blancpain'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/blancpain/fifty-fathoms/1407-893-8.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5010-12B40-O64A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/blancpain/fifty-fathoms/1407-893-8.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5010-12B40-O64A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'retailer:www.bucherer.com', 'https://www.bucherer.com/us/en/watches/blancpain/fifty-fathoms/1407-893-8.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5010-12B40-O64A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'blancpain/5029-12b30-94a', '5029-12B30-94A', 'Fifty Fathoms', 'Fifty Fathoms titanium', 'titanium', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; FR page for 5100-1140-O52A served a collection page, so FR may fail'
+  FROM brands WHERE slug = 'blancpain'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/blancpain/fifty-fathoms/1435-580-7.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5029-12B30-94A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/blancpain/fifty-fathoms/1435-580-7.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5029-12B30-94A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'retailer:www.bucherer.com', 'https://www.bucherer.com/us/en/watches/blancpain/fifty-fathoms/1435-580-7.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5029-12B30-94A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'blancpain/5019-12b30-64a', '5019-12B30-64A', 'Fifty Fathoms', 'Fifty Fathoms titanium', 'titanium', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; FR page for 5100-1140-O52A served a collection page, so FR may fail'
+  FROM brands WHERE slug = 'blancpain'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/blancpain/fifty-fathoms/1370-582-9.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5019-12B30-64A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/blancpain/fifty-fathoms/1370-582-9.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5019-12B30-64A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'retailer:www.bucherer.com', 'https://www.bucherer.com/us/en/watches/blancpain/fifty-fathoms/1370-582-9.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '5019-12B30-64A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'blancpain/6224n-1142-55b', '6224N-1142-55B', 'Villeret', 'Villeret steel', 'steel', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; FR page for 5100-1140-O52A served a collection page, so FR may fail'
+  FROM brands WHERE slug = 'blancpain'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/blancpain/villeret/1503-875-8.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '6224N-1142-55B'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/blancpain/villeret/1503-875-8.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '6224N-1142-55B'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'retailer:www.bucherer.com', 'https://www.bucherer.com/us/en/watches/blancpain/villeret/1503-875-8.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '6224N-1142-55B'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'blancpain/6651-3653-55b', '6651-3653-55B', 'Villeret', 'Villeret rose gold', 'rose gold', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; FR page for 5100-1140-O52A served a collection page, so FR may fail'
+  FROM brands WHERE slug = 'blancpain'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/blancpain/villeret/1415-317-0.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '6651-3653-55B'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/blancpain/villeret/1415-317-0.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '6651-3653-55B'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'retailer:www.bucherer.com', 'https://www.bucherer.com/us/en/watches/blancpain/villeret/1415-317-0.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '6651-3653-55B'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'blancpain/6126n-4646-55b', '6126N-4646-55B', 'Villeret', 'Villeret steel', 'steel', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; FR page for 5100-1140-O52A served a collection page, so FR may fail'
+  FROM brands WHERE slug = 'blancpain'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/blancpain/villeret/1441-953-7.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '6126N-4646-55B'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/blancpain/villeret/1441-953-7.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '6126N-4646-55B'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'retailer:www.bucherer.com', 'https://www.bucherer.com/us/en/watches/blancpain/villeret/1441-953-7.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '6126N-4646-55B'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'blancpain/ac03-12b40-63a', 'AC03-12B40-63A', 'Air Command', 'Air Command titanium', 'titanium', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; FR page for 5100-1140-O52A served a collection page, so FR may fail'
+  FROM brands WHERE slug = 'blancpain'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/blancpain/air-command/1360-022-5.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = 'AC03-12B40-63A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/blancpain/air-command/1360-022-5.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = 'AC03-12B40-63A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'retailer:www.bucherer.com', 'https://www.bucherer.com/us/en/watches/blancpain/air-command/1360-022-5.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = 'AC03-12B40-63A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'blancpain/6104-4628-mmb', '6104-4628-MMB', 'Women', 'Women steel', 'steel', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; FR page for 5100-1140-O52A served a collection page, so FR may fail'
+  FROM brands WHERE slug = 'blancpain'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/blancpain/women/1295-364-7.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '6104-4628-MMB'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/blancpain/women/1295-364-7.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '6104-4628-MMB'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'retailer:www.bucherer.com', 'https://www.bucherer.com/us/en/watches/blancpain/women/1295-364-7.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '6104-4628-MMB'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'blancpain/3662f-2954-55a', '3662F-2954-55A', 'Ladybird', 'Ladybird rose gold', 'rose gold', NULL, 'u5: Bucherer retailer price (the brand site refuses automated visits); CH from the Bucherer CH listing, 7 Dec 2026; FR page for 5100-1140-O52A served a collection page, so FR may fail'
+  FROM brands WHERE slug = 'blancpain'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'retailer:www.bucherer.com', 'https://www.bucherer.com/ch/en/watches/blancpain/ladybird/1500-696-5.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '3662F-2954-55A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'retailer:www.bucherer.com', 'https://www.bucherer.com/fr/en/watches/blancpain/ladybird/1500-696-5.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '3662F-2954-55A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'retailer:www.bucherer.com', 'https://www.bucherer.com/us/en/watches/blancpain/ladybird/1500-696-5.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'blancpain' AND r.ref_code = '3662F-2954-55A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
 INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
 SELECT id, 'CH', 'brand:www.omegawatches.com', 'fetch', 'omega', NULL
   FROM brands WHERE slug = 'omega'
@@ -5175,5 +5829,30 @@ ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = e
 INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
 SELECT id, 'CH', 'brand:arminstrom.com', 'fetch', 'armin-strom', NULL
   FROM brands WHERE slug = 'armin-strom'
+ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = excluded.adapter_key,
+  notes = COALESCE(excluded.notes, notes);
+INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
+SELECT id, 'CH', 'retailer:www.bucherer.com', 'fetch', 'bucherer', NULL
+  FROM brands WHERE slug = 'breguet'
+ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = excluded.adapter_key,
+  notes = COALESCE(excluded.notes, notes);
+INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
+SELECT id, 'FR', 'retailer:www.bucherer.com', 'fetch', 'bucherer', NULL
+  FROM brands WHERE slug = 'breguet'
+ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = excluded.adapter_key,
+  notes = COALESCE(excluded.notes, notes);
+INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
+SELECT id, 'CH', 'retailer:www.bucherer.com', 'fetch', 'bucherer', NULL
+  FROM brands WHERE slug = 'blancpain'
+ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = excluded.adapter_key,
+  notes = COALESCE(excluded.notes, notes);
+INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
+SELECT id, 'FR', 'retailer:www.bucherer.com', 'fetch', 'bucherer', NULL
+  FROM brands WHERE slug = 'blancpain'
+ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = excluded.adapter_key,
+  notes = COALESCE(excluded.notes, notes);
+INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
+SELECT id, 'US', 'retailer:www.bucherer.com', 'fetch', 'bucherer', NULL
+  FROM brands WHERE slug = 'blancpain'
 ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = excluded.adapter_key,
   notes = COALESCE(excluded.notes, notes);
