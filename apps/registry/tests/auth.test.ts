@@ -336,10 +336,10 @@ describe("rate limits", () => {
 
 describe("Turnstile", () => {
   const TS = { DEV_MODE: undefined, TURNSTILE_SECRET: "ts-secret", TURNSTILE_SITE_KEY: "site-key", MAIL_FROM: "x@y.zz", RESEND_API_KEY: "k" };
-  const stub = (success: boolean | "error") =>
+  const stub = (success: boolean | "error", claims: { hostname?: string; action?: string } = { hostname: "prices.tick-ticker.com", action: "login" }) =>
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
       if (success === "error") throw new Error("network");
-      return new Response(JSON.stringify({ success }), { status: 200 });
+      return new Response(JSON.stringify({ success, ...claims }), { status: 200 });
     });
   const post = async (e: Record<string, unknown>, extra: Record<string, string> = {}) =>
     formPost("/auth/login", { email: "a@example.com", website: "", t: await formToken(), ...extra }, { env: { ...TS, MAILER: mailer, ...e } });
@@ -361,13 +361,24 @@ describe("Turnstile", () => {
     expect(mailer.sent).toHaveLength(0);
   });
 
+  it("refuses a token solved on another hostname or for another form", async () => {
+    stub(true, { hostname: "evil.example", action: "login" });
+    expect((await post({}, { "cf-turnstile-response": "tok" })).status).toBe(400);
+    stub(true, { hostname: "prices.tick-ticker.com", action: "register" });
+    expect((await post({}, { "cf-turnstile-response": "tok" })).status).toBe(400);
+    stub(true, {});
+    expect((await post({}, { "cf-turnstile-response": "tok" })).status).toBe(400);
+    expect(mailer.sent).toHaveLength(0);
+  });
+
   it("with no secret outside DEV_MODE, sign-in is unavailable rather than open", async () => {
     stub(true);
     expect((await post({ TURNSTILE_SECRET: undefined }, { "cf-turnstile-response": "tok" })).status).toBe(503);
   });
 
   it("shows the widget when a site key is set, and skips it only in DEV_MODE", async () => {
-    expect(await (await req("/auth/login", { env: TS })).text()).toContain('data-sitekey="site-key"');
+    expect(await (await req("/auth/login", { env: TS })).text()).toContain('data-sitekey="site-key" data-action="login"');
+    expect(await (await req("/auth/register", { env: TS })).text()).toContain('data-action="register"');
     expect(await (await req("/auth/login")).text()).not.toContain("cf-turnstile");
   });
 

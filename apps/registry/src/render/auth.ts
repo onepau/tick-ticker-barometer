@@ -16,10 +16,12 @@ const errorBlock = (errors: string[]): string =>
 
 export interface TurnstileWidget {
   siteKey: string;
+  /** Checked against siteverify's `action`; see auth/turnstile.ts. */
+  action: string;
 }
 
 const turnstileHtml = (w?: TurnstileWidget): string =>
-  w ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(w.siteKey)}"></div>` : "";
+  w ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(w.siteKey)}" data-action="${escapeHtml(w.action)}"></div>` : "";
 const turnstileScript = (w?: TurnstileWidget): string | undefined =>
   w ? `<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>` : undefined;
 

@@ -13,7 +13,7 @@ import { authSecret, devMode, effectiveEnv, ugcEnabled } from "../auth/config.ts
 import { hmacHex, timingSafeEqual, TOKEN_SHAPE } from "../auth/crypto.ts";
 import { completeSignIn, consumeToken, hashEmail, peekToken, requestRegistration, requestSignIn, type RequestContext, type RequestOutcome } from "../auth/service.ts";
 import { clearCookieHeader, createSession, endAllSessions, endSession, loadSession, readCookie, type Session } from "../auth/session.ts";
-import { verifyTurnstile } from "../auth/turnstile.ts";
+import { verifyTurnstile, type TurnstileAction } from "../auth/turnstile.ts";
 import { cleanDisplayName, normaliseEmail } from "../auth/validate.ts";
 import { createMailer } from "../mail/index.ts";
 import { accountPage, checkEmailPage, loginPage, messagePage, registerPage, verifyPage, type TurnstileWidget } from "../render/auth.ts";
@@ -85,8 +85,8 @@ export function registerAuthRoutes(app: Hono<E>, deps: AuthDeps): void {
   const salt = (c: Context<E>): string => authSecret(c.env) ?? "";
   const formSalt = (c: Context<E>): string => `${salt(c)}:form`;
   const ipOf = (c: Context<E>): string => c.req.header("cf-connecting-ip") ?? "unknown";
-  const widget = (c: Context<E>): TurnstileWidget | undefined =>
-    c.env.TURNSTILE_SITE_KEY && !devMode(c.env) ? { siteKey: c.env.TURNSTILE_SITE_KEY } : undefined;
+  const widget = (c: Context<E>, action: TurnstileAction): TurnstileWidget | undefined =>
+    c.env.TURNSTILE_SITE_KEY && !devMode(c.env) ? { siteKey: c.env.TURNSTILE_SITE_KEY, action } : undefined;
 
   // Not usable at all without a secret (outside dev mode): fail closed.
   app.use("/auth/*", async (c, next) => (authSecret(c.env) ? next() : unavailable(c)));
@@ -140,15 +140,16 @@ export function registerAuthRoutes(app: Hono<E>, deps: AuthDeps): void {
 
   // ── Register and sign in ─────────────────────────────────────────────────
   app.get("/auth/register", async (c) =>
-    html(registerPage(originOf(c), await makeToken(formSalt(c), Date.now()), { email: "", name: "" }, [], widget(c))),
+    html(registerPage(originOf(c), await makeToken(formSalt(c), Date.now()), { email: "", name: "" }, [], widget(c, "register"))),
   );
   app.get("/auth/login", async (c) =>
-    html(loginPage(originOf(c), await makeToken(formSalt(c), Date.now()), "", [], widget(c))),
+    html(loginPage(originOf(c), await makeToken(formSalt(c), Date.now()), "", [], widget(c, "login"))),
   );
 
   /** Shared by both forms: Origin, size, honeypot, timing token, Turnstile. Returns the form or a response. */
   async function guardPublicForm(
     c: Context<E>,
+    action: TurnstileAction,
     again: (errors: string[], status: number, form: URLSearchParams) => Promise<Response>,
   ): Promise<URLSearchParams | Response> {
     if (!originOk(c)) return forbidden(c);
@@ -161,7 +162,7 @@ export function registerAuthRoutes(app: Hono<E>, deps: AuthDeps): void {
     if (state === "invalid") return again(["The form could not be checked. Please try again."], 400, form);
     if (state === "too_fast") return again(["That was very quick. Please wait a moment and press the button again."], 400, form);
     if (state === "expired") return again(["The form timed out. Please check it and send it again."], 400, form);
-    const ts = await verifyTurnstile(c.env, form.get("cf-turnstile-response"), ipOf(c));
+    const ts = await verifyTurnstile(c.env, form.get("cf-turnstile-response"), ipOf(c), { hostname: new URL(originOf(c)).hostname, action });
     if (ts === "unavailable") return unavailable(c);
     if (ts === "failed") return again(["We could not confirm that you are a person. Please try again."], 400, form);
     return form;
@@ -190,8 +191,8 @@ export function registerAuthRoutes(app: Hono<E>, deps: AuthDeps): void {
   app.post("/auth/register", async (c) => {
     if (!createMailer(c.env)) return unavailable(c);
     const redo = async (errors: string[], status: number, form?: URLSearchParams) =>
-      html(registerPage(originOf(c), await makeToken(formSalt(c), Date.now()), { email: form?.get("email") ?? "", name: form?.get("display_name") ?? "" }, errors, widget(c)), status);
-    const g = await guardPublicForm(c, (e, s, f) => redo(e, s, f));
+      html(registerPage(originOf(c), await makeToken(formSalt(c), Date.now()), { email: form?.get("email") ?? "", name: form?.get("display_name") ?? "" }, errors, widget(c, "register")), status);
+    const g = await guardPublicForm(c, "register", (e, s, f) => redo(e, s, f));
     if (g instanceof Response) return g;
     const errors: string[] = [];
     const email = normaliseEmail(g.get("email"));
@@ -206,8 +207,8 @@ export function registerAuthRoutes(app: Hono<E>, deps: AuthDeps): void {
   app.post("/auth/login", async (c) => {
     if (!createMailer(c.env)) return unavailable(c);
     const redo = async (errors: string[], status: number, form?: URLSearchParams) =>
-      html(loginPage(originOf(c), await makeToken(formSalt(c), Date.now()), form?.get("email") ?? "", errors, widget(c)), status);
-    const g = await guardPublicForm(c, (e, s, f) => redo(e, s, f));
+      html(loginPage(originOf(c), await makeToken(formSalt(c), Date.now()), form?.get("email") ?? "", errors, widget(c, "login")), status);
+    const g = await guardPublicForm(c, "login", (e, s, f) => redo(e, s, f));
     if (g instanceof Response) return g;
     const email = normaliseEmail(g.get("email"));
     if (!email) return redo(["That email address does not look right."], 400, g);
