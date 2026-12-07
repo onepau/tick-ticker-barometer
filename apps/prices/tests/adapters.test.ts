@@ -86,6 +86,38 @@ describe('Bucherer (retailer)', () => {
   });
 });
 
+describe('Bucherer (retailer): Breguet and Blancpain', () => {
+  it.each([
+    ['CH', 2_770_000, 'Suggested retail price inclusive of V.A.T.'],
+    ['FR', 3_250_000, 'Suggested retail price inclusive of V.A.T.'],
+  ] as const)('Breguet Marine 5527TI/GA/TW0 %s', (market, minor, tax) => {
+    const r = run(bucherer, `bucherer-breguet-5527TIGATW0-${market.toLowerCase()}.html`, '5527TI/GA/TW0', market, 'breguet');
+    expect(r).toMatchObject({ status: 'ok', amountMinor: minor, taxLabel: tax });
+    expect(r.refSeen).toBe('5527TI/GA/TW0');
+  });
+
+  it('Breguet in the US: Bucherer shows no price, recorded as unavailable', () => {
+    expect(run(bucherer, 'bucherer-breguet-5527TIGATW0-us.html', '5527TI/GA/TW0', 'US', 'breguet').status).toBe('unavailable');
+  });
+
+  it.each([
+    ['CH', 940_000, 'Suggested retail price inclusive of V.A.T.'],
+    ['US', 1_250_000, null],
+  ] as const)('Blancpain Fifty Fathoms 5100-1140-O52A %s', (market, minor, tax) => {
+    const r = run(bucherer, `bucherer-blancpain-5100-1140-O52A-${market.toLowerCase()}.html`, '5100-1140-O52A', market, 'blancpain');
+    expect(r).toMatchObject({ status: 'ok', amountMinor: minor, taxLabel: tax });
+  });
+
+  it('Blancpain FR: Bucherer serves a collection page, not the watch (error)', () => {
+    expect(run(bucherer, 'bucherer-blancpain-5100-1140-O52A-fr.html', '5100-1140-O52A', 'FR', 'blancpain').status).toBe('error');
+  });
+
+  it('refuses another reference and a wrong-market pricebook', () => {
+    expect(run(bucherer, 'bucherer-breguet-5527TIGATW0-ch.html', '5517TI/Y9/TZ0', 'CH', 'breguet').status).toBe('error');
+    expect(run(bucherer, 'bucherer-breguet-5527TIGATW0-fr.html', '5527TI/GA/TW0', 'CH', 'breguet').status).toBe('error');
+  });
+});
+
 describe('Watches of Switzerland UK (retailer)', () => {
   it('Rolex 126610LN', () => {
     expect(run(watchesOfSwitzerland, 'wos-126610LN-uk.html', '126610LN', 'UK', 'rolex')).toMatchObject({
