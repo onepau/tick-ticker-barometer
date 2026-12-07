@@ -214,3 +214,51 @@ describe('Grand Seiko', () => {
     expect(r.status).toBe('error');
   });
 });
+
+// Alpina, Arnold & Son, Armin Strom, Anonimo (December 2026). Fixtures fetched 7 December 2026.
+import { arnoldSon } from '../src/adapters/arnold-son.ts';
+
+describe('Arnold & Son', () => {
+  it.each([
+    ['CH', 2_110_000, 'incl. VAT'],
+    ['FR', 2_520_000, 'incl. VAT'],
+    ['UK', 2_220_000, 'incl. VAT'],
+    ['US', 2_700_000, 'excl. sales tax'],
+  ] as const)('1GLBS.M02A.C672S %s from one page', (market, minor, tax) => {
+    const r = run(arnoldSon, 'arnold-son-1GLBSM02AC672S.html', '1GLBS.M02A.C672S', market);
+    expect(r).toMatchObject({ status: 'ok', amountMinor: minor, currency: MARKET_CURRENCY[market], taxLabel: tax, refSeen: '1GLBS.M02A.C672S' });
+  });
+  it('reads other pages', () => {
+    expect(run(arnoldSon, 'arnold-son-1NEGSB03AC169S.html', '1NEGS.B03A.C169S', 'CH').amountMinor).toBe(1_690_000);
+    expect(run(arnoldSon, 'arnold-son-1UTBRU01AC209A.html', '1UTBR.U01A.C209A', 'US').amountMinor).toBe(9_400_000);
+  });
+  it('reads a fixed single-market price line only in its own currency', () => {
+    const ok = run(arnoldSon, 'arnold-son-1LCDSM03AC0704S.html', '1LCDS.M03A.C0704S', 'UK');
+    expect(ok).toMatchObject({ status: 'ok', amountMinor: 1_500_000, taxLabel: 'excl. taxes' });
+    expect(run(arnoldSon, 'arnold-son-1LCDSM03AC0704S.html', '1LCDS.M03A.C0704S', 'CH').message).toMatch(/not in CHF/);
+  });
+  it('refuses another reference', () => {
+    expect(run(arnoldSon, 'arnold-son-1GLBSM02AC672S.html', '1NEGS.B03A.C169S', 'CH').status).toBe('error');
+  });
+});
+
+import { arminStrom } from '../src/adapters/armin-strom.ts';
+
+describe('Armin Strom', () => {
+  it('reads the default CHF price for the CH market', () => {
+    expect(run(arminStrom, 'armin-strom-ST23-OW90-ch.html', 'ST23-OW.90', 'CH')).toMatchObject({ status: 'ok', amountMinor: 3_200_000, currency: 'CHF', refSeen: 'ST23-OW.90' });
+    expect(run(arminStrom, 'armin-strom-ST26-TRI2E-ch.html', 'ST26-TRI.2E', 'CH')).toMatchObject({ status: 'ok', amountMinor: 2_700_000 });
+  });
+  it('does not claim FR, UK or US from the CH page', () => {
+    for (const m of ['FR', 'UK', 'US'] as const) expect(run(arminStrom, 'armin-strom-ST23-OW90-ch.html', 'ST23-OW.90', m).status).toBe('error');
+  });
+  it('refuses a page whose default price is not CHF', () => {
+    expect(run(arminStrom, 'armin-strom-ST25-TRI41-usd.html', 'ST25-TRI.41', 'CH').message).toMatch(/currency USD/);
+  });
+  it('records a watch without a price as unavailable', () => {
+    expect(run(arminStrom, 'armin-strom-ST22-OR75-ch.html', 'ST22-OR.75', 'CH').status).toBe('unavailable');
+  });
+  it('refuses another reference', () => {
+    expect(run(arminStrom, 'armin-strom-ST23-OW90-ch.html', 'ST23-OW.91', 'CH').status).toBe('error');
+  });
+});

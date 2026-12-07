@@ -1,3 +1,5 @@
+import { arnoldSon } from "./arnold-son.ts";
+import { arminStrom } from "./armin-strom.ts";
 import { longines } from "./longines.ts";
 import { grandSeiko } from "./grand-seiko.ts";
 import { omega } from "./omega.ts";
@@ -10,7 +12,7 @@ import { cartier } from "./cartier.ts";
 import type { Adapter } from "./types.ts";
 import { watchesOfSwitzerland } from "./watches-of-switzerland.ts";
 
-export const ADAPTERS: Adapter[] = [cartier, breitling, bucherer, watchesOfSwitzerland, longines, tissot, rado, omega, oris, grandSeiko];
+export const ADAPTERS: Adapter[] = [cartier, breitling, bucherer, watchesOfSwitzerland, longines, tissot, rado, omega, oris, grandSeiko, arnoldSon, arminStrom];
 
 /** The adapter for a page, by explicit key or else by the URL's host. */
 export function adapterFor(url: string, key?: string | null): Adapter | null {
