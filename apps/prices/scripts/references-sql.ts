@@ -18,6 +18,8 @@ export const ADAPTER_BY_HOST: Record<string, string> = {
   "www.omegawatches.com": "omega",
   "www.oris.ch": "oris",
   "www.grand-seiko.com": "grand-seiko",
+  "www.arnoldandson.com": "arnold-son",
+  "arminstrom.com": "armin-strom",
   "www.bucherer.com": "bucherer",
   "www.watches-of-switzerland.co.uk": "watches-of-switzerland-uk",
 };

@@ -4333,6 +4333,660 @@ SELECT r.id, 'UK', 'retailer:www.watches-of-switzerland.co.uk', 'https://www.wat
  WHERE b.slug = 'rolex' AND r.ref_code = '126234'
 ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
   updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'alpina/al-525b3ve6', 'AL-525B3VE6', 'Diver Extreme', 'Diver Extreme Automatic', NULL, NULL, 'u5: CH only, read from the CHF shop listing on alpinawatches.com; FR and UK not reached (Shopify returned HTTP 429); no US market; no URLs until the product pages can be fetched'
+  FROM brands WHERE slug = 'alpina'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'alpina/al-525k3ve6', 'AL-525K3VE6', 'Diver Extreme', 'Diver Extreme Automatic', NULL, NULL, 'u5: CH only, read from the CHF shop listing on alpinawatches.com; FR and UK not reached (Shopify returned HTTP 429); no US market; no URLs until the product pages can be fetched'
+  FROM brands WHERE slug = 'alpina'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'alpina/al-525bg3ae6', 'AL-525BG3AE6', 'Extreme', 'Extreme Automatic', NULL, NULL, 'u5: CH only, read from the CHF shop listing on alpinawatches.com; FR and UK not reached (Shopify returned HTTP 429); no US market; no URLs until the product pages can be fetched'
+  FROM brands WHERE slug = 'alpina'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'alpina/al-525bg3ae6b', 'AL-525BG3AE6B', 'Extreme', 'Extreme Automatic', NULL, NULL, 'u5: CH only, read from the CHF shop listing on alpinawatches.com; FR and UK not reached (Shopify returned HTTP 429); no US market; no URLs until the product pages can be fetched'
+  FROM brands WHERE slug = 'alpina'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'alpina/al-525gr3ae6b', 'AL-525GR3AE6B', 'Extreme', 'Extreme Automatic', NULL, NULL, 'u5: CH only, read from the CHF shop listing on alpinawatches.com; FR and UK not reached (Shopify returned HTTP 429); no US market; no URLs until the product pages can be fetched'
+  FROM brands WHERE slug = 'alpina'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'alpina/al-525tb3ae6b', 'AL-525TB3AE6B', 'Extreme', 'Extreme Automatic', NULL, NULL, 'u5: CH only, read from the CHF shop listing on alpinawatches.com; FR and UK not reached (Shopify returned HTTP 429); no US market; no URLs until the product pages can be fetched'
+  FROM brands WHERE slug = 'alpina'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'alpina/al-525lb3ae6b', 'AL-525LB3AE6B', 'Extreme', 'Extreme Automatic', NULL, NULL, 'u5: CH only, read from the CHF shop listing on alpinawatches.com; FR and UK not reached (Shopify returned HTTP 429); no US market; no URLs until the product pages can be fetched'
+  FROM brands WHERE slug = 'alpina'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'alpina/al-525s3ae1b', 'AL-525S3AE1B', 'Extreme', 'Extreme Automatic Titanium', NULL, NULL, 'u5: CH only, read from the CHF shop listing on alpinawatches.com; FR and UK not reached (Shopify returned HTTP 429); no US market; no URLs until the product pages can be fetched'
+  FROM brands WHERE slug = 'alpina'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'alpina/al-220s2ae2b', 'AL-220S2AE2B', 'Extreme', 'Extreme Quartz', NULL, NULL, 'u5: CH only, read from the CHF shop listing on alpinawatches.com; FR and UK not reached (Shopify returned HTTP 429); no US market; no URLs until the product pages can be fetched'
+  FROM brands WHERE slug = 'alpina'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'alpina/al-650lglbl4aebdlc', 'AL-650LGLBL4AEBDLC', 'Extreme', 'Extreme Regulator Automatic', NULL, NULL, 'u5: CH only, read from the CHF shop listing on alpinawatches.com; FR and UK not reached (Shopify returned HTTP 429); no US market; no URLs until the product pages can be fetched'
+  FROM brands WHERE slug = 'alpina'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'alpina/al-530n3c6', 'AL-530N3C6', 'Alpiner', 'Alpiner Carrée Automatic', NULL, NULL, 'u5: CH only, read from the CHF shop listing on alpinawatches.com; FR and UK not reached (Shopify returned HTTP 429); no US market; no URLs until the product pages can be fetched'
+  FROM brands WHERE slug = 'alpina'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'alpina/al-706w4e6', 'AL-706W4E6', 'Heritage', 'Date Manufacture', NULL, NULL, 'u5: CH only, read from the CHF shop listing on alpinawatches.com; FR and UK not reached (Shopify returned HTTP 429); no US market; no URLs until the product pages can be fetched'
+  FROM brands WHERE slug = 'alpina'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'alpina/al-480b2h6', 'AL-480B2H6', 'Heritage', 'Tropic-Proof Handwinding', NULL, NULL, 'u5: CH only, read from the CHF shop listing on alpinawatches.com; FR and UK not reached (Shopify returned HTTP 429); no US market; no URLs until the product pages can be fetched'
+  FROM brands WHERE slug = 'alpina'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'alpina/al-480s2h6', 'AL-480S2H6', 'Heritage', 'Tropic-Proof Handwinding', NULL, NULL, 'u5: CH only, read from the CHF shop listing on alpinawatches.com; FR and UK not reached (Shopify returned HTTP 429); no US market; no URLs until the product pages can be fetched'
+  FROM brands WHERE slug = 'alpina'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'alpina/al-525bw4s36', 'AL-525BW4S36', 'Pilot', 'Pilot Automatic', NULL, NULL, 'u5: CH only, read from the CHF shop listing on alpinawatches.com; FR and UK not reached (Shopify returned HTTP 429); no US market; no URLs until the product pages can be fetched'
+  FROM brands WHERE slug = 'alpina'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'arnold-son/1glbs-m03a-c263s', '1GLBS.M03A.C263S', 'Perpetual Moon', 'Perpetual Moon 41.5 Steel “Colors of the Moon” Blue', 'stainless steel', 41.5, 'u5: one page serves all four markets; prices from the page data (price_chf, price_eur_20, price_gbp, price_usd_no_vat)'
+  FROM brands WHERE slug = 'arnold-son'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/perpetual-moon/perpetual-moon-41-5-steel-colors-of-the-moon-blue-1glbs-m03a-c263s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1GLBS.M03A.C263S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/perpetual-moon/perpetual-moon-41-5-steel-colors-of-the-moon-blue-1glbs-m03a-c263s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1GLBS.M03A.C263S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/perpetual-moon/perpetual-moon-41-5-steel-colors-of-the-moon-blue-1glbs-m03a-c263s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1GLBS.M03A.C263S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/perpetual-moon/perpetual-moon-41-5-steel-colors-of-the-moon-blue-1glbs-m03a-c263s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1GLBS.M03A.C263S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'arnold-son/1glbs-m01a-c1242s', '1GLBS.M01A.C1242S', 'Perpetual Moon', 'Perpetual Moon 41.5 Steel “Colors of the Moon” Green', 'stainless steel', 41.5, 'u5: one page serves all four markets; prices from the page data (price_chf, price_eur_20, price_gbp, price_usd_no_vat)'
+  FROM brands WHERE slug = 'arnold-son'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/perpetual-moon/perpetual-moon-41-5-steel-colors-of-the-moon-green-1glbs-m01a-c1242s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1GLBS.M01A.C1242S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/perpetual-moon/perpetual-moon-41-5-steel-colors-of-the-moon-green-1glbs-m01a-c1242s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1GLBS.M01A.C1242S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/perpetual-moon/perpetual-moon-41-5-steel-colors-of-the-moon-green-1glbs-m01a-c1242s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1GLBS.M01A.C1242S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/perpetual-moon/perpetual-moon-41-5-steel-colors-of-the-moon-green-1glbs-m01a-c1242s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1GLBS.M01A.C1242S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'arnold-son/1negs-b03a-c169s', '1NEGS.B03A.C169S', 'Nebula', 'Nebula 40 Steel', 'stainless steel', 40, 'u5: one page serves all four markets; prices from the page data (price_chf, price_eur_20, price_gbp, price_usd_no_vat)'
+  FROM brands WHERE slug = 'arnold-son'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/nebula/nebula-40-steel-1negs-b03a-c169s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1NEGS.B03A.C169S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/nebula/nebula-40-steel-1negs-b03a-c169s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1NEGS.B03A.C169S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/nebula/nebula-40-steel-1negs-b03a-c169s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1NEGS.B03A.C169S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/nebula/nebula-40-steel-1negs-b03a-c169s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1NEGS.B03A.C169S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'arnold-son/1necs-b03a-c180a', '1NECS.B03A.C180A', 'Nebula', 'Nebula 38 Steel', 'stainless steel', 38, 'u5: one page serves all four markets; prices from the page data (price_chf, price_eur_20, price_gbp, price_usd_no_vat)'
+  FROM brands WHERE slug = 'arnold-son'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/nebula/nebula-38-steel-1necs-b03a-c180a/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1NECS.B03A.C180A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/nebula/nebula-38-steel-1necs-b03a-c180a/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1NECS.B03A.C180A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/nebula/nebula-38-steel-1necs-b03a-c180a/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1NECS.B03A.C180A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/nebula/nebula-38-steel-1necs-b03a-c180a/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1NECS.B03A.C180A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'arnold-son/1negs-u01a-c1235s', '1NEGS.U01A.C1235S', 'Nebula', 'Nebula 40 Steel', 'stainless steel', 40, 'u5: one page serves all four markets; prices from the page data (price_chf, price_eur_20, price_gbp, price_usd_no_vat)'
+  FROM brands WHERE slug = 'arnold-son'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/nebula/nebula-40-steel-1negs-u01a-c1235s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1NEGS.U01A.C1235S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/nebula/nebula-40-steel-1negs-u01a-c1235s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1NEGS.U01A.C1235S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/nebula/nebula-40-steel-1negs-u01a-c1235s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1NEGS.U01A.C1235S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/nebula/nebula-40-steel-1negs-u01a-c1235s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1NEGS.U01A.C1235S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'arnold-son/1wtbs-f01a-c1242s', '1WTBS.F01A.C1242S', 'Globetrotter', 'Globetrotter 42 Steel', 'stainless steel', 42, 'u5: one page serves all four markets; prices from the page data (price_chf, price_eur_20, price_gbp, price_usd_no_vat)'
+  FROM brands WHERE slug = 'arnold-son'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/globetrotter/globetrotter-42-steel-1wtbs-f01a-c1242s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1WTBS.F01A.C1242S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/globetrotter/globetrotter-42-steel-1wtbs-f01a-c1242s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1WTBS.F01A.C1242S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/globetrotter/globetrotter-42-steel-1wtbs-f01a-c1242s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1WTBS.F01A.C1242S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/globetrotter/globetrotter-42-steel-1wtbs-f01a-c1242s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1WTBS.F01A.C1242S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'arnold-son/1wtas-s02c-c155s', '1WTAS.S02C.C155S', 'Globetrotter', 'Globetrotter 45 Steel', 'stainless steel', 45, 'u5: one page serves all four markets; prices from the page data (price_chf, price_eur_20, price_gbp, price_usd_no_vat)'
+  FROM brands WHERE slug = 'arnold-son'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/globetrotter/globetrotter-45-steel-1wtas-s02c-c155s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1WTAS.S02C.C155S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/globetrotter/globetrotter-45-steel-1wtas-s02c-c155s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1WTAS.S02C.C155S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/globetrotter/globetrotter-45-steel-1wtas-s02c-c155s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1WTAS.S02C.C155S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/globetrotter/globetrotter-45-steel-1wtas-s02c-c155s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1WTAS.S02C.C155S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'arnold-son/1lcds-z01a-c287s', '1LCDS.Z01A.C287S', 'HM', 'HM Steel Amber', 'stainless steel', 39.5, 'u5: one page serves all four markets; prices from the page data (price_chf, price_eur_20, price_gbp, price_usd_no_vat)'
+  FROM brands WHERE slug = 'arnold-son'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/hm/hm-steel-amber-1lcds-z01a-c287s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1LCDS.Z01A.C287S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/hm/hm-steel-amber-1lcds-z01a-c287s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1LCDS.Z01A.C287S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/hm/hm-steel-amber-1lcds-z01a-c287s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1LCDS.Z01A.C287S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/hm/hm-steel-amber-1lcds-z01a-c287s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1LCDS.Z01A.C287S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'arnold-son/1lcds-m03a-c0704s', '1LCDS.M03A.C0704S', 'HM', 'HM London Skyline Steel', 'stainless steel', 39.5, 'u5: page shows one fixed line only: £15,000 excl. taxes; other markets not published'
+  FROM brands WHERE slug = 'arnold-son'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/hm/hm-london-skyline-steel-1lcds-m03a-c0704s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1LCDS.M03A.C0704S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'arnold-son/1lmas-t01a-c1322d', '1LMAS.T01A.C1322D', 'Luna Magna', 'Luna Magna Steel “Turquoise”', 'stainless steel', 44, 'u5: one page serves all four markets; prices from the page data (price_chf, price_eur_20, price_gbp, price_usd_no_vat)'
+  FROM brands WHERE slug = 'arnold-son'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/luna-magna/luna-magna-steel-turquoise-1lmas-t01a-c1322d/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1LMAS.T01A.C1322D'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/luna-magna/luna-magna-steel-turquoise-1lmas-t01a-c1322d/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1LMAS.T01A.C1322D'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/luna-magna/luna-magna-steel-turquoise-1lmas-t01a-c1322d/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1LMAS.T01A.C1322D'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/luna-magna/luna-magna-steel-turquoise-1lmas-t01a-c1322d/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1LMAS.T01A.C1322D'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'arnold-son/1ltat-u01a-n001u', '1LTAT.U01A.N001U', 'Longitude', 'Longitude Titanium', 'titanium', 42.5, 'u5: one page serves all four markets; prices from the page data (price_chf, price_eur_20, price_gbp, price_usd_no_vat)'
+  FROM brands WHERE slug = 'arnold-son'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/longitude/longitude-titanium-1ltat-u01a-n001u/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1LTAT.U01A.N001U'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/longitude/longitude-titanium-1ltat-u01a-n001u/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1LTAT.U01A.N001U'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/longitude/longitude-titanium-1ltat-u01a-n001u/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1LTAT.U01A.N001U'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/longitude/longitude-titanium-1ltat-u01a-n001u/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1LTAT.U01A.N001U'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'arnold-son/1atcx-p01a-c200x', '1ATCX.P01A.C200X', 'DSTB', 'DSTB 42 Platinum', 'platinum (Pt950)', 42, 'u5: one page serves all four markets; prices from the page data (price_chf, price_eur_20, price_gbp, price_usd_no_vat)'
+  FROM brands WHERE slug = 'arnold-son'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/dstb/dstb-42-platinum-1atcx-p01a-c200x/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1ATCX.P01A.C200X'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/dstb/dstb-42-platinum-1atcx-p01a-c200x/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1ATCX.P01A.C200X'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/dstb/dstb-42-platinum-1atcx-p01a-c200x/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1ATCX.P01A.C200X'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/dstb/dstb-42-platinum-1atcx-p01a-c200x/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1ATCX.P01A.C200X'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'arnold-son/1tper-f01a-c1250a', '1TPER.F01A.C1250A', 'Time Pyramid', 'Time Pyramid 42.5 Red Gold', '18-carat 5N red gold', 42.5, 'u5: one page serves all four markets; prices from the page data (price_chf, price_eur_20, price_gbp, price_usd_no_vat)'
+  FROM brands WHERE slug = 'arnold-son'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/time-pyramid/time-pyramid-42-5-red-gold-1tper-f01a-c1250a/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1TPER.F01A.C1250A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/time-pyramid/time-pyramid-42-5-red-gold-1tper-f01a-c1250a/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1TPER.F01A.C1250A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/time-pyramid/time-pyramid-42-5-red-gold-1tper-f01a-c1250a/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1TPER.F01A.C1250A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/time-pyramid/time-pyramid-42-5-red-gold-1tper-f01a-c1250a/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1TPER.F01A.C1250A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'arnold-son/1utbr-u01a-c209a', '1UTBR.U01A.C209A', 'Ultra-Thin Tourbillon', 'Ultrathin Tourbillon Red Gold', '18K red gold 5N', 41.5, 'u5: one page serves all four markets; prices from the page data (price_chf, price_eur_20, price_gbp, price_usd_no_vat)'
+  FROM brands WHERE slug = 'arnold-son'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/ultrathin-tourbillon/ultrathin-tourbillon-red-gold-1utbr-u01a-c209a/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1UTBR.U01A.C209A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/ultrathin-tourbillon/ultrathin-tourbillon-red-gold-1utbr-u01a-c209a/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1UTBR.U01A.C209A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/ultrathin-tourbillon/ultrathin-tourbillon-red-gold-1utbr-u01a-c209a/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1UTBR.U01A.C209A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/ultrathin-tourbillon/ultrathin-tourbillon-red-gold-1utbr-u01a-c209a/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1UTBR.U01A.C209A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'arnold-son/1glbs-m02a-c672s', '1GLBS.M02A.C672S', 'Perpetual Moon', 'Perpetual Moon 41.5 Steel “Colors of the Moon” Black', 'stainless steel', 41.5, 'u5: one page serves all four markets; prices from the page data (price_chf, price_eur_20, price_gbp, price_usd_no_vat)'
+  FROM brands WHERE slug = 'arnold-son'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/perpetual-moon/perpetual-moon-41-5-steel-colors-of-the-moon-black-1glbs-m02a-c672s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1GLBS.M02A.C672S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/perpetual-moon/perpetual-moon-41-5-steel-colors-of-the-moon-black-1glbs-m02a-c672s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1GLBS.M02A.C672S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/perpetual-moon/perpetual-moon-41-5-steel-colors-of-the-moon-black-1glbs-m02a-c672s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1GLBS.M02A.C672S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.arnoldandson.com', 'https://www.arnoldandson.com/collections/perpetual-moon/perpetual-moon-41-5-steel-colors-of-the-moon-black-1glbs-m02a-c672s/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'arnold-son' AND r.ref_code = '1GLBS.M02A.C672S'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'armin-strom/st26-tri-2e', 'ST26-TRI.2E', 'Tribute', 'Tribute² Palladium', 'palladium', 38, 'u5: CH only: the page shows the default CHF price, other markets load by visitor country (bookmarklet)'
+  FROM brands WHERE slug = 'armin-strom'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:arminstrom.com', 'https://arminstrom.com/watch-collections/tribute-2-palladium/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'armin-strom' AND r.ref_code = 'ST26-TRI.2E'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'armin-strom/st24-gef-blu', 'ST24-GEF.BLU', 'Gravity Equal Force', 'Gravity Equal Force Ultimate Sapphire Blue', NULL, 41, 'u5: CH only: the page shows the default CHF price, other markets load by visitor country (bookmarklet)'
+  FROM brands WHERE slug = 'armin-strom'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:arminstrom.com', 'https://arminstrom.com/watch-collections/gravity-equal-force-ultimate-sapphire-blue/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'armin-strom' AND r.ref_code = 'ST24-GEF.BLU'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'armin-strom/st25-dt-90', 'ST25-DT.90', 'Dual Time Resonance', 'Dual Time Resonance Manufacture Edition', NULL, 39, 'u5: CH only: the page shows the default CHF price, other markets load by visitor country (bookmarklet)'
+  FROM brands WHERE slug = 'armin-strom'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:arminstrom.com', 'https://arminstrom.com/watch-collections/dual-time-gmt-resonance-manufacture-edition/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'armin-strom' AND r.ref_code = 'ST25-DT.90'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'armin-strom/st22-rf-05', 'ST22-RF.05', 'Mirrored Force Resonance', 'Mirrored Force Resonance Manufacture Edition Blue', NULL, 43, 'u5: CH only: the page shows the default CHF price, other markets load by visitor country (bookmarklet)'
+  FROM brands WHERE slug = 'armin-strom'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:arminstrom.com', 'https://arminstrom.com/watch-collections/mirrored-force-resonance-manufacture-edition-blue/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'armin-strom' AND r.ref_code = 'ST22-RF.05'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'armin-strom/st23-ow-90', 'ST23-OW.90', 'One Week', 'One Week Manufacture Edition', NULL, 41, 'u5: CH only: the page shows the default CHF price, other markets load by visitor country (bookmarklet)'
+  FROM brands WHERE slug = 'armin-strom'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:arminstrom.com', 'https://arminstrom.com/watch-collections/one-week-manufacture-edition/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'armin-strom' AND r.ref_code = 'ST23-OW.90'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'armin-strom/st23-ow-fe', 'ST23-OW.FE', 'One Week', 'One Week First Edition', NULL, 41, 'u5: CH only: the page shows the default CHF price, other markets load by visitor country (bookmarklet)'
+  FROM brands WHERE slug = 'armin-strom'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:arminstrom.com', 'https://arminstrom.com/watch-collections/one-week-first-edition/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'armin-strom' AND r.ref_code = 'ST23-OW.FE'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'armin-strom/st25-tri-21', 'ST25-TRI.21', 'Tribute', 'Tribute 1 Green', NULL, 38, 'u5: CH only: the page shows the default CHF price, other markets load by visitor country (bookmarklet)'
+  FROM brands WHERE slug = 'armin-strom'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:arminstrom.com', 'https://arminstrom.com/watch-collections/tribute-1-green/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'armin-strom' AND r.ref_code = 'ST25-TRI.21'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'armin-strom/ti18-rgmt-90', 'TI18-RGMT.90', 'Dual Time Resonance', 'Dual Time Resonance Manufacture Edition Titanium', 'titanium', 59, 'u5: CH only: the page shows the default CHF price, other markets load by visitor country (bookmarklet)'
+  FROM brands WHERE slug = 'armin-strom'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:arminstrom.com', 'https://arminstrom.com/watch-collections/dual-time-resonance-manufacture-edition-titanium/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'armin-strom' AND r.ref_code = 'TI18-RGMT.90'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'armin-strom/st22-or-90', 'ST22-OR.90', 'Orbit', 'Orbit Manufacture Edition', NULL, 43.4, 'u5: CH only: the page shows the default CHF price, other markets load by visitor country (bookmarklet)'
+  FROM brands WHERE slug = 'armin-strom'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:arminstrom.com', 'https://arminstrom.com/watch-collections/orbit-manufacture-edition/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'armin-strom' AND r.ref_code = 'ST22-OR.90'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'armin-strom/rg25-rf-90', 'RG25-RF.90', 'Mirrored Force Resonance', 'Mirrored Force Resonance Rose Gold', 'rose gold', 43, 'u5: CH only: the page shows the default CHF price, other markets load by visitor country (bookmarklet)'
+  FROM brands WHERE slug = 'armin-strom'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:arminstrom.com', 'https://arminstrom.com/watch-collections/mirrored-force-resonance-rose-gold/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'armin-strom' AND r.ref_code = 'RG25-RF.90'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'armin-strom/rg21-tri-70', 'RG21-TRI.70', 'Tribute', 'Tribute 1 Rose Gold Edition', 'rose gold', 38, 'u5: CH only: the page shows the default CHF price, other markets load by visitor country (bookmarklet)'
+  FROM brands WHERE slug = 'armin-strom'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:arminstrom.com', 'https://arminstrom.com/watch-collections/tribute-1-rose-gold-edition/'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'armin-strom' AND r.ref_code = 'RG21-TRI.70'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
 INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
 SELECT id, 'CH', 'brand:www.omegawatches.com', 'fetch', 'omega', NULL
   FROM brands WHERE slug = 'omega'
@@ -4496,5 +5150,30 @@ ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = e
 INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
 SELECT id, 'US', 'retailer:www.bucherer.com', 'fetch', 'bucherer', NULL
   FROM brands WHERE slug = 'rolex'
+ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = excluded.adapter_key,
+  notes = COALESCE(excluded.notes, notes);
+INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
+SELECT id, 'CH', 'brand:www.arnoldandson.com', 'fetch', 'arnold-son', NULL
+  FROM brands WHERE slug = 'arnold-son'
+ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = excluded.adapter_key,
+  notes = COALESCE(excluded.notes, notes);
+INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
+SELECT id, 'FR', 'brand:www.arnoldandson.com', 'fetch', 'arnold-son', NULL
+  FROM brands WHERE slug = 'arnold-son'
+ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = excluded.adapter_key,
+  notes = COALESCE(excluded.notes, notes);
+INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
+SELECT id, 'UK', 'brand:www.arnoldandson.com', 'fetch', 'arnold-son', NULL
+  FROM brands WHERE slug = 'arnold-son'
+ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = excluded.adapter_key,
+  notes = COALESCE(excluded.notes, notes);
+INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
+SELECT id, 'US', 'brand:www.arnoldandson.com', 'fetch', 'arnold-son', NULL
+  FROM brands WHERE slug = 'arnold-son'
+ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = excluded.adapter_key,
+  notes = COALESCE(excluded.notes, notes);
+INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
+SELECT id, 'CH', 'brand:arminstrom.com', 'fetch', 'armin-strom', NULL
+  FROM brands WHERE slug = 'armin-strom'
 ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = excluded.adapter_key,
   notes = COALESCE(excluded.notes, notes);
