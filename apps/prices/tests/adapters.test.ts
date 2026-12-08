@@ -357,3 +357,70 @@ describe('Chopard', () => {
     expect(adapterFor('https://www.chopard.com/en-gb/watch/278559-3001.html')?.key).toBe('chopard');
   });
 });
+
+// Ebel, Eterna (December 2026). Fixtures trimmed from pages fetched 8 December 2026.
+import { ebel } from '../src/adapters/ebel.ts';
+import { eterna } from '../src/adapters/eterna.ts';
+
+describe('Ebel', () => {
+  it.each([
+    ['1216461', 'ebel-1216461-us.html', 205_000, '$2,050.00'],
+    ['1216442A', 'ebel-1216442A-us.html', 350_000, '$3,500.00'],
+  ] as const)('%s US', (ref, file, minor, text) => {
+    const r = run(ebel, file, ref, 'US');
+    expect(r).toMatchObject({ status: 'ok', amountMinor: minor, currency: 'USD', priceText: text, taxLabel: null, refSeen: ref });
+  });
+
+  it('captures the US market only: CH, FR and UK are errors, never converted', () => {
+    for (const market of ['CH', 'FR', 'UK'] as const) {
+      const r = run(ebel, 'ebel-1216461-us.html', '1216461', market);
+      expect(r.status).toBe('error');
+      expect(r.message).toMatch(/currency USD on page/);
+    }
+  });
+
+  it('refuses another reference, a disagreeing price and an empty page', () => {
+    expect(run(ebel, 'ebel-1216461-us.html', '1216462', 'US').message).toMatch(/not found on the page/);
+    const bad = fixture('ebel-1216461-us.html').replace('content="2050.0"', 'content="2060.0"');
+    expect(ebel.parse(bad, { refCode: '1216461', brandSlug: 'ebel', url: 'x' }, 'US', 'USD').message).toMatch(/disagrees/);
+    expect(ebel.parse('<html></html>', { refCode: 'x', brandSlug: 'ebel', url: 'x' }, 'US', 'USD').status).toBe('error');
+  });
+
+  it('does not invent a price when the page has none', () => {
+    const none = fixture('ebel-1216461-us.html').replace(/<span class="value"[\s\S]*?<\/span>/, '');
+    expect(ebel.parse(none, { refCode: '1216461', brandSlug: 'ebel', url: 'x' }, 'US', 'USD').status).toBe('error');
+  });
+
+  it('is found by host', () => {
+    expect(adapterFor('https://www.ebel.com/us/en/shop-watches/brasilia-1216461.html')?.key).toBe('ebel');
+  });
+});
+
+describe('Eterna', () => {
+  it.each([
+    ['1291.78.51.1430', 'eterna-1291-78-51-1430-ch.html', 310_000, 'CHF3,100.00'],
+    ['1598.43.41.1306', 'eterna-1598-43-41-1306-ch.html', 229_000, 'CHF2,290.00'],
+  ] as const)('%s CH, reference from the description (the JSON-LD sku is a placeholder)', (ref, file, minor, text) => {
+    const r = run(eterna, file, ref, 'CH');
+    expect(r).toMatchObject({ status: 'ok', amountMinor: minor, currency: 'CHF', priceText: text, taxLabel: null, refSeen: ref });
+  });
+
+  it('captures CH only: FR, UK and US are errors, never converted', () => {
+    for (const market of ['FR', 'UK', 'US'] as const) {
+      const r = run(eterna, 'eterna-1291-78-51-1430-ch.html', '1291.78.51.1430', market);
+      expect(r.status).toBe('error');
+      expect(r.message).toMatch(/currency CHF on page/);
+    }
+  });
+
+  it('refuses another reference and a disagreeing shop price', () => {
+    expect(run(eterna, 'eterna-1291-78-51-1430-ch.html', '1291.78.51.9999', 'CH').message).toMatch(/not found on the page/);
+    const bad = fixture('eterna-1291-78-51-1430-ch.html').replace('CHF3,100.00', 'CHF3,200.00');
+    expect(eterna.parse(bad, { refCode: '1291.78.51.1430', brandSlug: 'eterna', url: 'x' }, 'CH', 'CHF').message).toMatch(/disagrees/);
+    expect(eterna.parse('<html></html>', { refCode: 'x', brandSlug: 'eterna', url: 'x' }, 'CH', 'CHF').status).toBe('error');
+  });
+
+  it('is found by host', () => {
+    expect(adapterFor('https://www.eterna.com/product-page/kontiki-bronze')?.key).toBe('eterna');
+  });
+});

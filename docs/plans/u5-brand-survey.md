@@ -238,4 +238,4 @@ Surveyed on 8 December 2026 with the usual etiquette (user agent `tick-ticker-pr
 
 ## Code and data (Ebel, Eterna)
 
-- Two adapters (`ebel.ts`, `eterna.ts`), registered in `index.ts` and `ADAPTER_BY_HOST`; four trimmed fixtures cut from the fetched pages (not re-fetched through `save-fixture.ts`); nine tests (Ebel 5 cases, Eterna 4): the captured market, uncaptured markets refused, wrong reference, disagreeing price, empty page. `MANUAL_HOSTS` unchanged: all three brand sites answer an honest user agent.
+- Two adapters (`ebel.ts`, `eterna.ts`), registered in `index.ts` and `ADAPTER_BY_HOST`; four trimmed fixtures cut from the fetched pages (not re-fetched through `save-fixture.ts`); 11 test cases (Ebel 6, Eterna 5): the captured market, uncaptured markets refused, wrong reference, disagreeing price, empty page. `MANUAL_HOSTS` unchanged: all three brand sites answer an honest user agent.
