@@ -3,11 +3,23 @@ import { createRegistryApp } from "../src/app.ts";
 import { createTestD1, type TestD1 } from "./d1.ts";
 import { seedPrices } from "./price-seed.ts";
 
-const ctx = () => ({ waitUntil: () => {}, passThroughOnException: () => {}, props: {} }) as unknown as ExecutionContext;
-const get = (t: TestD1, path: string, env: Record<string, string | undefined> = {}) =>
-  createRegistryApp().request(path, {}, { DB: t.db, ...env }, ctx());
+const ctx = () =>
+  ({
+    waitUntil: () => {},
+    passThroughOnException: () => {},
+    props: {},
+  }) as unknown as ExecutionContext;
+const get = (
+  t: TestD1,
+  path: string,
+  env: Record<string, string | undefined> = {},
+) => createRegistryApp().request(path, {}, { DB: t.db, ...env }, ctx());
 const ON = { PRICES_PUBLIC: "1" };
-const text = async (t: TestD1, path: string, env: Record<string, string | undefined> = ON) => (await get(t, path, env)).text();
+const text = async (
+  t: TestD1,
+  path: string,
+  env: Record<string, string | undefined> = ON,
+) => (await get(t, path, env)).text();
 
 describe("price hub pages", () => {
   let t: TestD1;
@@ -19,7 +31,12 @@ describe("price hub pages", () => {
   describe("flag off", () => {
     it("every price route is a 404 and the brand page shows nothing about prices", async () => {
       for (const env of [{}, { PRICES_PUBLIC: "0" }]) {
-        for (const path of ["/prices", "/prices/methodology", "/prices/increases-2027", "/prices/omega/310-30-42-50-01-001"]) {
+        for (const path of [
+          "/prices",
+          "/prices/methodology",
+          "/prices/increases-2027",
+          "/prices/omega/310-30-42-50-01-001",
+        ]) {
           expect((await get(t, path, env)).status, path).toBe(404);
         }
         const brand = await text(t, "/brand/omega", env);
@@ -31,7 +48,7 @@ describe("price hub pages", () => {
   describe("brand page price section", () => {
     it("shows the latest change per market and links tracked references", async () => {
       const html = await text(t, "/brand/omega");
-      expect(html).toContain('<h2>List prices</h2>');
+      expect(html).toContain("<h2>List prices</h2>");
       expect(html).toContain('href="/prices/omega/310-30-42-50-01-001"');
       expect(html).toContain("+3.0%"); // CH: 7,000 to 7,210
       expect(html).toContain("Switzerland");
@@ -40,8 +57,20 @@ describe("price hub pages", () => {
       expect(html).not.toContain("omega/no-prices");
     });
 
+    it("shows the latest Swiss price next to each reference, in the smaller list style", async () => {
+      const html = await text(t, "/brand/omega");
+      expect(html).toContain('<ul class="brandlist reflist">');
+      const item =
+        html.match(
+          /<li><a class="nm" href="\/prices\/omega\/310-30-42-50-01-001">[\s\S]*?<\/li>/,
+        )?.[0] ?? "";
+      expect(item).toMatch(/<span class="px">CHF[\s  ]7[’'', ]?210<\/span>/);
+    });
+
     it("says so when nothing has changed yet, and is absent for a brand that is not public", async () => {
-      expect(await text(t, "/brand/rolex")).toContain("No list-price change has been captured");
+      expect(await text(t, "/brand/rolex")).toContain(
+        "No list-price change has been captured",
+      );
       expect(await text(t, "/brand/tissot")).not.toContain("List prices");
     });
   });
@@ -62,9 +91,21 @@ describe("price hub pages", () => {
     it("covers the required topics, with the CC BY licence and the Wikidata credit", async () => {
       const html = await text(t, "/prices/methodology");
       for (const s of [
-        "Sources", "Markets, currencies and tax", "How often prices are checked", "Currency conversion",
-        "Price on request", "not available online", "Corrections", "Wikidata", "CC0", "CC BY 4.0",
-        "1 December 2026", "29 December 2026", "1 to 20 January 2027", "European Central Bank", "retailer rule",
+        "Sources",
+        "Markets, currencies and tax",
+        "How often prices are checked",
+        "Currency conversion",
+        "Price on request",
+        "not available online",
+        "Corrections",
+        "Wikidata",
+        "CC0",
+        "CC BY 4.0",
+        "1 December 2026",
+        "29 December 2026",
+        "1 to 20 January 2027",
+        "European Central Bank",
+        "retailer rule",
       ])
         expect(html.toLowerCase(), s).toContain(s.toLowerCase());
     });
@@ -85,7 +126,9 @@ describe("price hub pages", () => {
       const html = await text(t, "/prices/increases-2027");
       expect(html).toContain("Watch price increases in 2027");
       expect(html).toContain("Watch brands usually raise their list prices"); // seeded intro
-      const order = [...html.matchAll(/<td class="num (?:up|down)">([+-][\d.]+%)<\/td>/g)].map((m) => m[1]);
+      const order = [
+        ...html.matchAll(/<td class="num (?:up|down)">([+-][\d.]+%)<\/td>/g),
+      ].map((m) => m[1]);
       expect(order).toEqual(["+10.0%", "+5.0%", "+3.0%"]);
       expect(html).toContain("Switzerland");
       expect(html).toContain("First seen");
@@ -102,24 +145,40 @@ describe("price hub pages", () => {
       expect(await mainFirst("sort=brand&dir=asc")).toBe("omega");
       expect(await mainFirst("sort=brand&dir=desc")).toBe("rolex");
       expect(await mainFirst("sort=pct&dir=asc")).toBe("omega"); // +3.0% smallest
-      const byMarket = await text(t, "/prices/increases-2027?sort=market&dir=asc");
-      const markets = [...byMarket.slice(byMarket.lastIndexOf("<tbody>")).matchAll(/<td>(Switzerland|France)<\/td>/g)].map((m) => m[1]);
+      const byMarket = await text(
+        t,
+        "/prices/increases-2027?sort=market&dir=asc",
+      );
+      const markets = [
+        ...byMarket
+          .slice(byMarket.lastIndexOf("<tbody>"))
+          .matchAll(/<td>(Switzerland|France)<\/td>/g),
+      ].map((m) => m[1]);
       expect(markets).toEqual(["Switzerland", "Switzerland", "France"]);
       // Sorted variants are noindex with the base canonical; junk parameters fall back to the default.
       expect(byMarket).toContain('content="noindex,follow"');
-      expect(byMarket).toContain('rel="canonical" href="https://prices.tick-ticker.com/prices/increases-2027"');
-      const junk = await text(t, "/prices/increases-2027?sort=evil&dir=sideways");
+      expect(byMarket).toContain(
+        'rel="canonical" href="https://prices.tick-ticker.com/prices/increases-2027"',
+      );
+      const junk = await text(
+        t,
+        "/prices/increases-2027?sort=evil&dir=sideways",
+      );
       expect(junk).toContain("+10.0%");
     });
 
     it("header links are plain crawlable anchors", async () => {
       const html = await text(t, "/prices/increases-2027");
-      expect(html).toContain('<a href="/prices/increases-2027?sort=brand&amp;dir=asc">Brand</a>');
+      expect(html).toContain(
+        '<a href="/prices/increases-2027?sort=brand&amp;dir=asc">Brand</a>',
+      );
       expect(html).toContain('aria-sort="descending"');
     });
 
     it("the intro is editable in D1 and escaped", async () => {
-      t.raw.exec(`UPDATE site_text SET body = 'New <b>intro</b>.' || char(10) || char(10) || 'Second paragraph.' WHERE key = 'increases-2027-intro'`);
+      t.raw.exec(
+        `UPDATE site_text SET body = 'New <b>intro</b>.' || char(10) || char(10) || 'Second paragraph.' WHERE key = 'increases-2027-intro'`,
+      );
       const html = await text(t, "/prices/increases-2027");
       expect(html).toContain("<p>New &lt;b&gt;intro&lt;/b&gt;.</p>");
       expect(html).toContain("<p>Second paragraph.</p>");
@@ -130,7 +189,9 @@ describe("price hub pages", () => {
       t.raw.exec(`DROP TABLE site_text`);
       const res = await get(t, "/prices/increases-2027", ON);
       expect(res.status).toBe(200);
-      expect(await res.text()).toContain("every official list price that has changed since our December 2026 baseline");
+      expect(await res.text()).toContain(
+        "every official list price that has changed since our December 2026 baseline",
+      );
     });
 
     it("with no changes yet: still renders, says so, and stays out of the index", async () => {
