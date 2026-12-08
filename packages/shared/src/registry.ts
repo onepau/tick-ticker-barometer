@@ -45,9 +45,16 @@ export interface BrandRow {
   website: string | null;
   wikidata_id: string | null;
   prices_public: 0 | 1 | null;
+  /** Migration 0018. NULL = listed; any text = hidden (not a watch brand, or merged). */
+  hidden_reason?: string | null;
+  merged_into_id?: number | null;
+  hidden_at?: string | null;
   created_at: string;
   updated_at: string;
 }
+
+/** SQL condition for brands shown publicly; `b` is the brands alias. */
+export const LISTED_BRAND = "b.hidden_reason IS NULL";
 
 export interface BrandAliasRow {
   id: number;
@@ -179,6 +186,7 @@ export async function listBrandFeedRows(
               g.id AS group_id, g.slug AS group_slug, g.name AS group_name
          FROM brands b
          LEFT JOIN groups g ON g.id = b.group_id
+        WHERE ${LISTED_BRAND}
         ORDER BY b.slug`,
     )
     .all<BrandFeedRow>();
@@ -191,7 +199,7 @@ export async function listGroupFeedRows(
   const { results } = await db
     .prepare(
       `SELECT g.id, g.slug, g.name, g.wikidata_id, g.website,
-              (SELECT COUNT(*) FROM brands b WHERE b.group_id = g.id) AS brand_count
+              (SELECT COUNT(*) FROM brands b WHERE b.group_id = g.id AND ${LISTED_BRAND}) AS brand_count
          FROM groups g
         ORDER BY g.slug`,
     )
@@ -209,7 +217,10 @@ export async function getBrandBySlug(
     .first<BrandRow>();
 }
 
-/** Resolve a site's own brand identifier (GPHG brand_id, Only Watch brand_id…) to a registry brand. */
+/**
+ * Resolve a site's own brand identifier (GPHG brand_id, Only Watch brand_id…) to a listed
+ * registry brand, following a merge (0018). A hidden, unmerged brand resolves to nothing.
+ */
 export async function findBrandByAlias(
   db: D1Database,
   source: BrandAliasSource,
@@ -217,11 +228,31 @@ export async function findBrandByAlias(
 ): Promise<BrandRow | null> {
   return db
     .prepare(
-      `SELECT b.* FROM brand_aliases a JOIN brands b ON b.id = a.brand_id
-        WHERE a.source = ? AND a.alias = ?`,
+      `SELECT t.* FROM brand_aliases a
+         JOIN brands b ON b.id = a.brand_id
+         JOIN brands t ON t.id = COALESCE(b.merged_into_id, b.id)
+        WHERE a.source = ? AND a.alias = ? AND t.hidden_reason IS NULL`,
     )
     .bind(source, alias)
     .first<BrandRow>();
+}
+
+/**
+ * Whether /brand/<slug> is hidden (0018), and where a merged brand now lives.
+ * null = no such brand. Unlisted brands answer 410, merged ones 301 to target_slug.
+ */
+export async function getBrandVisibility(
+  db: D1Database,
+  slug: string,
+): Promise<{ hidden_reason: string | null; target_slug: string | null } | null> {
+  return db
+    .prepare(
+      `SELECT b.hidden_reason, t.slug AS target_slug
+         FROM brands b LEFT JOIN brands t ON t.id = b.merged_into_id AND t.hidden_reason IS NULL
+        WHERE b.slug = ?`,
+    )
+    .bind(slug)
+    .first<{ hidden_reason: string | null; target_slug: string | null }>();
 }
 
 export async function listBrandPeople(
@@ -292,7 +323,7 @@ export async function listBrandDirectory(
   db: D1Database,
   filter: BrandDirectoryFilter = {},
 ): Promise<BrandDirectoryRow[]> {
-  const where: string[] = [];
+  const where: string[] = [LISTED_BRAND];
   const binds: unknown[] = [];
   if (filter.status === "unknown") where.push("b.status IS NULL");
   else if (filter.status) {
@@ -314,7 +345,7 @@ export async function listBrandDirectory(
               g.id AS group_id, g.slug AS group_slug, g.name AS group_name
          FROM brands b
          LEFT JOIN groups g ON g.id = b.group_id
-        ${where.length ? "WHERE " + where.join(" AND ") : ""}
+        WHERE ${where.join(" AND ")}
         ORDER BY b.name COLLATE NOCASE, b.slug`,
     )
     .bind(...binds)
@@ -398,7 +429,7 @@ export async function listSitemapRows(
       `SELECT b.slug, b.updated_at, b.group_id, b.founded_year, b.dissolved_year, b.status,
               b.hq_city, b.hq_country, b.website, b.wikidata_id,
               (SELECT COUNT(*) FROM brand_people p WHERE p.brand_id = b.id) AS people_count
-         FROM brands b ORDER BY b.slug`,
+         FROM brands b WHERE ${LISTED_BRAND} ORDER BY b.slug`,
     )
     .all<BrandFactFields & { slug: string; updated_at: string; people_count: number }>();
   const { results: groups } = await db

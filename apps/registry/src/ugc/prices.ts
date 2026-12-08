@@ -150,7 +150,7 @@ const norm = (s: string): string => s.normalize("NFKD").toLowerCase().replace(/[
 export async function matchBrand(db: D1Database, text: string): Promise<number | null> {
   const key = norm(text);
   if (!key) return null;
-  const { results } = await db.prepare(`SELECT id, name, slug FROM brands`).all<{ id: number; name: string; slug: string }>();
+  const { results } = await db.prepare(`SELECT id, name, slug FROM brands WHERE hidden_reason IS NULL`).all<{ id: number; name: string; slug: string }>();
   const hit = results.find((b) => norm(b.name) === key || norm(b.slug) === key);
   if (hit) return hit.id;
   const aliases = await db.prepare(`SELECT brand_id, alias FROM brand_aliases`).all<{ brand_id: number; alias: string }>();

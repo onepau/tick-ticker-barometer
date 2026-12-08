@@ -12,7 +12,8 @@
     "db:migrate:local": "wrangler d1 migrations apply baromontres --local",
     "db:seed:local": "wrangler d1 execute baromontres --local --file=seed/registry_seed.sql",
     "db:review:local": "wrangler d1 execute baromontres --local --file=seed/registry_review.sql",
-    "seed:review": "node scripts/review-to-sql.ts"
+    "seed:review": "node scripts/review-to-sql.ts",
+    "seed:hide": "node scripts/hide-brands.ts"
   },
   "dependencies": {
     "@baromontres/shared": "workspace:*",
