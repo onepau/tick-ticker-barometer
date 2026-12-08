@@ -9,7 +9,7 @@ describe('CSV import', () => {
     const t = seededDb();
     const n = (sql: string) => (t.raw.prepare(sql).get() as { n: number }).n;
     expect(n(`SELECT COUNT(*) AS n FROM watch_references`)).toBe(built.references);
-    expect(built.references).toBe(257);
+    expect(built.references).toBe(281);
     expect(n(`SELECT COUNT(*) AS n FROM reference_price_urls`)).toBe(built.urls);
     expect(n(`SELECT COUNT(*) AS n FROM price_sources`)).toBe(built.sources);
   });
@@ -17,7 +17,7 @@ describe('CSV import', () => {
   it('is idempotent', () => {
     const t = seededDb();
     t.raw.exec(buildReferencesSql(CSV).sql);
-    expect((t.raw.prepare(`SELECT COUNT(*) AS n FROM watch_references`).get() as { n: number }).n).toBe(257);
+    expect((t.raw.prepare(`SELECT COUNT(*) AS n FROM watch_references`).get() as { n: number }).n).toBe(281);
   });
 
   it('marks Rolex retailer pages as retailer sources, per host', () => {
