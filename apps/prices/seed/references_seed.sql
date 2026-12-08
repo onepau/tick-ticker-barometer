@@ -5533,6 +5533,726 @@ SELECT r.id, 'US', 'retailer:www.bucherer.com', 'https://www.bucherer.com/us/en/
  WHERE b.slug = 'blancpain' AND r.ref_code = '3662F-2954-55A'
 ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
   updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'carl-f-bucherer/00-10915-03-13-01', '00.10915.03.13.01', 'Manero', 'Manero AutoDate 42 mm', NULL, 42, 'u5: one page serves all four markets (en path; no market path); prices from the page data attributes data-price-CH, -EU (France), -GB, -US, labelled "Recommended retail price", no tax wording; page opened 8 Dec 2026'
+  FROM brands WHERE slug = 'carl-f-bucherer'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-autodate-00-10915-03-13-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10915.03.13.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-autodate-00-10915-03-13-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10915.03.13.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-autodate-00-10915-03-13-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10915.03.13.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-autodate-00-10915-03-13-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10915.03.13.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'carl-f-bucherer/00-10917-08-23-01', '00.10917.08.23.01', 'Manero', 'Manero Peripheral 40.6 mm', NULL, 40.6, 'u5: one page serves all four markets (en path; no market path); prices from the page data attributes data-price-CH, -EU (France), -GB, -US, labelled "Recommended retail price", no tax wording; page opened 8 Dec 2026'
+  FROM brands WHERE slug = 'carl-f-bucherer'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-peripheral-00-10917-08-23-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10917.08.23.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-peripheral-00-10917-08-23-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10917.08.23.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-peripheral-00-10917-08-23-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10917.08.23.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-peripheral-00-10917-08-23-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10917.08.23.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'carl-f-bucherer/00-10921-08-23-01', '00.10921.08.23.01', 'Manero', 'Manero Peripheral 43 mm', NULL, 43.1, 'u5: one page serves all four markets (en path; no market path); prices from the page data attributes data-price-CH, -EU (France), -GB, -US, labelled "Recommended retail price", no tax wording; page opened 8 Dec 2026'
+  FROM brands WHERE slug = 'carl-f-bucherer'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-peripheral-43-mm-00-10921-08-23-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10921.08.23.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-peripheral-43-mm-00-10921-08-23-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10921.08.23.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-peripheral-43-mm-00-10921-08-23-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10921.08.23.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-peripheral-43-mm-00-10921-08-23-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10921.08.23.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'carl-f-bucherer/00-10919-03-13-01', '00.10919.03.13.01', 'Manero', 'Manero Flyback 43 mm', NULL, 43, 'u5: one page serves all four markets (en path; no market path); prices from the page data attributes data-price-CH, -EU (France), -GB, -US, labelled "Recommended retail price", no tax wording; page opened 8 Dec 2026'
+  FROM brands WHERE slug = 'carl-f-bucherer'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-flyback-00-10919-03-13-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10919.03.13.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-flyback-00-10919-03-13-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10919.03.13.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-flyback-00-10919-03-13-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10919.03.13.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-flyback-00-10919-03-13-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10919.03.13.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'carl-f-bucherer/00-10909-03-13-01', '00.10909.03.13.01', 'Manero', 'Manero MoonPhase 38 mm', NULL, 38, 'u5: one page serves all four markets (en path; no market path); prices from the page data attributes data-price-CH, -EU (France), -GB, -US, labelled "Recommended retail price", no tax wording; page opened 8 Dec 2026'
+  FROM brands WHERE slug = 'carl-f-bucherer'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-moonphase-00-10909-03-13-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10909.03.13.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-moonphase-00-10909-03-13-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10909.03.13.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-moonphase-00-10909-03-13-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10909.03.13.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-moonphase-00-10909-03-13-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10909.03.13.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'carl-f-bucherer/00-10912-03-13-01', '00.10912.03.13.01', 'Manero', 'Manero PowerReserve 42.5 mm', NULL, 42.5, 'u5: one page serves all four markets (en path; no market path); prices from the page data attributes data-price-CH, -EU (France), -GB, -US, labelled "Recommended retail price", no tax wording; page opened 8 Dec 2026'
+  FROM brands WHERE slug = 'carl-f-bucherer'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-powerreserve-00-10912-03-13-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10912.03.13.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-powerreserve-00-10912-03-13-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10912.03.13.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-powerreserve-00-10912-03-13-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10912.03.13.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-powerreserve-00-10912-03-13-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10912.03.13.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'carl-f-bucherer/00-10920-03-13-01', '00.10920.03.13.01', 'Manero', 'Manero Tourbillon Double Peripheral 43.1 mm', NULL, 43.1, 'u5: one page serves all four markets (en path; no market path); prices from the page data attributes data-price-CH, -EU (France), -GB, -US, labelled "Recommended retail price", no tax wording; page opened 8 Dec 2026'
+  FROM brands WHERE slug = 'carl-f-bucherer'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-tourbillon-double-peripheral-00-10920-03-13-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10920.03.13.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-tourbillon-double-peripheral-00-10920-03-13-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10920.03.13.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-tourbillon-double-peripheral-00-10920-03-13-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10920.03.13.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/manero-tourbillon-double-peripheral-00-10920-03-13-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10920.03.13.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'carl-f-bucherer/00-10803-08-12-01', '00.10803.08.12.01', 'Heritage', 'Heritage Bicompax Annual 41 mm', NULL, 41, 'u5: one page serves all four markets (en path; no market path); prices from the page data attributes data-price-CH, -EU (France), -GB, -US, labelled "Recommended retail price", no tax wording; page opened 8 Dec 2026'
+  FROM brands WHERE slug = 'carl-f-bucherer'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/heritage-bicompax-annual-00-10803-08-12-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10803.08.12.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/heritage-bicompax-annual-00-10803-08-12-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10803.08.12.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/heritage-bicompax-annual-00-10803-08-12-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10803.08.12.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/heritage-bicompax-annual-00-10803-08-12-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10803.08.12.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'carl-f-bucherer/00-10632-22-33-01', '00.10632.22.33.01', 'Patravi', 'Patravi ScubaTec 44.6 mm', NULL, 44.6, 'u5: one page serves all four markets (en path; no market path); prices from the page data attributes data-price-CH, -EU (France), -GB, -US, labelled "Recommended retail price", no tax wording; page opened 8 Dec 2026'
+  FROM brands WHERE slug = 'carl-f-bucherer'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/patravi-scubatec-00-10632-22-33-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10632.22.33.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/patravi-scubatec-00-10632-22-33-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10632.22.33.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/patravi-scubatec-00-10632-22-33-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10632.22.33.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/patravi-scubatec-00-10632-22-33-01'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10632.22.33.01'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'carl-f-bucherer/00-10620-03-33-02', '00.10620.03.33.02', 'Patravi', 'Patravi TravelTec 47.4 mm', NULL, 47.4, 'u5: one page serves all four markets (en path; no market path); prices from the page data attributes data-price-CH, -EU (France), -GB, -US, labelled "Recommended retail price", no tax wording; page opened 8 Dec 2026'
+  FROM brands WHERE slug = 'carl-f-bucherer'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/patravi-traveltec-00-10620-03-33-02'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10620.03.33.02'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/patravi-traveltec-00-10620-03-33-02'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10620.03.33.02'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/patravi-traveltec-00-10620-03-33-02'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10620.03.33.02'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.carl-f-bucherer.com', 'https://www.carl-f-bucherer.com/en/watches/patravi-traveltec-00-10620-03-33-02'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'carl-f-bucherer' AND r.ref_code = '00.10620.03.33.02'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'chopard/278559-3001', '278559-3001', 'Happy Sport', 'Happy Sport 36 mm, Lucent Steel, diamonds', 'stainless steel', 36, 'u5: four locale paths (fr-ch, fr-fr, en-gb, en-us); the four addresses are in the brand sitemap, 8 Dec 2026. All four markets read from the pages on 8 Dec 2026.'
+  FROM brands WHERE slug = 'chopard'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.chopard.com', 'https://www.chopard.com/fr-ch/watch/278559-3001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278559-3001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.chopard.com', 'https://www.chopard.com/fr-fr/watch/278559-3001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278559-3001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.chopard.com', 'https://www.chopard.com/en-gb/watch/278559-3001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278559-3001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.chopard.com', 'https://www.chopard.com/en-us/watch/278559-3001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278559-3001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'chopard/278559-3002', '278559-3002', 'Happy Sport', 'Happy Sport 36 mm', 'stainless steel', 36, 'u5: four locale paths (fr-ch, fr-fr, en-gb, en-us); the four addresses are in the brand sitemap, 8 Dec 2026. UK price from the en-gb watch listing, 8 Dec 2026; CH, FR and US not read yet.'
+  FROM brands WHERE slug = 'chopard'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.chopard.com', 'https://www.chopard.com/fr-ch/watch/278559-3002.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278559-3002'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.chopard.com', 'https://www.chopard.com/fr-fr/watch/278559-3002.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278559-3002'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.chopard.com', 'https://www.chopard.com/en-gb/watch/278559-3002.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278559-3002'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.chopard.com', 'https://www.chopard.com/en-us/watch/278559-3002.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278559-3002'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'chopard/278582-3001', '278582-3001', 'Happy Sport', 'Happy Sport 36 mm', 'stainless steel', 36, 'u5: four locale paths (fr-ch, fr-fr, en-gb, en-us); the four addresses are in the brand sitemap, 8 Dec 2026. UK price from the en-gb watch listing, 8 Dec 2026; CH, FR and US not read yet.'
+  FROM brands WHERE slug = 'chopard'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.chopard.com', 'https://www.chopard.com/fr-ch/watch/278582-3001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278582-3001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.chopard.com', 'https://www.chopard.com/fr-fr/watch/278582-3001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278582-3001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.chopard.com', 'https://www.chopard.com/en-gb/watch/278582-3001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278582-3001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.chopard.com', 'https://www.chopard.com/en-us/watch/278582-3001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278582-3001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'chopard/278573-3012', '278573-3012', 'Happy Sport', 'Happy Sport 30 mm', 'stainless steel', 30, 'u5: four locale paths (fr-ch, fr-fr, en-gb, en-us); the four addresses are in the brand sitemap, 8 Dec 2026. UK price from the en-gb watch listing, 8 Dec 2026; CH, FR and US not read yet.'
+  FROM brands WHERE slug = 'chopard'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.chopard.com', 'https://www.chopard.com/fr-ch/watch/278573-3012.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278573-3012'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.chopard.com', 'https://www.chopard.com/fr-fr/watch/278573-3012.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278573-3012'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.chopard.com', 'https://www.chopard.com/en-gb/watch/278573-3012.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278573-3012'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.chopard.com', 'https://www.chopard.com/en-us/watch/278573-3012.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278573-3012'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'chopard/278608-4001', '278608-4001', 'Happy Sport', 'Happy Sport 33 mm', 'stainless steel', 33, 'u5: four locale paths (fr-ch, fr-fr, en-gb, en-us); the four addresses are in the brand sitemap, 8 Dec 2026. UK price from the en-gb watch listing, 8 Dec 2026; CH, FR and US not read yet.'
+  FROM brands WHERE slug = 'chopard'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.chopard.com', 'https://www.chopard.com/fr-ch/watch/278608-4001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278608-4001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.chopard.com', 'https://www.chopard.com/fr-fr/watch/278608-4001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278608-4001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.chopard.com', 'https://www.chopard.com/en-gb/watch/278608-4001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278608-4001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.chopard.com', 'https://www.chopard.com/en-us/watch/278608-4001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278608-4001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'chopard/278633-3001', '278633-3001', 'Happy Sport', 'Happy Sport The First 26 mm', 'stainless steel', 26, 'u5: four locale paths (fr-ch, fr-fr, en-gb, en-us); the four addresses are in the brand sitemap, 8 Dec 2026. UK price from the en-gb watch listing, 8 Dec 2026; CH, FR and US not read yet.'
+  FROM brands WHERE slug = 'chopard'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.chopard.com', 'https://www.chopard.com/fr-ch/watch/278633-3001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278633-3001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.chopard.com', 'https://www.chopard.com/fr-fr/watch/278633-3001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278633-3001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.chopard.com', 'https://www.chopard.com/en-gb/watch/278633-3001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278633-3001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.chopard.com', 'https://www.chopard.com/en-us/watch/278633-3001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278633-3001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'chopard/278640-3003', '278640-3003', 'Happy Sport', 'Happy Sport The First 33 mm', 'stainless steel', 33, 'u5: four locale paths (fr-ch, fr-fr, en-gb, en-us); the four addresses are in the brand sitemap, 8 Dec 2026. UK price from the en-gb watch listing, 8 Dec 2026; CH, FR and US not read yet.'
+  FROM brands WHERE slug = 'chopard'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.chopard.com', 'https://www.chopard.com/fr-ch/watch/278640-3003.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278640-3003'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.chopard.com', 'https://www.chopard.com/fr-fr/watch/278640-3003.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278640-3003'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.chopard.com', 'https://www.chopard.com/en-gb/watch/278640-3003.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278640-3003'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.chopard.com', 'https://www.chopard.com/en-us/watch/278640-3003.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '278640-3003'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'chopard/298600-4001', '298600-4001', 'Alpine Eagle', 'Alpine Eagle 41', NULL, 41, 'u5: four locale paths (fr-ch, fr-fr, en-gb, en-us); the four addresses are in the brand sitemap, 8 Dec 2026. UK price from the en-gb watch listing, 8 Dec 2026; CH, FR and US not read yet.'
+  FROM brands WHERE slug = 'chopard'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.chopard.com', 'https://www.chopard.com/fr-ch/watch/298600-4001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '298600-4001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.chopard.com', 'https://www.chopard.com/fr-fr/watch/298600-4001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '298600-4001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.chopard.com', 'https://www.chopard.com/en-gb/watch/298600-4001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '298600-4001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.chopard.com', 'https://www.chopard.com/en-us/watch/298600-4001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '298600-4001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'chopard/298601-4001', '298601-4001', 'Alpine Eagle', 'Alpine Eagle 36', NULL, 36, 'u5: four locale paths (fr-ch, fr-fr, en-gb, en-us); the four addresses are in the brand sitemap, 8 Dec 2026. UK price from the en-gb watch listing, 8 Dec 2026; CH, FR and US not read yet.'
+  FROM brands WHERE slug = 'chopard'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.chopard.com', 'https://www.chopard.com/fr-ch/watch/298601-4001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '298601-4001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.chopard.com', 'https://www.chopard.com/fr-fr/watch/298601-4001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '298601-4001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.chopard.com', 'https://www.chopard.com/en-gb/watch/298601-4001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '298601-4001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.chopard.com', 'https://www.chopard.com/en-us/watch/298601-4001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '298601-4001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'chopard/298601-4002', '298601-4002', 'Alpine Eagle', 'Alpine Eagle 36', NULL, 36, 'u5: four locale paths (fr-ch, fr-fr, en-gb, en-us); the four addresses are in the brand sitemap, 8 Dec 2026. UK price from the en-gb watch listing, 8 Dec 2026; CH, FR and US not read yet.'
+  FROM brands WHERE slug = 'chopard'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.chopard.com', 'https://www.chopard.com/fr-ch/watch/298601-4002.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '298601-4002'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.chopard.com', 'https://www.chopard.com/fr-fr/watch/298601-4002.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '298601-4002'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.chopard.com', 'https://www.chopard.com/en-gb/watch/298601-4002.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '298601-4002'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.chopard.com', 'https://www.chopard.com/en-us/watch/298601-4002.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '298601-4002'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'chopard/298617-4002', '298617-4002', 'Alpine Eagle', 'Alpine Eagle 33', NULL, 33, 'u5: four locale paths (fr-ch, fr-fr, en-gb, en-us); the four addresses are in the brand sitemap, 8 Dec 2026. UK price from the en-gb watch listing, 8 Dec 2026; CH, FR and US not read yet.'
+  FROM brands WHERE slug = 'chopard'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.chopard.com', 'https://www.chopard.com/fr-ch/watch/298617-4002.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '298617-4002'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.chopard.com', 'https://www.chopard.com/fr-fr/watch/298617-4002.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '298617-4002'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.chopard.com', 'https://www.chopard.com/en-gb/watch/298617-4002.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '298617-4002'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.chopard.com', 'https://www.chopard.com/en-us/watch/298617-4002.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '298617-4002'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'chopard/168556-3003', '168556-3003', 'L.U.C', 'L.U.C 1963 Heritage Chronograph 42 mm', 'stainless steel', 42, 'u5: four locale paths (fr-ch, fr-fr, en-gb, en-us); the four addresses are in the brand sitemap, 8 Dec 2026. UK price from the en-gb watch listing, 8 Dec 2026; CH, FR and US not read yet.'
+  FROM brands WHERE slug = 'chopard'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.chopard.com', 'https://www.chopard.com/fr-ch/watch/168556-3003.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '168556-3003'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.chopard.com', 'https://www.chopard.com/fr-fr/watch/168556-3003.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '168556-3003'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.chopard.com', 'https://www.chopard.com/en-gb/watch/168556-3003.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '168556-3003'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.chopard.com', 'https://www.chopard.com/en-us/watch/168556-3003.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '168556-3003'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'chopard/161993-1001', '161993-1001', 'L.U.C', 'L.U.C 1963 Heritage Regulator 40 mm', '18-carat ethical white gold', 40, 'u5: four locale paths (fr-ch, fr-fr, en-gb, en-us); the four addresses are in the brand sitemap, 8 Dec 2026. UK price from the en-gb watch listing, 8 Dec 2026; CH, FR and US not read yet.'
+  FROM brands WHERE slug = 'chopard'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.chopard.com', 'https://www.chopard.com/fr-ch/watch/161993-1001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '161993-1001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.chopard.com', 'https://www.chopard.com/fr-fr/watch/161993-1001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '161993-1001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.chopard.com', 'https://www.chopard.com/en-gb/watch/161993-1001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '161993-1001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.chopard.com', 'https://www.chopard.com/en-us/watch/161993-1001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '161993-1001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'chopard/203787-0001', '203787-0001', 'Happy Diamonds', 'Happy Diamonds Heritage 24 mm', '18-carat ethical yellow gold', 24, 'u5: four locale paths (fr-ch, fr-fr, en-gb, en-us); the four addresses are in the brand sitemap, 8 Dec 2026. UK price from the en-gb watch listing, 8 Dec 2026; CH, FR and US not read yet.'
+  FROM brands WHERE slug = 'chopard'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.chopard.com', 'https://www.chopard.com/fr-ch/watch/203787-0001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '203787-0001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'FR', 'brand:www.chopard.com', 'https://www.chopard.com/fr-fr/watch/203787-0001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '203787-0001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'UK', 'brand:www.chopard.com', 'https://www.chopard.com/en-gb/watch/203787-0001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '203787-0001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.chopard.com', 'https://www.chopard.com/en-us/watch/203787-0001.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'chopard' AND r.ref_code = '203787-0001'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
 INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
 SELECT id, 'CH', 'brand:www.omegawatches.com', 'fetch', 'omega', NULL
   FROM brands WHERE slug = 'omega'
@@ -5746,5 +6466,45 @@ ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = e
 INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
 SELECT id, 'FR', 'retailer:www.bucherer.com', 'fetch', 'bucherer', NULL
   FROM brands WHERE slug = 'blancpain'
+ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = excluded.adapter_key,
+  notes = COALESCE(excluded.notes, notes);
+INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
+SELECT id, 'CH', 'brand:www.carl-f-bucherer.com', 'fetch', 'carl-f-bucherer', NULL
+  FROM brands WHERE slug = 'carl-f-bucherer'
+ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = excluded.adapter_key,
+  notes = COALESCE(excluded.notes, notes);
+INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
+SELECT id, 'FR', 'brand:www.carl-f-bucherer.com', 'fetch', 'carl-f-bucherer', NULL
+  FROM brands WHERE slug = 'carl-f-bucherer'
+ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = excluded.adapter_key,
+  notes = COALESCE(excluded.notes, notes);
+INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
+SELECT id, 'UK', 'brand:www.carl-f-bucherer.com', 'fetch', 'carl-f-bucherer', NULL
+  FROM brands WHERE slug = 'carl-f-bucherer'
+ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = excluded.adapter_key,
+  notes = COALESCE(excluded.notes, notes);
+INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
+SELECT id, 'US', 'brand:www.carl-f-bucherer.com', 'fetch', 'carl-f-bucherer', NULL
+  FROM brands WHERE slug = 'carl-f-bucherer'
+ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = excluded.adapter_key,
+  notes = COALESCE(excluded.notes, notes);
+INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
+SELECT id, 'CH', 'brand:www.chopard.com', 'fetch', 'chopard', NULL
+  FROM brands WHERE slug = 'chopard'
+ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = excluded.adapter_key,
+  notes = COALESCE(excluded.notes, notes);
+INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
+SELECT id, 'FR', 'brand:www.chopard.com', 'fetch', 'chopard', NULL
+  FROM brands WHERE slug = 'chopard'
+ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = excluded.adapter_key,
+  notes = COALESCE(excluded.notes, notes);
+INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
+SELECT id, 'UK', 'brand:www.chopard.com', 'fetch', 'chopard', NULL
+  FROM brands WHERE slug = 'chopard'
+ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = excluded.adapter_key,
+  notes = COALESCE(excluded.notes, notes);
+INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
+SELECT id, 'US', 'brand:www.chopard.com', 'fetch', 'chopard', NULL
+  FROM brands WHERE slug = 'chopard'
 ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = excluded.adapter_key,
   notes = COALESCE(excluded.notes, notes);
