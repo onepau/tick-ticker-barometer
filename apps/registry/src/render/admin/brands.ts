@@ -62,6 +62,18 @@ export function brandDetailPage(
   notice = "",
 ): Page {
   const facts = `${escapeHtml(b.slug)} · ${b.aliases} ${b.aliases === 1 ? "alias" : "aliases"} · ${b.references} tracked ${b.references === 1 ? "reference" : "references"}${b.merged_here ? ` · ${b.merged_here} merged into it` : ""}`;
+  const statusLabel: Record<string, string> = { active: "Active", dormant: "Dormant", dead: "Defunct", revived: "Revived", unknown: "Not yet researched" };
+  const current = b.status ?? "unknown";
+  const statusForm =
+    b.hidden_reason == null
+      ? `<h2>Status</h2>
+  <form method="post" action="/admin/brands/${escapeHtml(b.slug)}/status">${hidden(csrf)}
+    <label>Status <select name="status">${["active", "dormant", "dead", "revived", "unknown"]
+      .map((v) => `<option value="${v}"${v === current ? " selected" : ""}>${statusLabel[v]}</option>`)
+      .join("")}</select></label>
+    <button type="submit">Save status</button></form>
+  <p class="small">Dormant, defunct and revived brands also appear on the dormant and defunct page. A later load of the review spreadsheet can overwrite this status if its row sets one.</p>`
+      : "";
   const actions =
     b.hidden_reason == null
       ? `<h2>Not a watch brand</h2>
@@ -85,6 +97,7 @@ export function brandDetailPage(
     `<header class="page-head"><span class="eyebrow">Brand · ${escapeHtml(stateText(b))}</span><h1 class="display">${escapeHtml(b.name)}</h1>
     <p class="small">${facts}${b.hidden_reason == null ? ` · <a href="/brand/${escapeHtml(b.slug)}">public page</a>` : ""}</p></header>
   ${notice ? `<div class="note" role="status">${escapeHtml(notice)}</div>` : ""}
+  ${statusForm}
   ${actions}`,
   );
 }

@@ -290,6 +290,31 @@ describe("/admin/brands", () => {
   });
 });
 
+describe("/admin/brands status", () => {
+  it("sets a status, shows it publicly, logs it and refuses bad values", async () => {
+    const page = await (await adminGet("/admin/brands/alpina")).text();
+    expect(page).toContain('<option value="active" selected>Active</option>');
+    expect((await adminPost("/admin/brands/alpina/status", { status: "bogus" })).status).toBe(400);
+    expect((await adminPost("/admin/brands/alpina/status", { status: "dormant" })).status).toBe(303);
+    expect(row("alpina").status).toBe("dormant");
+    expect(await (await pub("/brands/dormant-and-defunct")).text()).toContain("Alpina");
+    // Same status again: nothing changes.
+    expect((await adminPost("/admin/brands/alpina/status", { status: "dormant" })).status).toBe(404);
+    expect((await adminPost("/admin/brands/alpina/status", { status: "dead" })).status).toBe(303);
+    expect((await adminPost("/admin/brands/alpina/status", { status: "unknown" })).status).toBe(303);
+    expect(row("alpina").status).toBeNull();
+    const log = t.raw.prepare(`SELECT action, reason FROM moderation_log ORDER BY id`).all() as { action: string; reason: string }[];
+    expect(log.map((l) => l.reason)).toEqual(["alpina: active -> dormant", "alpina: dormant -> dead", "alpina: dead -> unknown"]);
+    expect(new Set(log.map((l) => l.action))).toEqual(new Set(["brand.status"]));
+  });
+
+  it("does not change a hidden brand and shows no status form for it", async () => {
+    hide("alain-dominique-perrin", "a person");
+    expect((await adminPost("/admin/brands/alain-dominique-perrin/status", { status: "dormant" })).status).toBe(404);
+    expect(await (await adminGet("/admin/brands/alain-dominique-perrin")).text()).not.toContain("/status");
+  });
+});
+
 describe("bulk list (scripts/hide-brands.ts)", () => {
   const plan = (rows: Record<string, string>[]) =>
     planHide(

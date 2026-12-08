@@ -131,6 +131,19 @@ export async function mergeBrand(
 }
 
 /** List a hidden or merged brand again. False when it was not hidden. */
+/** Database statuses; "dead" is shown publicly as "defunct". */
+export const BRAND_STATUSES = ["active", "dormant", "dead", "revived"] as const;
+export type AdminBrandStatus = (typeof BRAND_STATUSES)[number] | null;
+
+/** Set a listed brand's status (null = not yet researched). False when nothing changed. */
+export async function setBrandStatus(db: D1Database, id: number, status: AdminBrandStatus): Promise<boolean> {
+  const r = await db
+    .prepare(`UPDATE brands SET status = ?, updated_at = datetime('now') WHERE id = ? AND hidden_reason IS NULL AND status IS NOT ?`)
+    .bind(status, id, status)
+    .run();
+  return r.meta.changes === 1;
+}
+
 export async function restoreBrand(
   db: D1Database,
   id: number,
@@ -310,6 +323,24 @@ export function registerBrandAdmin(admin: Hono<any>, d: BrandAdminDeps): void {
           ...(b.target_slug ? [b.target_slug] : []),
         ]),
       );
+      return c.redirect(`/admin/brands/${b.slug}?done=1`, 303);
+    } catch {
+      return d.unavailable(c);
+    }
+  });
+
+  admin.post("/admin/brands/:slug/status", async (c) => {
+    const body = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>);
+    const v = typeof body.status === "string" ? body.status : "";
+    const status: AdminBrandStatus | undefined =
+      v === "unknown" ? null : (BRAND_STATUSES as readonly string[]).includes(v) ? (v as AdminBrandStatus) : undefined;
+    if (status === undefined) return d.html(adminMessagePage(d.origin(c), "Nothing changed", "Choose a status from the list."), 400);
+    try {
+      const b = await load(c);
+      if (!b || !(await setBrandStatus(c.env.DB, b.id, status)))
+        return nothing(c, "The brand does not exist, is hidden, or already has that status.");
+      await logAction(c.env.DB, c.get("admin"), "brand.status", "brand", b.id, `${b.slug}: ${b.status ?? "unknown"} -> ${status ?? "unknown"}`);
+      d.waitUntil(c, purgeBrandPages(d.origin(c), [b.slug]));
       return c.redirect(`/admin/brands/${b.slug}?done=1`, 303);
     } catch {
       return d.unavailable(c);
