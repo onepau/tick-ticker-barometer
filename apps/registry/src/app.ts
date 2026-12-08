@@ -14,6 +14,7 @@ import { Hono, type Context } from "hono";
 import {
   REGISTRY_ORIGIN,
   feed,
+  getBrandVisibility,
   listBrandFeedRows,
   listSitemapRows,
   listGroupFeedRows,
@@ -180,6 +181,22 @@ function withSignInLink(c: Context<Env>, contentType: string, body: string): str
   return body.replace("</nav>\n</div></header>", '<a href="/auth/login">Sign in</a></nav>\n</div></header>');
 }
 
+/** 410 for a registry entry that was removed because it is not a watch brand. */
+function gonePage(c: Context<Env>): Response {
+  return new Response(
+    errorPageHtml(
+      originOf(c),
+      410,
+      "Not listed",
+      "This name was removed from the registry because it is not a watch brand.",
+    ),
+    {
+      status: 410,
+      headers: { ...HTML_HEADERS, "Cache-Control": "public, max-age=300", "X-Robots-Tag": "noindex" },
+    },
+  );
+}
+
 function notFoundPage(c: Context<Env>): Response {
   return new Response(
     errorPageHtml(
@@ -281,6 +298,12 @@ export function createRegistryApp(): Hono<Env> {
     const slug = c.req.param("slug");
     // GPHG lower-cases slugs; send an upper-case URL to its canonical form.
     if (slug !== slug.toLowerCase()) return c.redirect(`/brand/${slug.toLowerCase()}`, 301);
+    // Hidden entries (0018): merged ones move to their brand, the rest are gone.
+    const v = await getBrandVisibility(c.env.DB, slug);
+    if (v?.hidden_reason != null) {
+      if (v.target_slug) return c.redirect(`/brand/${v.target_slug}`, 301);
+      return gonePage(c);
+    }
     return htmlPage(c, "", () => brandPage(c.env.DB, originOf(c), slug, pageOpts(c)));
   });
 

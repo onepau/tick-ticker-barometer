@@ -135,7 +135,7 @@ export function registerContributeRoutes(app: Hono<E>, deps: ContributeDeps): vo
 
   async function brandNames(db: D1Database): Promise<string[]> {
     try {
-      return (await db.prepare(`SELECT name FROM brands ORDER BY name COLLATE NOCASE`).all<{ name: string }>()).results.map((b) => b.name);
+      return (await db.prepare(`SELECT name FROM brands WHERE hidden_reason IS NULL ORDER BY name COLLATE NOCASE`).all<{ name: string }>()).results.map((b) => b.name);
     } catch {
       return [];
     }

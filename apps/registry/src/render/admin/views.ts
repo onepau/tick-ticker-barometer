@@ -19,6 +19,7 @@ export function shell(origin: string, path: string, title: string, trail: { name
     ["/admin", "Dashboard"],
     ["/admin/contact", "Contact inbox"],
     ["/admin/prices", "Reader prices"],
+    ["/admin/brands", "Brands"],
     ["/admin/log", "Audit log"],
   ]
     .map(([h, l]) => `<a href="${h}"${h === path ? ' aria-current="page"' : ""}>${l}</a>`)

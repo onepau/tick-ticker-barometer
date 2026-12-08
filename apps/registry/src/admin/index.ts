@@ -17,6 +17,7 @@ import { countQueues } from "../comments/store.ts";
 import { countContact, deleteContact, getContact, listContact, setContactStatus } from "./contact.ts";
 import { listLog, logAction } from "./log.ts";
 import { registerPriceAdmin } from "./prices.ts";
+import { registerBrandAdmin } from "./brands.ts";
 import { countByStatus } from "../ugc/prices.ts";
 import { neuronsToday, DAILY_NEURON_CAP } from "../ugc/ai.ts";
 import { runCleanup, summarise } from "../ugc/cleanup.ts";
@@ -215,6 +216,7 @@ export function registerAdmin(app: Hono<{ Bindings: RegistryEnv }>): void {
     }
   };
   registerAdminComments(admin, { origin, html, unavailable, csrf, pageNo, positiveId, waitUntil });
+  registerBrandAdmin(admin, { origin, html, csrf, unavailable, waitUntil });
   registerPriceAdmin(admin, {
     origin,
     html,

@@ -124,3 +124,30 @@ Brand facts (founding and dissolution dates, parent organisations, founders,
 headquarters, websites) are partly taken from [Wikidata](https://www.wikidata.org), whose
 structured data is available under the CC0 public domain dedication. Credit it on the
 methodology page.
+
+## Removing names that are not watch brands (migration 0018)
+
+The registry was seeded from the GPHG and Only Watch lists, which also name people,
+associations, holding companies and one-off collaborations. Brands are never deleted
+(aliases, references, reader prices and outside links point at `brands.id`, and a
+re-seed would add them back). They are hidden instead:
+
+- **Hide** (`hidden_reason` set): the entry leaves the A–Z list, group pages and counts,
+  the JSON feeds, the sitemap and the reader forms; `/brand/<slug>` answers 410.
+- **Merge** (`merged_into_id` set as well): `/brand/<slug>` answers 301 to the target, and
+  GPHG / Only Watch aliases resolve to the target. Entries already merged into it move too.
+- **Restore** undoes either.
+
+One at a time: `/admin/brands` (behind Access): search, open the entry, hide with a
+reason or merge into a slug. Each change is in the audit log and purges this
+datacentre's cached pages (elsewhere within 5 minutes).
+
+In bulk: list rows in `docs/plans/registry-not-brands.csv` (`slug,action,value,note`;
+action `hide` with what it is, `merge` with the target slug, or `restore`), then
+
+```bash
+cd apps/registry && node scripts/hide-brands.ts
+npx wrangler d1 execute baromontres --remote --yes --file apps/registry/seed/hide_brands.sql   # from the repo root, with Paul's go-ahead
+```
+
+The SQL is idempotent and guarded, and logs each applied change as `bulk:hide-brands`.
