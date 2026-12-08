@@ -84,10 +84,10 @@ export async function brandPriceSection(
   const lists = [...byFamily]
     .map(
       ([family, rs]) =>
-        `<h3>${escapeHtml(family)}</h3><ul class="brandlist">${rs
+        `<h3>${escapeHtml(family)}</h3><ul class="brandlist reflist">${rs
           .map(
             (r) =>
-              `<li><a class="nm" href="/prices/${escapeHtml(r.slug)}">${escapeHtml(r.name ?? r.ref_code)}</a> <span class="meta">ref. ${escapeHtml(r.ref_code)} · ${marketList(r.markets)}</span></li>`,
+              `<li><a class="nm" href="/prices/${escapeHtml(r.slug)}">${escapeHtml(r.name ?? r.ref_code)}</a> <span class="meta">${r.chf_minor != null ? `<span class="px">${escapeHtml(formatMoney(r.chf_minor, "CHF"))}</span> · ` : ""}ref. ${escapeHtml(r.ref_code)} · ${marketList(r.markets)}</span></li>`,
           )
           .join("")}</ul>`,
     )

@@ -437,6 +437,8 @@ export interface TrackedReference {
   family: string | null;
   markets: string; // 'CH,FR,UK,US'
   last_checked: string;
+  /** Latest publishable Swiss list price, in centimes; null when there is none. */
+  chf_minor: number | null;
 }
 
 /** References of one brand that have at least one publishable 'ok' price. */
@@ -445,7 +447,11 @@ export async function listTrackedReferences(db: D1Database, brandId: number): Pr
     .prepare(
       `SELECT r.slug, r.ref_code, r.name, r.family,
               GROUP_CONCAT(DISTINCT s.market_code) AS markets,
-              MAX(s.captured_at) AS last_checked
+              MAX(s.captured_at) AS last_checked,
+              (SELECT c.amount_minor FROM price_snapshots_countable c
+                WHERE c.reference_id = r.id AND c.status = 'ok'
+                  AND c.market_code = 'CH' AND c.currency = 'CHF'
+                ORDER BY c.captured_at DESC, c.id DESC LIMIT 1) AS chf_minor
          FROM watch_references r
          JOIN price_snapshots_countable s ON s.reference_id = r.id AND s.status = 'ok'
         WHERE r.brand_id = ?
