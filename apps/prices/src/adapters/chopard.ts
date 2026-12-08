@@ -17,6 +17,12 @@ import { decodeEntities, match1, snippetAround, textOf } from "../extract.ts";
 import { amountMinorFromJson, parsePrice } from "../parse.ts";
 import { notFound, sameRef, type Adapter } from "./types.ts";
 
+interface Gtm {
+  item_id?: string;
+  currency?: string;
+  price?: string;
+}
+
 export const chopard: Adapter = {
   key: "chopard",
   hosts: ["www.chopard.com"],
@@ -24,9 +30,9 @@ export const chopard: Adapter = {
   brands: ["chopard"],
   parse(html, ref, market, currency) {
     const gtmRaw = match1(html, /data-action="Product-Show"[^>]*data-gtmdata="([^"]*)"/);
-    let gtm: { item_id?: string; currency?: string; price?: string } | null = null;
+    let gtm: Gtm | null = null;
     try {
-      gtm = gtmRaw ? (JSON.parse(decodeEntities(gtmRaw)) as typeof gtm) : null;
+      gtm = gtmRaw ? (JSON.parse(decodeEntities(gtmRaw)) as Gtm) : null;
     } catch {
       gtm = null;
     }
