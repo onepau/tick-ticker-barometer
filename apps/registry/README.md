@@ -139,7 +139,9 @@ re-seed would add them back). They are hidden instead:
 - **Restore** undoes either.
 
 One at a time: `/admin/brands` (behind Access): search, open the entry, hide with a
-reason or merge into a slug. Each change is in the audit log and purges this
+reason or merge into a slug. The same page sets a listed brand's status (active,
+dormant, defunct, revived or not yet researched), logged as `brand.status`; a later load
+of the review CSV overwrites it if that row sets a status. Each change is in the audit log and purges this
 datacentre's cached pages (elsewhere within 5 minutes).
 
 In bulk: list rows in `docs/plans/registry-not-brands.csv` (`slug,action,value,note`;
