@@ -294,3 +294,66 @@ describe('Armin Strom', () => {
     expect(run(arminStrom, 'armin-strom-ST23-OW90-ch.html', 'ST23-OW.91', 'CH').status).toBe('error');
   });
 });
+
+// Carl F. Bucherer, Chopard (December 2026). Fixtures trimmed from pages fetched 8 December 2026.
+import { carlFBucherer } from '../src/adapters/carl-f-bucherer.ts';
+import { chopard } from '../src/adapters/chopard.ts';
+
+describe('Carl F. Bucherer', () => {
+  it.each([
+    ['CH', 1_280_000, 'CHF 12,800'],
+    ['FR', 1_190_000, 'EUR 11.900'],
+    ['UK', 1_105_000, 'GBP 11,050'],
+    ['US', 1_450_000, 'USD 14,500'],
+  ] as const)('00.10915.03.13.01 %s from one page', (market, minor, text) => {
+    const r = run(carlFBucherer, 'carl-f-bucherer-manero-autodate-00-10915-03-13-01.html', '00.10915.03.13.01', market);
+    expect(r).toMatchObject({ status: 'ok', amountMinor: minor, currency: MARKET_CURRENCY[market], priceText: text, taxLabel: null, refSeen: '00.10915.03.13.01' });
+    expect(r.evidenceParts.join('')).toContain('data-price-CH');
+  });
+
+  it('reads a four-figure euro price with a dot as the thousands separator', () => {
+    expect(run(carlFBucherer, 'carl-f-bucherer-heritage-bicompax-annual-00-10803-08-12-01.html', '00.10803.08.12.01', 'FR').amountMinor).toBe(755_000);
+  });
+
+  it('records a market whose price is "Price on request"', () => {
+    const page = fixture('carl-f-bucherer-manero-moonphase-00-10909-03-13-01.html').replace(/data-price-GB="[^"]*"/, 'data-price-GB="{&quot;no_price&quot;:&quot;Price on request&quot;}"');
+    const r = carlFBucherer.parse(page, { refCode: '00.10909.03.13.01', brandSlug: 'carl-f-bucherer', url: 'x' }, 'UK', 'GBP');
+    expect(r.status).toBe('price_on_request');
+  });
+
+  it('refuses another reference, a wrong currency and a missing price', () => {
+    const file = 'carl-f-bucherer-manero-autodate-00-10915-03-13-01.html';
+    expect(run(carlFBucherer, file, '00.10915.03.13.99', 'CH').message).toMatch(/not found on the page/);
+    const swapped = fixture(file).replace(/data-price-CH="[^"]*"/, 'data-price-CH="[&quot;EUR&quot;,&quot;12,800&quot;,&quot;&quot;]"');
+    expect(carlFBucherer.parse(swapped, { refCode: '00.10915.03.13.01', brandSlug: 'carl-f-bucherer', url: 'x' }, 'CH', 'CHF').message).toMatch(/currency EUR/);
+    expect(carlFBucherer.parse('<html></html>', { refCode: 'x', brandSlug: 'carl-f-bucherer', url: 'x' }, 'CH', 'CHF').status).toBe('error');
+  });
+
+  it('is found by host', () => {
+    expect(adapterFor('https://www.carl-f-bucherer.com/en/watches/manero-autodate-00-10915-03-13-01')?.key).toBe('carl-f-bucherer');
+  });
+});
+
+describe('Chopard', () => {
+  it.each([
+    ['CH', 851_000, 'CHF 8,510', 'TVA incl.'],
+    ['FR', 979_000, '€ 9,790', 'TVA incl.'],
+    ['UK', 830_000, '£ 8,300.00', 'INCL. TAXES'],
+    ['US', 1_030_000, '$10,300', 'EXCL. TAXES'],
+  ] as const)('278559-3001 %s', (market, minor, text, tax) => {
+    const r = run(chopard, `chopard-278559-3001-${market.toLowerCase()}.html`, '278559-3001', market);
+    expect(r).toMatchObject({ status: 'ok', amountMinor: minor, currency: MARKET_CURRENCY[market], priceText: text, taxLabel: tax, refSeen: '278559-3001' });
+  });
+
+  it('refuses a page for another reference, a wrong currency and a price that disagrees', () => {
+    expect(run(chopard, 'chopard-278559-3001-uk.html', '278559-3002', 'UK').message).toMatch(/not found on the page/);
+    expect(run(chopard, 'chopard-278559-3001-uk.html', '278559-3001', 'CH').message).toMatch(/currency GBP/);
+    const bad = fixture('chopard-278559-3001-uk.html').replace('content="8300.00"', 'content="8400.00"');
+    expect(chopard.parse(bad, { refCode: '278559-3001', brandSlug: 'chopard', url: 'x' }, 'UK', 'GBP').message).toMatch(/disagrees/);
+    expect(chopard.parse('<html></html>', { refCode: 'x', brandSlug: 'chopard', url: 'x' }, 'UK', 'GBP').status).toBe('error');
+  });
+
+  it('is found by host', () => {
+    expect(adapterFor('https://www.chopard.com/en-gb/watch/278559-3001.html')?.key).toBe('chopard');
+  });
+});
