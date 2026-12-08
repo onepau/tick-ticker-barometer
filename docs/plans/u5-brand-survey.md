@@ -209,3 +209,33 @@ Surveyed on 8 December 2026 with the usual etiquette (user agent `tick-ticker-pr
 - **Marked: no public prices.** The brand does not publish list prices. A report line for De Bethune could say "price on request".
 
 For Paul: if you want De Bethune in the report anyway, the choice is to count Bucherer's CH (and possibly FR and US) prices as the brand's suggested retail price without a brand-site capture. That needs a rule change in `price_snapshots_countable` (an allowlist of brands whose retailer prices count), which I have not made. Otherwise the brand stays out.
+
+## Addendum, 8 December 2026: Ebel, Eberhard & Co., Eterna
+
+Surveyed on 8 December 2026 with the usual etiquette (user agent `tick-ticker-price-research/1.0`, one request at a time, 6 seconds or more apart, no cookies, no 429, no 403, no retry). About 10 pages per brand. New rows are in `u5-reference-candidates.csv` (24 rows, `price_seen_on` 2026-12-08); the upserts for Ebel and Eterna alone are in `apps/prices/seed/references_add_2026-12_e_brands.sql`, for the later remote load. No other brand's row was touched.
+
+| Brand | Prices published | `robots.txt` | Route | References |
+| --- | --- | --- | --- | --- |
+| Ebel (`www.ebel.com`) | **US only**, USD, on one storefront (`/us/en/`) | Account, cart, search and filter paths disallowed; product pages allowed | **Brand adapter** (`ebel`), US | 16 |
+| Eberhard & Co. (`www.eberhard-co-watches.ch`) | **None** | Yoast defaults, nothing disallowed for watches | **No public prices** | 0 |
+| Eterna (`www.eterna.com`; `eterna.ch` redirects) | **CH only**, CHF | `Allow: /`, lightbox parameters disallowed | **Brand adapter** (`eterna`), CH | 8 |
+
+**Ebel.** Salesforce Commerce Cloud, run by Movado Group, with a single storefront (`EbelUS-Site`): every address is `/us/en/shop-watches/<name>-<ref>.html`, the hreflang list points at movado.com, and there is no CH, FR or UK path. A country selector (eShopWorld) lists CHF for most of Europe and sets `esw.currency=CHF` for a Swiss visitor, but the page we fetch still carries USD in its own markup. A selector figure would be a conversion, not a list price, so only the US market is captured and nothing is converted. Findings:
+
+- The reference is the sku in the JSON-LD (`1216461`; `1216442A` has a letter). The JSON-LD has no offer. The price is the visible `<span class="value" itemprop="price">`, whose `content` is sometimes `2050.0` and sometimes the formatted text; the adapter reads the visible text and checks the number when it is bare.
+- No tax wording on the page, so `tax_label` is empty (US list prices are before sales tax by convention).
+- 16 references from the shop-all-watches listing (Brasilia, Wave, 1911, Sport Classic; USD 2,050 to 5,900). Four product pages were opened (1216461, 1216442A, 1216197, 1216575) and match the listing; the other 12 have the listing price and a product address taken from the listing links, not opened.
+- Bucherer and Watches of Switzerland were not checked for Ebel; without CH, FR and UK on the brand site there is no brand capture to count them against.
+
+**Eberhard & Co.** WordPress (Elementor, WooCommerce product post type). Product pages (for example Chrono 4 Géant 31060.4, 156 URLs in the product sitemap) show the reference, features and "Ask for information" and "Find a retailer": no price, no `Offer` data, no "price on request" wording. Bucherer CH returns 404 for `/ch/en/watches/eberhard` and `/eberhard-co`. Watches of Switzerland not checked. Marked: **no public prices**; no references, adapter or seed.
+
+**Eterna.** Wix Stores. The collection page (`/the-collection`) lists 20 products in CHF; each product page serves CHF in the JSON-LD offer and the shop state. Findings:
+
+- Wix can show a visitor other currencies in the browser; those are conversions, so only CH is captured. The site is not multi-market (no FR, UK or US prices).
+- The JSON-LD sku is a placeholder (`0001`, `0026`). The reference ("Ref: 1291.78.51.1430") is in the description and is what the adapter checks. Slugs are unreliable: `/product-page/eternity` is the Lady Kontiki Automatic Diver 38 mm (1280.41.66.1733).
+- 8 references, each page opened (CHF 1,090 to 3,950). The other 12 products on the collection page were not opened (page budget), so they have no reference code yet.
+- No tax wording on the page, so `tax_label` is empty.
+
+## Code and data (Ebel, Eterna)
+
+- Two adapters (`ebel.ts`, `eterna.ts`), registered in `index.ts` and `ADAPTER_BY_HOST`; four trimmed fixtures cut from the fetched pages (not re-fetched through `save-fixture.ts`); 11 test cases (Ebel 6, Eterna 5): the captured market, uncaptured markets refused, wrong reference, disagreeing price, empty page. `MANUAL_HOSTS` unchanged: all three brand sites answer an honest user agent.

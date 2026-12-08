@@ -22,6 +22,8 @@ export const ADAPTER_BY_HOST: Record<string, string> = {
   "arminstrom.com": "armin-strom",
   "www.carl-f-bucherer.com": "carl-f-bucherer",
   "www.chopard.com": "chopard",
+  "www.ebel.com": "ebel",
+  "www.eterna.com": "eterna",
   "www.bucherer.com": "bucherer",
   "www.watches-of-switzerland.co.uk": "watches-of-switzerland-uk",
 };

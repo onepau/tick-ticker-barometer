@@ -6253,6 +6253,294 @@ SELECT r.id, 'US', 'brand:www.chopard.com', 'https://www.chopard.com/en-us/watch
  WHERE b.slug = 'chopard' AND r.ref_code = '203787-0001'
 ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
   updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'ebel/1216461', '1216461', 'Brasilia', 'Brasilia', NULL, NULL, 'u5: US storefront only (www.ebel.com/us/en); USD from the product page, no tax wording, so US read as before sales tax; page opened 8 Dec 2026'
+  FROM brands WHERE slug = 'ebel'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.ebel.com', 'https://www.ebel.com/us/en/shop-watches/brasilia-1216461.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'ebel' AND r.ref_code = '1216461'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'ebel/1216197', '1216197', 'Wave', 'Wave', NULL, NULL, 'u5: US storefront only (www.ebel.com/us/en); USD from the product page, no tax wording, so US read as before sales tax; page opened 8 Dec 2026'
+  FROM brands WHERE slug = 'ebel'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.ebel.com', 'https://www.ebel.com/us/en/shop-watches/ebel-wave-1216197.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'ebel' AND r.ref_code = '1216197'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'ebel/1216463', '1216463', 'Brasilia', 'Brasilia', NULL, NULL, 'u5: US storefront only (www.ebel.com/us/en); USD from the shop-all-watches listing, product page not opened; no tax wording, so US read as before sales tax; CH, FR and UK not published (country selector converts, not captured)'
+  FROM brands WHERE slug = 'ebel'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.ebel.com', 'https://www.ebel.com/us/en/shop-watches/brasilia-1216463.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'ebel' AND r.ref_code = '1216463'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'ebel/1216559', '1216559', 'Sport Classic', 'Sport Classic', NULL, NULL, 'u5: US storefront only (www.ebel.com/us/en); USD from the shop-all-watches listing, product page not opened; no tax wording, so US read as before sales tax; CH, FR and UK not published (country selector converts, not captured)'
+  FROM brands WHERE slug = 'ebel'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.ebel.com', 'https://www.ebel.com/us/en/shop-watches/ebel-sport-classic-1216559.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'ebel' AND r.ref_code = '1216559'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'ebel/1216557', '1216557', 'Sport Classic', 'Sport Classic', NULL, NULL, 'u5: US storefront only (www.ebel.com/us/en); USD from the shop-all-watches listing, product page not opened; no tax wording, so US read as before sales tax; CH, FR and UK not published (country selector converts, not captured)'
+  FROM brands WHERE slug = 'ebel'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.ebel.com', 'https://www.ebel.com/us/en/shop-watches/ebel-sport-classic-1216557.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'ebel' AND r.ref_code = '1216557'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'ebel/1216643', '1216643', 'Sport Classic', 'Sport Classic', NULL, NULL, 'u5: US storefront only (www.ebel.com/us/en); USD from the shop-all-watches listing, product page not opened; no tax wording, so US read as before sales tax; CH, FR and UK not published (country selector converts, not captured)'
+  FROM brands WHERE slug = 'ebel'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.ebel.com', 'https://www.ebel.com/us/en/shop-watches/ebel-sport-classic-1216643.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'ebel' AND r.ref_code = '1216643'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'ebel/1216691', '1216691', '1911', '1911', NULL, NULL, 'u5: US storefront only (www.ebel.com/us/en); USD from the shop-all-watches listing, product page not opened; no tax wording, so US read as before sales tax; CH, FR and UK not published (country selector converts, not captured)'
+  FROM brands WHERE slug = 'ebel'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.ebel.com', 'https://www.ebel.com/us/en/shop-watches/ebel-1911-1216691.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'ebel' AND r.ref_code = '1216691'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'ebel/1216707', '1216707', 'Sport Classic', 'Sport Classic', NULL, NULL, 'u5: US storefront only (www.ebel.com/us/en); USD from the shop-all-watches listing, product page not opened; no tax wording, so US read as before sales tax; CH, FR and UK not published (country selector converts, not captured)'
+  FROM brands WHERE slug = 'ebel'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.ebel.com', 'https://www.ebel.com/us/en/shop-watches/ebel-sport-classic-1216707.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'ebel' AND r.ref_code = '1216707'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'ebel/1216739', '1216739', 'Sport Classic', 'Sport Classic', NULL, NULL, 'u5: US storefront only (www.ebel.com/us/en); USD from the shop-all-watches listing, product page not opened; no tax wording, so US read as before sales tax; CH, FR and UK not published (country selector converts, not captured)'
+  FROM brands WHERE slug = 'ebel'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.ebel.com', 'https://www.ebel.com/us/en/shop-watches/ebel-sport-classic-1216739.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'ebel' AND r.ref_code = '1216739'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'ebel/1216738', '1216738', 'Sport Classic', 'Sport Classic', NULL, NULL, 'u5: US storefront only (www.ebel.com/us/en); USD from the shop-all-watches listing, product page not opened; no tax wording, so US read as before sales tax; CH, FR and UK not published (country selector converts, not captured)'
+  FROM brands WHERE slug = 'ebel'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.ebel.com', 'https://www.ebel.com/us/en/shop-watches/ebel-sport-classic-1216738.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'ebel' AND r.ref_code = '1216738'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'ebel/1216615', '1216615', '1911', '1911', NULL, NULL, 'u5: US storefront only (www.ebel.com/us/en); USD from the shop-all-watches listing, product page not opened; no tax wording, so US read as before sales tax; CH, FR and UK not published (country selector converts, not captured)'
+  FROM brands WHERE slug = 'ebel'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.ebel.com', 'https://www.ebel.com/us/en/shop-watches/ebel-1911-1216615.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'ebel' AND r.ref_code = '1216615'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'ebel/1216575', '1216575', '1911', '1911', NULL, NULL, 'u5: US storefront only (www.ebel.com/us/en); USD from the product page, no tax wording, so US read as before sales tax; page opened 8 Dec 2026'
+  FROM brands WHERE slug = 'ebel'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.ebel.com', 'https://www.ebel.com/us/en/shop-watches/ebel-1911-1216575.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'ebel' AND r.ref_code = '1216575'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'ebel/1216732', '1216732', 'Sport Classic', 'Sport Classic', NULL, NULL, 'u5: US storefront only (www.ebel.com/us/en); USD from the shop-all-watches listing, product page not opened; no tax wording, so US read as before sales tax; CH, FR and UK not published (country selector converts, not captured)'
+  FROM brands WHERE slug = 'ebel'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.ebel.com', 'https://www.ebel.com/us/en/shop-watches/ebel-sport-classic-1216732.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'ebel' AND r.ref_code = '1216732'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'ebel/1216752', '1216752', 'Sport Classic', 'Sport Classic', NULL, NULL, 'u5: US storefront only (www.ebel.com/us/en); USD from the shop-all-watches listing, product page not opened; no tax wording, so US read as before sales tax; CH, FR and UK not published (country selector converts, not captured)'
+  FROM brands WHERE slug = 'ebel'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.ebel.com', 'https://www.ebel.com/us/en/shop-watches/ebel-sport-classic-1216752.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'ebel' AND r.ref_code = '1216752'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'ebel/1216442a', '1216442A', 'Sport Classic', 'Sport Classic', NULL, NULL, 'u5: US storefront only (www.ebel.com/us/en); USD from the product page, no tax wording, so US read as before sales tax; page opened 8 Dec 2026'
+  FROM brands WHERE slug = 'ebel'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.ebel.com', 'https://www.ebel.com/us/en/shop-watches/ebel-sport-classic-1216442A.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'ebel' AND r.ref_code = '1216442A'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'ebel/1216690', '1216690', 'Wave', 'Wave', NULL, NULL, 'u5: US storefront only (www.ebel.com/us/en); USD from the shop-all-watches listing, product page not opened; no tax wording, so US read as before sales tax; CH, FR and UK not published (country selector converts, not captured)'
+  FROM brands WHERE slug = 'ebel'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'US', 'brand:www.ebel.com', 'https://www.ebel.com/us/en/shop-watches/ebel-wave-1216690.html'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'ebel' AND r.ref_code = '1216690'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'eterna/7950-78-55-1261', '7950.78.55.1261', 'Kontiki', '1940 Chronograph Telemeter 42 mm', NULL, 42, 'u5: CH only: the Wix shop serves CHF and any other currency is a browser conversion; reference read from the page description (the JSON-LD sku is a placeholder); no tax wording; page opened 8 Dec 2026'
+  FROM brands WHERE slug = 'eterna'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.eterna.com', 'https://www.eterna.com/product-page/1940-chronograph-telemeter-42mm'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'eterna' AND r.ref_code = '7950.78.55.1261'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'eterna/1973-41-41-1230', '1973.41.41.1230', 'Kontiki', '1973 Super Kontiki Automatic 44 mm', NULL, 44, 'u5: CH only: the Wix shop serves CHF and any other currency is a browser conversion; reference read from the page description (the JSON-LD sku is a placeholder); no tax wording; page opened 8 Dec 2026'
+  FROM brands WHERE slug = 'eterna'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.eterna.com', 'https://www.eterna.com/product-page/1973-super-kontiki-automatic-44-mm'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'eterna' AND r.ref_code = '1973.41.41.1230'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'eterna/1280-41-66-1733', '1280.41.66.1733', 'Kontiki', 'Lady Kontiki Automatic Diver 38 mm', NULL, 38, 'u5: CH only: the Wix shop serves CHF and any other currency is a browser conversion; reference read from the page description (the JSON-LD sku is a placeholder); no tax wording; page opened 8 Dec 2026; slug /product-page/eternity is this watch, not an Eternity model'
+  FROM brands WHERE slug = 'eterna'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.eterna.com', 'https://www.eterna.com/product-page/eternity'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'eterna' AND r.ref_code = '1280.41.66.1733'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'eterna/2760-41-10-1383', '2760.41.10.1383', 'Eternity', 'Eternity Quartz Chronograph 42 mm', NULL, 42, 'u5: CH only: the Wix shop serves CHF and any other currency is a browser conversion; reference read from the page description (the JSON-LD sku is a placeholder); no tax wording; page opened 8 Dec 2026'
+  FROM brands WHERE slug = 'eterna'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.eterna.com', 'https://www.eterna.com/product-page/eternity-quartz-chronograph-42-mm'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'eterna' AND r.ref_code = '2760.41.10.1383'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'eterna/1910-41-40-1429', '1910.41.40.1429', 'Kontiki', 'Kontiki Adventure Automatic 44 mm', NULL, 44, 'u5: CH only: the Wix shop serves CHF and any other currency is a browser conversion; reference read from the page description (the JSON-LD sku is a placeholder); no tax wording; page opened 8 Dec 2026'
+  FROM brands WHERE slug = 'eterna'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.eterna.com', 'https://www.eterna.com/product-page/kontiki-adventure-automatic-44-mm-1'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'eterna' AND r.ref_code = '1910.41.40.1429'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'eterna/1598-43-41-1306', '1598.43.41.1306', 'Kontiki', 'Kontiki Automatic Four-Hands 42 mm', NULL, 42, 'u5: CH only: the Wix shop serves CHF and any other currency is a browser conversion; reference read from the page description (the JSON-LD sku is a placeholder); no tax wording; page opened 8 Dec 2026'
+  FROM brands WHERE slug = 'eterna'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.eterna.com', 'https://www.eterna.com/product-page/kontiki-automatic-four-hands-42-mm'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'eterna' AND r.ref_code = '1598.43.41.1306'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'eterna/1280-41-66-1380', '1280.41.66.1380', 'Kontiki', 'Lady Kontiki Automatic 38 mm', NULL, 38, 'u5: CH only: the Wix shop serves CHF and any other currency is a browser conversion; reference read from the page description (the JSON-LD sku is a placeholder); no tax wording; page opened 8 Dec 2026'
+  FROM brands WHERE slug = 'eterna'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.eterna.com', 'https://www.eterna.com/product-page/laday-kontiki-automatic-38-mm'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'eterna' AND r.ref_code = '1280.41.66.1380'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
+INSERT INTO watch_references (brand_id, slug, ref_code, family, name, case_material, diameter_mm, notes)
+SELECT id, 'eterna/1291-78-51-1430', '1291.78.51.1430', 'Kontiki', 'Kontiki Bronze Diver 44 mm', 'bronze', 44, 'u5: CH only: the Wix shop serves CHF and any other currency is a browser conversion; reference read from the page description (the JSON-LD sku is a placeholder); no tax wording; page opened 8 Dec 2026'
+  FROM brands WHERE slug = 'eterna'
+ON CONFLICT(brand_id, ref_code) DO UPDATE SET family = excluded.family, name = excluded.name,
+  case_material = excluded.case_material, diameter_mm = excluded.diameter_mm, notes = excluded.notes,
+  updated_at = datetime('now');
+INSERT INTO reference_price_urls (reference_id, market_code, source, url)
+SELECT r.id, 'CH', 'brand:www.eterna.com', 'https://www.eterna.com/product-page/kontiki-bronze'
+  FROM watch_references r JOIN brands b ON b.id = r.brand_id
+ WHERE b.slug = 'eterna' AND r.ref_code = '1291.78.51.1430'
+ON CONFLICT(reference_id, market_code, source) DO UPDATE SET url = excluded.url, active = 1,
+  updated_at = datetime('now');
 INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
 SELECT id, 'CH', 'brand:www.omegawatches.com', 'fetch', 'omega', NULL
   FROM brands WHERE slug = 'omega'
@@ -6506,5 +6794,15 @@ ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = e
 INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
 SELECT id, 'US', 'brand:www.chopard.com', 'fetch', 'chopard', NULL
   FROM brands WHERE slug = 'chopard'
+ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = excluded.adapter_key,
+  notes = COALESCE(excluded.notes, notes);
+INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
+SELECT id, 'US', 'brand:www.ebel.com', 'fetch', 'ebel', NULL
+  FROM brands WHERE slug = 'ebel'
+ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = excluded.adapter_key,
+  notes = COALESCE(excluded.notes, notes);
+INSERT INTO price_sources (brand_id, market_code, source, method, adapter_key, notes)
+SELECT id, 'CH', 'brand:www.eterna.com', 'fetch', 'eterna', NULL
+  FROM brands WHERE slug = 'eterna'
 ON CONFLICT(brand_id, market_code, source, method) DO UPDATE SET adapter_key = excluded.adapter_key,
   notes = COALESCE(excluded.notes, notes);
