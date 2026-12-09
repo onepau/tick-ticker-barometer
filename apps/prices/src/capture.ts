@@ -19,6 +19,7 @@ import {
   sourceKey,
   startCaptureRun,
   upsertPriceSource,
+  LISTED_BRAND,
   type MarketCode,
   type PriceStatus,
 } from "@baromontres/shared";
@@ -48,6 +49,160 @@ export const MANUAL_HOSTS: Record<string, string> = {
 
 export const MAX_HTML_BYTES = 8 * 1024 * 1024;
 
+/** Lower-case host without one leading "www.". */
+export function normaliseHost(host: string): string {
+  const h = host.trim().toLowerCase().replace(/\.$/, "");
+  return h.startsWith("www.") ? h.slice(4) : h;
+}
+
+/** Host of a stored brand website ("https://www.x.com/", "x.com"), normalised; null if unusable. */
+function websiteHost(website: string): string | null {
+  const w = website.trim();
+  if (!w) return null;
+  try {
+    return normaliseHost(new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(w) ? w : `https://${w}`).hostname) || null;
+  } catch {
+    return null;
+  }
+}
+
+const MANUAL_BY_HOST = new Map(Object.entries(MANUAL_HOSTS).map(([h, slug]) => [normaliseHost(h), slug]));
+
+export type CaptureBrandResolution =
+  | { ok: true; slug: string; via: "manual_hosts" | "confirmed_host" | "brand_website" }
+  | { ok: false; reason: "unknown" | "ambiguous" | "retailer" };
+
+/** True when the host is a retailer we record prices from (price_sources 'retailer:<host>'). */
+export async function isRetailerHost(db: D1Database, host: string): Promise<boolean> {
+  const h = normaliseHost(host);
+  const row = await db
+    .prepare(`SELECT 1 AS x FROM price_sources WHERE source IN (?, ?) LIMIT 1`)
+    .bind(`retailer:${h}`, `retailer:www.${h}`)
+    .first();
+  return row !== null;
+}
+
+/**
+ * Which brand a page host belongs to, in order: MANUAL_HOSTS, brand_capture_hosts
+ * (confirmed by Paul), then brands.website of a listed brand (exact host, no suffix
+ * match; a merged brand counts as its target; two brands on one host is "ambiguous").
+ * A retailer host is never a brand site. Tables or columns that a migration has not
+ * created yet count as empty.
+ */
+export async function resolveCaptureBrand(db: D1Database, rawHost: string): Promise<CaptureBrandResolution> {
+  const host = normaliseHost(rawHost);
+  if (await isRetailerHost(db, host)) return { ok: false, reason: "retailer" };
+  const manual = MANUAL_BY_HOST.get(host);
+  if (manual) return { ok: true, slug: manual, via: "manual_hosts" };
+
+  try {
+    const row = await db
+      .prepare(
+        `SELECT b.slug FROM brand_capture_hosts h JOIN brands b ON b.id = h.brand_id
+          WHERE h.host = ? AND b.hidden_reason IS NULL AND b.merged_into_id IS NULL`,
+      )
+      .bind(host)
+      .first<{ slug: string }>();
+    if (row) return { ok: true, slug: row.slug, via: "confirmed_host" };
+  } catch {
+    // migration 0019 not applied: no confirmed hosts
+  }
+
+  try {
+    const { results } = await db
+      .prepare(
+        `SELECT b.website AS website, COALESCE(t.id, b.id) AS id, COALESCE(t.slug, b.slug) AS slug
+           FROM brands b
+           LEFT JOIN brands t ON t.id = b.merged_into_id AND t.hidden_reason IS NULL AND t.merged_into_id IS NULL
+          WHERE b.website IS NOT NULL AND b.website <> ''
+            AND ((b.hidden_reason IS NULL AND b.merged_into_id IS NULL) OR t.id IS NOT NULL)`,
+      )
+      .all<{ website: string; id: number; slug: string }>();
+    const hits = new Map<number, string>();
+    for (const r of results) if (websiteHost(r.website) === host) hits.set(r.id, r.slug);
+    if (hits.size === 1) return { ok: true, slug: [...hits.values()][0]!, via: "brand_website" };
+    if (hits.size > 1) return { ok: false, reason: "ambiguous" };
+  } catch {
+    // brands.hidden_reason / merged_into_id missing (migration 0018): no website matching
+  }
+  return { ok: false, reason: "unknown" };
+}
+
+export interface ConfirmSite {
+  brand?: string;
+  official?: boolean;
+}
+
+type SiteResult =
+  | { ok: true; slug: string }
+  | { ok: false; status: number; error: string; host?: string; brand_hint?: string | null };
+
+/**
+ * Resolves the page host to a brand slug, or explains why not. An unknown host is
+ * answered 409 unknown_site with the brand the page names (nothing is stored). With
+ * confirm_site {brand, official:true} the host is remembered in brand_capture_hosts
+ * (a dry run checks the same rules but writes nothing) and the capture goes ahead.
+ */
+async function resolveSite(
+  db: D1Database,
+  rawHost: string,
+  brandName: unknown,
+  confirm: unknown,
+  persist: boolean,
+  now: Date,
+): Promise<SiteResult> {
+  const host = normaliseHost(rawHost);
+  const r = await resolveCaptureBrand(db, host);
+  if (r.ok) return { ok: true, slug: r.slug };
+  if (r.reason === "retailer") return { ok: false, status: 400, error: `${host} is a retailer, not a brand's own site; nothing was saved` };
+  const c = confirm && typeof confirm === "object" ? (confirm as ConfirmSite) : null;
+  if (!c) {
+    const hint = typeof brandName === "string" && brandName.trim() ? brandName.trim().slice(0, 100) : null;
+    return { ok: false, status: 409, error: "unknown_site", host, brand_hint: hint };
+  }
+  if (c.official !== true || typeof c.brand !== "string" || !c.brand) {
+    return { ok: false, status: 400, error: "confirm_site needs a brand and official: true" };
+  }
+  const brand = await db
+    .prepare(`SELECT id, slug FROM brands WHERE slug = ? AND hidden_reason IS NULL AND merged_into_id IS NULL`)
+    .bind(c.brand)
+    .first<{ id: number; slug: string }>()
+    .catch(() => null);
+  if (!brand) return { ok: false, status: 422, error: `brand ${c.brand} is not a listed brand` };
+  if (persist) {
+    try {
+      await db
+        .prepare(
+          `INSERT INTO brand_capture_hosts (host, brand_id, confirmed_at, note)
+           VALUES (?, ?, ?, 'confirmed on the capture page') ON CONFLICT(host) DO NOTHING`,
+        )
+        .bind(host, brand.id, now.toISOString())
+        .run();
+    } catch {
+      return { ok: false, status: 503, error: "brand_capture_hosts is missing: apply migration 0019 first" };
+    }
+  }
+  return { ok: true, slug: brand.slug };
+}
+
+/** Up to 10 listed brands whose name or slug contains q (prefix matches first). */
+export async function searchBrands(db: D1Database, q: string): Promise<{ slug: string; name: string; website: string | null }[]> {
+  const term = q.trim().toLowerCase().slice(0, 60);
+  if (!term) return [];
+  const like = `%${term.replace(/[\\%_]/g, "\\$&")}%`;
+  const prefix = `${term.replace(/[\\%_]/g, "\\$&")}%`;
+  const { results } = await db
+    .prepare(
+      `SELECT slug, name, website FROM brands b
+        WHERE ${LISTED_BRAND} AND b.merged_into_id IS NULL
+          AND (lower(name) LIKE ? ESCAPE '\\' OR slug LIKE ? ESCAPE '\\')
+        ORDER BY (lower(name) LIKE ? ESCAPE '\\') DESC, name LIMIT 10`,
+    )
+    .bind(like, like, prefix)
+    .all<{ slug: string; name: string; website: string | null }>();
+  return results;
+}
+
 export interface CapturePayload {
   url: string;
   html: string;
@@ -61,6 +216,10 @@ export interface CapturePayload {
   brand?: string | null;
   name?: string | null;
   family?: string | null;
+  /** Brand named by the page's JSON-LD Product; shown as a hint when the site is unknown. */
+  brand_name?: string | null;
+  /** The person's answer on an unknown site: this is the brand's own official site. */
+  confirm_site?: ConfirmSite | null;
 }
 
 export type CaptureResult =
@@ -75,7 +234,7 @@ export type CaptureResult =
       evidence_key: string;
       run_id: number;
     }
-  | { ok: false; status: number; error: string };
+  | { ok: false; status: number; error: string; host?: string; brand_hint?: string | null };
 
 const COUNTRY_TO_MARKET: Record<string, MarketCode> = { ch: "CH", fr: "FR", gb: "UK", uk: "UK", us: "US" };
 
@@ -137,8 +296,9 @@ export async function handleCapture(
   } catch {
     return fail(400, "invalid url");
   }
-  const brandSlug = MANUAL_HOSTS[host];
-  if (!brandSlug) return fail(400, `manual capture is set up for ${Object.keys(MANUAL_HOSTS).join(", ")} only`);
+  const site = await resolveSite(db, host, p.brand_name, p.confirm_site, true, now);
+  if (!site.ok) return { ok: false, status: site.status, error: site.error, host: site.host, brand_hint: site.brand_hint };
+  const brandSlug = site.slug;
   if (p.brand && p.brand !== brandSlug) return fail(400, `page is on ${host}, which is ${brandSlug}, not ${p.brand}`);
 
   const market = (p.market ? (p.market.toUpperCase() as MarketCode) : null) ?? marketFromUrl(p.url);
@@ -271,6 +431,8 @@ export interface BatchPayload {
   rows: BatchRow[];
   /** Check the rows and report which are new; write nothing. */
   dry_run?: string | number | boolean | null;
+  brand_name?: string | null;
+  confirm_site?: ConfirmSite | null;
 }
 
 export interface BatchRowResult {
@@ -298,7 +460,7 @@ export type BatchResult =
       failed: number;
       rows: BatchRowResult[];
     }
-  | { ok: false; status: number; error: string };
+  | { ok: false; status: number; error: string; host?: string; brand_hint?: string | null };
 
 type RefRow = { id: number; slug: string; ref_code: string; brand_id: number; active?: number };
 
@@ -329,12 +491,13 @@ export async function handleCaptureBatch(
   } catch {
     return fail(400, "invalid url");
   }
-  const brandSlug = MANUAL_HOSTS[host];
-  if (!brandSlug) return fail(400, `manual capture is set up for ${Object.keys(MANUAL_HOSTS).join(", ")} only`);
+  const dry = truthy(p.dry_run);
+  const site = await resolveSite(db, host, p.brand_name, p.confirm_site, !dry, now);
+  if (!site.ok) return { ok: false, status: site.status, error: site.error, host: site.host, brand_hint: site.brand_hint };
+  const brandSlug = site.slug;
   const market = (p.market ? (p.market.toUpperCase() as MarketCode) : null) ?? marketFromUrl(p.url);
   if (!market || !(market in MARKET_CURRENCY)) return fail(400, "market not recognised; pass market=CH, FR, UK or US");
   const currency = MARKET_CURRENCY[market];
-  const dry = truthy(p.dry_run);
 
   const brand = await db
     .prepare(`SELECT id, slug FROM brands WHERE slug = ?`)

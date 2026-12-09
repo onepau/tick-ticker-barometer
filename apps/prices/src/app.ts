@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { getRunReport, listOpenReviewFlags, listUnconfirmedRetailerPrices, type MarketCode } from "@baromontres/shared";
 import { bookmarkletHref, capturePage } from "./bookmarklet.ts";
-import { handleCapture, handleCaptureBatch, type BatchPayload, type CapturePayload } from "./capture.ts";
+import { handleCapture, handleCaptureBatch, searchBrands, type BatchPayload, type CapturePayload } from "./capture.ts";
 import { numVar, type PricesEnv } from "./env.ts";
 import { runCapture } from "./run.ts";
 
@@ -93,6 +93,13 @@ export function createApp() {
   });
 
   app.get("/bookmarklet.txt", (c) => c.text(bookmarkletHref(origin(c))));
+
+  // Brand search for the unknown-site confirmation on the capture page.
+  app.get("/api/brands", async (c) => {
+    if (!tokenOk(c.req.header("authorization"), c.env.CAPTURE_TOKEN)) return c.json({ ok: false, error: "unauthorised" }, 401);
+    c.header("Cache-Control", "no-store");
+    return c.json({ ok: true, brands: await searchBrands(c.env.DB, c.req.query("q") ?? "") });
+  });
 
   app.post("/api/capture", async (c) => {
     if (!tokenOk(c.req.header("authorization"), c.env.CAPTURE_TOKEN)) return c.json({ ok: false, error: "unauthorised" }, 401);

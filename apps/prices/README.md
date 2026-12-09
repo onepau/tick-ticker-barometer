@@ -49,8 +49,9 @@ Pages whose host has no adapter are left out of a run (`ADAPTER_BY_HOST` in `scr
 | `GET /api/report`      | `Bearer RUN_TOKEN`          | Last 10 runs, the validation report of a run (`?run=ID`, default the latest), snapshots held for review, retailer prices without a brand capture |
 | `GET /capture`         | none (put it behind Access) | Capture page with the bookmarklet                                                                           |
 | `GET /bookmarklet.txt` | none                        | The bookmarklet as text                                                                                     |
+| `GET /api/brands?q=`    | `Bearer CAPTURE_TOKEN`      | Up to 10 listed brands (`slug`, `name`, `website`) whose name or slug contains `q`; used by the capture page to confirm a new site |
 | `POST /api/capture`    | `Bearer CAPTURE_TOKEN`      | Store a manual capture                                                                                      |
-| `POST /api/capture/batch` | `Bearer CAPTURE_TOKEN`   | Store a listing capture: many rows from one collection page (max 100), page copy stored once; `dry_run=1` checks rows and reports which are new |
+| `POST /api/capture/batch` | `Bearer CAPTURE_TOKEN`   | Store a listing capture: many rows from one collection page (max 250), page copy stored once; `dry_run=1` checks rows and reports which are new |
 
 Both tokens are Worker secrets of at least 16 characters; if one is unset, its endpoints refuse every request. All responses carry `X-Robots-Tag: noindex, nofollow`.
 
@@ -75,9 +76,22 @@ If a site stops the hand-over (the window opens empty), the bookmarklet copies t
 
 ### Collection pages (listing capture)
 
-On a collection page that shows reference and price on every card (WooCommerce shops such as frederiqueconstant.com, with the country you want selected), the same bookmarklet collects all watches at once. It recognises a listing when the page has two or more products in `data-gtm4wp_product_data` (or JSON-LD `Product`/`ItemList` entries) and is not itself a product page, and takes the market from the selected `wcpbc-country-switcher` option. The capture page shows a table (one checkbox per row, all ticked), the market and one **Save selected** button. Rows whose reference is not registered say **new** and are added with the brand from `MANUAL_HOSTS` and the name from the card. Each snapshot's `source_url` is the listing URL; the page copy is stored once and its header lists every row with its product link. Do one collection page per market. A failing row (no price, wrong currency) is reported and the others are still saved.
+On a collection page that shows reference and price on every card (WooCommerce shops such as frederiqueconstant.com, with the country you want selected), the same bookmarklet collects all watches at once. It recognises a listing when the page has two or more products in `data-gtm4wp_product_data` (or JSON-LD `Product`/`ItemList` entries) and is not itself a product page, and takes the market from the selected `wcpbc-country-switcher` option. The capture page shows a table (one checkbox per row, all ticked), the market and one **Save selected** button. Rows whose reference is not registered say **new** and are added with the brand the site resolves to and the name from the card. Each snapshot's `source_url` is the listing URL; the page copy is stored once and its header lists every row with its product link. Do one collection page per market. A failing row (no price, wrong currency) is reported and the others are still saved.
 
-It never opens brand pages, never runs on its own and never requests anything from the brand site. Manual capture is limited to the hosts in `MANUAL_HOSTS` in `src/capture.ts`.
+It never opens brand pages, never runs on its own and never requests anything from the brand site.
+
+### Which sites are accepted
+
+The bookmarklet works on any brand's own site without a code change. `resolveCaptureBrand` in `src/capture.ts` maps the page host (lower-case, one leading `www.` removed) to a brand, used by both single and listing capture:
+
+1. `MANUAL_HOSTS` (hard-coded; `www.` and bare forms both match);
+2. `brand_capture_hosts` (migration 0019): sites Paul has confirmed on the capture page;
+3. `brands.website` of a listed brand (`hidden_reason IS NULL`; a merged brand counts as its target): exact host match only, no suffix matching. Two brands on one host count as unknown;
+4. otherwise unknown.
+
+A host that is a retailer in `price_sources` (`retailer:<host>`) is always refused (400), even if confirmed: a retailer price must never be recorded as a brand price (`brand:<host>`), because retailer snapshots only count once a `brand:` capture exists.
+
+An unknown site gets `409 {"ok":false,"error":"unknown_site","host","brand_hint"}` and nothing is stored. `brand_hint` is the JSON-LD Product `brand.name` (or `manufacturer.name`) the bookmarklet sends as `brand_name`. The capture page then shows the host, a brand search (`GET /api/brands?q=`, prefilled with the hint), the required box "This is the brand's own official site, not a retailer" and **Confirm and save**. That resends the capture with `confirm_site: {"brand": "<slug>", "official": true}`; the server stores the host in `brand_capture_hosts` (only for a listed brand and a non-retailer host) and saves as usual. The next capture on that host is direct. A listing dry run with `confirm_site` checks the same rules but writes no host; the real save does. If migration 0019 is not applied, an unknown site stays 409 and a confirmation answers 503. Check the host is the brand's own shop before ticking the box: the server cannot tell a brand shop from a retailer that is not in `price_sources` yet.
 
 ## Local development
 
