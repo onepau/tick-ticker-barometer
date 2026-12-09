@@ -275,6 +275,44 @@ export async function insertPriceSnapshot(
   return row.id;
 }
 
+/**
+ * Inserts many snapshots in one D1 batch (one subrequest, one transaction), for
+ * listing captures. Validates every row first so a bad row writes nothing.
+ */
+export async function insertPriceSnapshots(
+  db: D1Database,
+  rows: NewPriceSnapshot[],
+): Promise<void> {
+  if (rows.length === 0) return;
+  for (const s of rows) assertValidSnapshot(s);
+  const sql = `INSERT INTO price_snapshots
+           (reference_id, market_code, amount_minor, currency, status,
+          captured_at, source_url, evidence_key, content_hash, run_id,
+          source, method, tax_label)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+  await db.batch(
+    rows.map((s) =>
+      db
+        .prepare(sql)
+        .bind(
+          s.reference_id,
+          s.market_code,
+          s.amount_minor,
+          s.currency,
+          s.status,
+          s.captured_at ?? new Date().toISOString(),
+          s.source_url ?? null,
+          s.evidence_key ?? null,
+          s.content_hash ?? null,
+          s.run_id ?? null,
+          s.source ?? null,
+          s.method ?? null,
+          s.tax_label ?? null,
+        ),
+    ),
+  );
+}
+
 export interface LatestPriceOptions {
   referenceId?: number;
   marketCode?: MarketCode;

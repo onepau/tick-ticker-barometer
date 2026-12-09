@@ -31,6 +31,11 @@ class Stmt {
     const rows = this.db.prepare(this.sql).all(...this.params);
     return { results: rows.map((r) => ({ ...r })) as T[], success: true };
   }
+  /** For db.batch(): runs synchronously. */
+  runSync() {
+    const r = this.db.prepare(this.sql).run(...this.params);
+    return { success: true, meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } };
+  }
   async run(): Promise<{ success: true; meta: { changes: number; last_row_id: number } }> {
     const r = this.db.prepare(this.sql).run(...this.params);
     return {
@@ -63,6 +68,18 @@ export function freshPriceDb(migrations: string[] = PRICE_MIGRATIONS): TestDb {
   const d1 = {
     prepare: (sql: string) => new Stmt(raw, sql),
     exec: async (sql: string) => raw.exec(sql),
+    // One transaction, like D1's batch(); statements here are all writes.
+    batch: async (stmts: Stmt[]) => {
+      raw.exec('BEGIN');
+      try {
+        const out = stmts.map((s) => s.runSync());
+        raw.exec('COMMIT');
+        return out;
+      } catch (e) {
+        raw.exec('ROLLBACK');
+        throw e;
+      }
+    },
   } as unknown as D1Database;
   return { d1, raw };
 }

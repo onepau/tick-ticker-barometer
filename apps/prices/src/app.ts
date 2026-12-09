@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { getRunReport, listOpenReviewFlags, listUnconfirmedRetailerPrices, type MarketCode } from "@baromontres/shared";
 import { bookmarkletHref, capturePage } from "./bookmarklet.ts";
-import { handleCapture, type CapturePayload } from "./capture.ts";
+import { handleCapture, handleCaptureBatch, type BatchPayload, type CapturePayload } from "./capture.ts";
 import { numVar, type PricesEnv } from "./env.ts";
 import { runCapture } from "./run.ts";
 
@@ -104,6 +104,18 @@ export function createApp() {
     }
     const r = await handleCapture(c.env.DB, c.env.EVIDENCE, body);
     return r.ok ? c.json(r, 201) : c.json(r, r.status as 400);
+  });
+
+  app.post("/api/capture/batch", async (c) => {
+    if (!tokenOk(c.req.header("authorization"), c.env.CAPTURE_TOKEN)) return c.json({ ok: false, error: "unauthorised" }, 401);
+    let body: Partial<BatchPayload>;
+    try {
+      body = await c.req.json();
+    } catch {
+      return c.json({ ok: false, error: "body must be JSON" }, 400);
+    }
+    const r = await handleCaptureBatch(c.env.DB, c.env.EVIDENCE, body);
+    return r.ok ? c.json(r, r.dry_run ? 200 : 201) : c.json(r, r.status as 400);
   });
 
   return app;

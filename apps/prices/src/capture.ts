@@ -8,6 +8,9 @@
 
 import {
   finishCaptureRun,
+  insertPriceSnapshots,
+  refCodeVariants,
+  type NewPriceSnapshot,
   findReferenceByCode,
   insertPriceSnapshot,
   insertWatchReference,
@@ -212,4 +215,237 @@ export async function handleCapture(
     evidence_key: ev.key,
     run_id: runId,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Listing capture: one collection page, many watches (POST /api/capture/batch)
+// ---------------------------------------------------------------------------
+
+/** Most rows one listing capture may carry (Workers Free: few subrequests, 10 ms CPU). */
+export const MAX_BATCH_ROWS = 100;
+
+export interface BatchRow {
+  ref: string;
+  price_text: string;
+  name?: string | null;
+  product_url?: string | null;
+  /** "1" or true: add the reference if it is not registered (brand comes from the host). */
+  create?: string | number | boolean | null;
+}
+
+export interface BatchPayload {
+  url: string;
+  html: string;
+  market?: string | null;
+  title?: string | null;
+  tax_text?: string | null;
+  rows: BatchRow[];
+  /** Check the rows and report which are new; write nothing. */
+  dry_run?: string | number | boolean | null;
+}
+
+export interface BatchRowResult {
+  ref: string;
+  ok: boolean;
+  /** Reference is not registered yet (dry run) or was added (real run). */
+  new?: boolean;
+  status?: PriceStatus;
+  reference?: string;
+  amount_minor?: number | null;
+  error?: string;
+}
+
+export type BatchResult =
+  | {
+      ok: true;
+      dry_run: boolean;
+      market: MarketCode;
+      currency: string;
+      run_id: number | null;
+      evidence_key: string | null;
+      saved: number;
+      failed: number;
+      rows: BatchRowResult[];
+    }
+  | { ok: false; status: number; error: string };
+
+type RefRow = { id: number; slug: string; ref_code: string; brand_id: number };
+
+/**
+ * Records one snapshot per row from a single listing page. The page copy is stored
+ * once. Rows are checked one by one with the single-capture rules (price parsing,
+ * currency against market, reference lookup, create=1 needs the card's name); a bad
+ * row is reported and the rest are saved. D1 is touched in a few calls, not per row.
+ */
+export async function handleCaptureBatch(
+  db: D1Database,
+  bucket: R2Bucket,
+  p: Partial<BatchPayload>,
+  now: Date = new Date(),
+): Promise<BatchResult> {
+  const fail = (status: number, error: string): BatchResult => ({ ok: false, status, error });
+  if (!p || typeof p.url !== "string" || typeof p.html !== "string") return fail(400, "url and html are required");
+  if (!Array.isArray(p.rows) || p.rows.length === 0) return fail(400, "rows is required");
+  if (p.rows.length > MAX_BATCH_ROWS) return fail(413, `at most ${MAX_BATCH_ROWS} rows per listing capture`);
+  if (new TextEncoder().encode(p.html).byteLength > MAX_HTML_BYTES) return fail(413, "page copy too large");
+
+  let host: string;
+  try {
+    const u = new URL(p.url);
+    if (u.protocol !== "https:") return fail(400, "only https pages");
+    host = u.hostname;
+  } catch {
+    return fail(400, "invalid url");
+  }
+  const brandSlug = MANUAL_HOSTS[host];
+  if (!brandSlug) return fail(400, `manual capture is set up for ${Object.keys(MANUAL_HOSTS).join(", ")} only`);
+  const market = (p.market ? (p.market.toUpperCase() as MarketCode) : null) ?? marketFromUrl(p.url);
+  if (!market || !(market in MARKET_CURRENCY)) return fail(400, "market not recognised; pass market=CH, FR, UK or US");
+  const currency = MARKET_CURRENCY[market];
+  const dry = truthy(p.dry_run);
+
+  const brand = await db
+    .prepare(`SELECT id, slug FROM brands WHERE slug = ?`)
+    .bind(brandSlug)
+    .first<{ id: number; slug: string }>();
+  if (!brand) return fail(422, `brand ${brandSlug} is not in the registry`);
+
+  const byVariant = new Map<string, RefRow>();
+  const loadRefs = async () => {
+    const { results } = await db
+      .prepare(`SELECT id, slug, ref_code, brand_id FROM watch_references WHERE brand_id = ?`)
+      .bind(brand.id)
+      .all<RefRow>();
+    for (const r of results) for (const v of refCodeVariants(r.ref_code)) byVariant.set(v, r);
+  };
+  await loadRefs();
+  const lookup = (code: string): RefRow | null => {
+    for (const v of refCodeVariants(code)) {
+      const hit = byVariant.get(v);
+      if (hit) return hit;
+    }
+    return null;
+  };
+
+  const out: BatchRowResult[] = [];
+  type Good = { out: BatchRowResult; code: string; row: BatchRow; status: PriceStatus; amountMinor: number | null; existing: RefRow | null };
+  const good: Good[] = [];
+  const seenCodes = new Set<string>();
+  for (const row of p.rows) {
+    const code = typeof row?.ref === "string" ? row.ref.trim() : "";
+    const res: BatchRowResult = { ref: code, ok: false };
+    out.push(res);
+    if (!code) { res.error = "ref is required"; continue; }
+    if (typeof row.price_text !== "string" || !row.price_text.trim()) { res.error = "price_text is required"; continue; }
+    const dupKey = refCodeVariants(code)[0] ?? code;
+    if (seenCodes.has(dupKey)) { res.error = "listed twice on the page; only the first is kept"; continue; }
+    seenCodes.add(dupKey);
+    const parsed = parsePrice(row.price_text, currency);
+    if (!parsed) { res.error = `no price found in "${row.price_text}"`; continue; }
+    if (parsed.kind === "price" && parsed.currency && parsed.currency !== currency) {
+      res.error = `price is in ${parsed.currency} but the ${market} market uses ${currency}`;
+      continue;
+    }
+    const existing = lookup(code);
+    if (!existing) {
+      if (!dry && !truthy(row.create)) { res.error = `reference ${code} is not registered; send create=1 with the name to add it`; continue; }
+      if (!row.name?.trim()) { res.error = "create=1 needs the name"; continue; }
+      try { normaliseRefCode(code); } catch { res.error = `unusable reference code ${code}`; continue; }
+      res.new = true;
+    }
+    res.ok = true;
+    res.status = parsed.kind === "price" ? "ok" : "price_on_request";
+    res.amount_minor = parsed.kind === "price" ? parsed.amountMinor : null;
+    good.push({ out: res, code, row, status: res.status, amountMinor: res.amount_minor, existing });
+  }
+
+  const summary = (runId: number | null, key: string | null): BatchResult => ({
+    ok: true,
+    dry_run: dry,
+    market,
+    currency,
+    run_id: runId,
+    evidence_key: key,
+    saved: dry ? 0 : good.filter((g) => g.out.ok).length,
+    failed: out.filter((r) => !r.ok).length,
+    rows: out,
+  });
+  if (dry || good.length === 0) return summary(null, null);
+
+  // Add the missing references in one batch, then read their ids back.
+  const missing = good.filter((g) => !g.existing);
+  if (missing.length > 0) {
+    const note = `added by manual listing capture on ${now.toISOString().slice(0, 10)} from ${p.url}`;
+    await db.batch(
+      missing.map((g) =>
+        db
+          .prepare(
+            `INSERT INTO watch_references (brand_id, slug, ref_code, name, family, notes)
+             VALUES (?, ?, ?, ?, NULL, ?) ON CONFLICT(brand_id, ref_code) DO NOTHING`,
+          )
+          .bind(brand.id, slugifyReference(brand.slug, g.code), g.code, g.row.name!.trim(), note),
+      ),
+    );
+    await loadRefs();
+    for (const g of missing) g.existing = lookup(g.code);
+  }
+
+  const source = sourceKey("brand", host);
+  const runId = await startCaptureRun(db, "manual", now.toISOString());
+  const rowLines = good.map((g) => `${g.code}\t${g.row.price_text.trim()}\t${g.row.product_url ?? ""}`).join("\n");
+  const header = [
+    `manual listing capture (bookmarklet) ${now.toISOString()}`,
+    `url: ${p.url}`,
+    `title: ${p.title ?? ""}`,
+    `market: ${market}`,
+    `tax_text: ${p.tax_text ?? ""}`,
+    `rows (reference, price_text, product_url):`,
+    rowLines,
+  ]
+    .join("\n")
+    .replace(/--/g, "- -");
+  const ev = await putEvidence(
+    bucket,
+    evidenceKey({ runId, brandSlug: brand.slug, refCode: "listing", market, source }),
+    `<!--\n${header}\n-->\n${p.html}`,
+    { run: String(runId), url: p.url, source, method: "manual" },
+  );
+  await upsertPriceSource(db, {
+    brand_id: brand.id,
+    market_code: market,
+    source,
+    method: "manual",
+    tax_label: p.tax_text?.trim() || null,
+    notes: "captured by hand with the bookmarklet",
+  });
+  const taxLabel = p.tax_text?.trim() || null;
+  const snaps: NewPriceSnapshot[] = [];
+  for (const g of good) {
+    if (!g.existing) {
+      g.out.ok = false;
+      g.out.error = "reference could not be added";
+      continue;
+    }
+    g.out.reference = g.existing.slug;
+    snaps.push({
+      reference_id: g.existing.id,
+      market_code: market,
+      amount_minor: g.amountMinor,
+      currency,
+      status: g.status,
+      captured_at: now.toISOString(),
+      source_url: p.url,
+      evidence_key: ev.key,
+      content_hash: ev.hash,
+      run_id: runId,
+      source,
+      method: "manual",
+      tax_label: taxLabel,
+    });
+  }
+  await insertPriceSnapshots(db, snaps);
+  const counts: Record<string, number> = { manual: snaps.length };
+  for (const s of snaps) counts[s.status] = (counts[s.status] ?? 0) + 1;
+  await finishCaptureRun(db, runId, counts, out.filter((r) => !r.ok).map((r) => ({ ref: r.ref, error: r.error })), now.toISOString());
+  return summary(runId, ev.key);
 }

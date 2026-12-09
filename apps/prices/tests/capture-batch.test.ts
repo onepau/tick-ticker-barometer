@@ -1,0 +1,182 @@
+import { describe, expect, it } from "vitest";
+import { parseHTML } from "linkedom";
+import { insertWatchReference } from "@baromontres/shared";
+import { createApp } from "../src/app.ts";
+import { bookmarkletHref, capturePage } from "../src/bookmarklet.ts";
+import { handleCaptureBatch, MAX_BATCH_ROWS } from "../src/capture.ts";
+import { LISTING_EXTRACT_SRC } from "../src/listing.ts";
+import { fakeR2, fixture, seededDb } from "./helpers.ts";
+
+const extract = new Function(`${LISTING_EXTRACT_SRC}; return ttExtractListing;`)() as (
+  doc: unknown,
+) => { is_listing: boolean; items: { ref: string; price_text: string; name: string; product_url: string }[]; market: string; currency: string };
+
+const LISTING_URL = "https://frederiqueconstant.com/watches/collection/men/men_classics/?v=1";
+const NOW = new Date("2026-12-09T10:00:00Z");
+
+function fcDb() {
+  const t = seededDb();
+  t.raw.prepare(`INSERT INTO brands (id, slug, name) VALUES (100, 'frederique-constant', 'Frédérique Constant')`).run();
+  return t;
+}
+const rows = () => [
+  { ref: "FC-200LB2C6", price_text: "CHF 895.00", name: "Classics Carree", product_url: "https://frederiqueconstant.com/p/1/", create: 1 },
+  { ref: "FC-265S4C5", price_text: "CHF 995.00", name: "Classics Index", product_url: "https://frederiqueconstant.com/p/2/", create: 1 },
+];
+const payload = (over: object = {}) => ({ url: LISTING_URL, html: "<html><body>listing</body></html>", market: "CH", rows: rows(), ...over });
+
+describe("listing extraction (the bookmarklet's own code, run on a fixture DOM)", () => {
+  const { document } = parseHTML(fixture("frederique-constant-listing-ch.html"));
+  const r = extract(document);
+
+  it("reads reference, visible price, name and link of every card", () => {
+    expect(r.is_listing).toBe(true);
+    expect(r.items.map((i) => [i.ref, i.price_text])).toEqual([
+      ["FC-200LB2C6", "CHF 895.00"],
+      ["FC-265S4C5", "CHF 995.00"],
+      ["FC-265S4C6", "CHF 895.00"],
+    ]);
+    expect(r.items[0]!.name).toBe("Classics Carree");
+    expect(r.items[0]!.product_url).toBe(
+      "https://frederiqueconstant.com/watches/collection/unisex/unisex_classics/unisex_classics_carree/fc-200lb2c6/",
+    );
+  });
+
+  it("takes the market from the selected country and the currency from the prices", () => {
+    expect(r.market).toBe("CH");
+    expect(r.currency).toBe("CHF");
+  });
+
+  it("maps GB to UK", () => {
+    const { document: d } = parseHTML(fixture("frederique-constant-listing-ch.html").replace(' selected>', '>').replace('value="GB"', 'value="GB" selected'));
+    expect(extract(d).market).toBe("UK");
+  });
+
+  it("falls back to JSON-LD Products when there is no gtm4wp data", () => {
+    const ld = {
+      "@context": "https://schema.org",
+      "@type": "ItemList",
+      itemListElement: [
+        { "@type": "ListItem", item: { "@type": "Product", sku: "A-1", name: "One", url: "https://x/1", offers: { price: "100", priceCurrency: "CHF" } } },
+        { "@type": "ListItem", item: { "@type": "Product", mpn: "B-2", name: "Two", offers: [{ price: 200, priceCurrency: "CHF" }] } },
+      ],
+    };
+    const { document: d } = parseHTML(`<html><body><script type="application/ld+json">${JSON.stringify(ld)}</script></body></html>`);
+    const x = extract(d);
+    expect(x.is_listing).toBe(true);
+    expect(x.items.map((i) => [i.ref, i.price_text])).toEqual([["A-1", "CHF 100"], ["B-2", "CHF 200"]]);
+  });
+
+  it("is not a listing on a single product page", () => {
+    const one = parseHTML(`<html><body><script type="application/ld+json">{"@type":"Product","sku":"A","offers":{"price":"1","priceCurrency":"CHF"}}</script></body></html>`);
+    expect(extract(one.document).is_listing).toBe(false);
+    const withRelated = fixture("frederique-constant-listing-ch.html").replace('class="archive woocommerce"', 'class="single-product woocommerce"');
+    expect(extract(parseHTML(withRelated).document).is_listing).toBe(false);
+  });
+
+  it("the collapsed bookmarklet is valid JavaScript", () => {
+    const code = decodeURIComponent(bookmarkletHref("https://prices.example.com")).replace(/^javascript:/, "");
+    expect(() => new Function(code)).not.toThrow();
+  });
+
+  it("is inlined in the bookmarklet and the capture page offers the table", () => {
+    expect(decodeURIComponent(bookmarkletHref("https://prices.example.com"))).toContain("function ttExtractListing");
+    expect(capturePage("https://prices.example.com")).toContain('id="lsave"');
+  });
+});
+
+describe("handleCaptureBatch", () => {
+  it("records one snapshot per row, adds unknown references, stores the page once", async () => {
+    const t = fcDb();
+    const r2 = fakeR2();
+    await insertWatchReference(t.d1, { brand_id: 100, slug: "frederique-constant/fc-200lb2c6", ref_code: "FC-200LB2C6", name: "Classics Carree" });
+    const r = await handleCaptureBatch(t.d1, r2.bucket, payload(), NOW);
+    if (!r.ok) throw new Error(r.error);
+    expect(r).toMatchObject({ saved: 2, failed: 0, market: "CH", currency: "CHF", dry_run: false });
+    expect(r.rows.map((x) => [x.ref, x.ok, x.new ?? false])).toEqual([["FC-200LB2C6", true, false], ["FC-265S4C5", true, true]]);
+    expect(r2.objects.size).toBe(1);
+    const snaps = t.raw.prepare(`SELECT amount_minor, source_url, method, source, evidence_key FROM price_snapshots ORDER BY id`).all();
+    expect(snaps).toEqual([
+      { amount_minor: 89_500, source_url: LISTING_URL, method: "manual", source: "brand:frederiqueconstant.com", evidence_key: r.evidence_key },
+      { amount_minor: 99_500, source_url: LISTING_URL, method: "manual", source: "brand:frederiqueconstant.com", evidence_key: r.evidence_key },
+    ]);
+    expect(t.raw.prepare(`SELECT name FROM watch_references WHERE ref_code = 'FC-265S4C5'`).get()).toEqual({ name: "Classics Index" });
+    const body = r2.objects.get(r.evidence_key!)!.body;
+    expect(body).toContain("listing</body>");
+    expect(body).toContain("https://frederiqueconstant.com/p/2/");
+  });
+
+  it("an unknown reference without create is refused for that row only", async () => {
+    const t = fcDb();
+    const r = await handleCaptureBatch(t.d1, fakeR2().bucket, payload({ rows: rows().map((x) => ({ ...x, create: 0 })) }), NOW);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.saved).toBe(0);
+    expect(r.rows[0]!.error).toMatch(/not registered/);
+    expect(t.raw.prepare(`SELECT COUNT(*) AS n FROM price_snapshots`).get()).toEqual({ n: 0 });
+  });
+
+  it("a bad row does not block the good ones", async () => {
+    const t = fcDb();
+    const bad = [
+      { ref: "FC-BAD", price_text: "no price here", name: "X", create: 1 },
+      { ref: "FC-GBP", price_text: "£ 500.00", name: "Y", create: 1 },
+      { ref: "", price_text: "CHF 1.00", name: "Z", create: 1 },
+      { ref: "FC-NONAME", price_text: "CHF 5.00", create: 1 },
+    ];
+    const r = await handleCaptureBatch(t.d1, fakeR2().bucket, payload({ rows: [...bad, ...rows()] }), NOW);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.saved).toBe(2);
+    expect(r.failed).toBe(4);
+    expect(r.rows.filter((x) => x.ok).map((x) => x.ref)).toEqual(["FC-200LB2C6", "FC-265S4C5"]);
+    expect(t.raw.prepare(`SELECT COUNT(*) AS n FROM price_snapshots`).get()).toEqual({ n: 2 });
+    expect(t.raw.prepare(`SELECT COUNT(*) AS n FROM watch_references WHERE ref_code IN ('FC-BAD','FC-GBP','FC-NONAME')`).get()).toEqual({ n: 0 });
+  });
+
+  it("a dry run reports which rows are new and writes nothing", async () => {
+    const t = fcDb();
+    const r2 = fakeR2();
+    await insertWatchReference(t.d1, { brand_id: 100, slug: "frederique-constant/fc-200lb2c6", ref_code: "FC-200LB2C6", name: "Classics Carree" });
+    const r = await handleCaptureBatch(t.d1, r2.bucket, payload({ dry_run: 1, rows: rows().map((x) => ({ ...x, create: 0 })) }), NOW);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.rows.map((x) => [x.ref, x.ok, !!x.new])).toEqual([["FC-200LB2C6", true, false], ["FC-265S4C5", true, true]]);
+    expect(r2.objects.size).toBe(0);
+    expect(t.raw.prepare(`SELECT COUNT(*) AS n FROM price_snapshots`).get()).toEqual({ n: 0 });
+  });
+
+  it("refuses more than the cap, other hosts, and a missing market", async () => {
+    const t = fcDb();
+    const many = Array.from({ length: MAX_BATCH_ROWS + 1 }, (_, i) => ({ ref: `FC-${i}`, price_text: "CHF 1.00", name: "n", create: 1 }));
+    expect(await handleCaptureBatch(t.d1, fakeR2().bucket, payload({ rows: many }), NOW)).toMatchObject({ ok: false, status: 413 });
+    expect(await handleCaptureBatch(t.d1, fakeR2().bucket, payload({ url: "https://example.com/x" }), NOW)).toMatchObject({ ok: false, status: 400 });
+    expect(await handleCaptureBatch(t.d1, fakeR2().bucket, payload({ market: null }), NOW)).toMatchObject({ ok: false, status: 400 });
+    const full = Array.from({ length: MAX_BATCH_ROWS }, (_, i) => ({ ref: `FC-${i}`, price_text: "CHF 1.00", name: "n", create: 1 }));
+    const ok = await handleCaptureBatch(t.d1, fakeR2().bucket, payload({ rows: full }), NOW);
+    expect(ok).toMatchObject({ ok: true, saved: MAX_BATCH_ROWS });
+  });
+});
+
+describe("POST /api/capture/batch", () => {
+  const TOKEN = "t".repeat(20);
+  const call = (t: ReturnType<typeof fcDb>, headers: Record<string, string>, body: unknown) =>
+    createApp().request(
+      "/api/capture/batch",
+      { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) },
+      { DB: t.d1, EVIDENCE: fakeR2().bucket, CAPTURE_TOKEN: TOKEN } as never,
+    );
+
+  it("needs the capture token", async () => {
+    const t = fcDb();
+    expect((await call(t, {}, payload())).status).toBe(401);
+    expect((await call(t, { authorization: "Bearer wrong-wrong-wrong-wrong" }, payload())).status).toBe(401);
+    expect(t.raw.prepare(`SELECT COUNT(*) AS n FROM price_snapshots`).get()).toEqual({ n: 0 });
+  });
+
+  it("saves with the token and answers per row", async () => {
+    const t = fcDb();
+    const res = await call(t, { authorization: `Bearer ${TOKEN}` }, payload());
+    expect(res.status).toBe(201);
+    const j = (await res.json()) as { ok: boolean; saved: number; rows: unknown[] };
+    expect(j).toMatchObject({ ok: true, saved: 2 });
+    expect(j.rows).toHaveLength(2);
+  });
+});
