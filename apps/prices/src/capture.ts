@@ -234,7 +234,7 @@ export type CaptureResult =
       evidence_key: string;
       run_id: number;
     }
-  | { ok: false; status: number; error: string; host?: string; brand_hint?: string | null };
+  | { ok: false; status: number; error: string; host?: string; brand_hint?: string | null; brand?: string };
 
 const COUNTRY_TO_MARKET: Record<string, MarketCode> = { ch: "CH", fr: "FR", gb: "UK", uk: "UK", us: "US" };
 
@@ -317,9 +317,9 @@ export async function handleCapture(
   let created = false;
   if (!ref) {
     if (!truthy(p.create)) {
-      return fail(404, `reference ${refCode} is not in watch_references for ${brandSlug}; send create=1 with brand and name to add it`);
+      return { ...fail(404, `reference ${refCode} is not in watch_references for ${brandSlug}; send create=1 with name to add it (brand defaults to ${brandSlug})`), brand: brandSlug };
     }
-    if (!p.brand || !p.name?.trim()) return fail(400, "create=1 needs brand and name");
+    if (!p.name?.trim()) return fail(400, "create=1 needs name");
     try {
       normaliseRefCode(refCode);
     } catch {

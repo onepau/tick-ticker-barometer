@@ -167,7 +167,7 @@ Use it only on a brand's own site, on a page you have opened yourself, never on 
 <label for="tax">Tax wording on the page</label><input id="tax">
 <p id="size"></p>
 <label><input id="create" type="checkbox" style="width:auto"> Add this reference (not yet in the list)</label>
-<div class="row"><div><label for="brand">Brand slug</label><input id="brand" placeholder="rolex"></div><div><label for="name">Name</label><input id="name" placeholder="Submariner Date"></div></div>
+<div class="row"><div><label for="brand">Brand slug (filled in from the site; edit only to override)</label><input id="brand" placeholder="rolex"></div><div><label for="name">Name</label><input id="name" placeholder="Submariner Date"></div></div>
 <label for="family">Family (optional)</label><input id="family" placeholder="Submariner">
 <label for="paste">Or paste the data the bookmarklet copied</label><textarea id="paste"></textarea>
 <button id="sbtn" type="submit">Save capture</button>
@@ -187,7 +187,7 @@ Use it only on a brand's own site, on a page you have opened yourself, never on 
   $('sgo').addEventListener('click',function(){
     var slug=$('spick').value; if(!slug){ $('out').innerHTML='<span class="bad">Pick the brand first.</span>'; return; }
     if(!$('sok').checked){ $('out').innerHTML='<span class="bad">Tick that this is the brand\\'s own official site.</span>'; return; }
-    confirm={brand:slug,official:true}; $('site').hidden=true; var go=pendingRetry; pendingRetry=null; if(go) go(); });
+    confirm={brand:slug,official:true}; if(!$('brand').value) $('brand').value=slug; $('site').hidden=true; var go=pendingRetry; pendingRetry=null; if(go) go(); });
   function post(extra){
     var rows=[]; lrows.forEach(function(r,i){ if(!(extra&&extra.dry)&&!$('c'+i).checked) return; rows.push({ref:r.ref,price_text:r.price_text,name:r.name,product_url:r.product_url,create:r.isNew?1:0}); });
     var body={url:payload.url,html:payload.html,title:payload.title,market:$('lmarket').value||null,tax_text:$('ltax').value,rows:rows,dry_run:extra&&extra.dry?1:0,brand_name:payload.brand_name||null,confirm_site:confirm};
@@ -244,7 +244,7 @@ Use it only on a brand's own site, on a page you have opened yourself, never on 
     $('out').textContent='Sending…';
     fetch('/api/capture',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(body)})
       .then(function(r){return r.json().then(function(j){return [r.status,j]})})
-      .then(function(x){ var j=x[1]; if(x[0]===409&&j.error==='unknown_site'){ saving=false; $('sbtn').disabled=false; unknownSite(j,function(){ $('f').dispatchEvent(new Event('submit',{cancelable:true})) }); return; } if(j.ok){ $('sbtn').textContent='Saved – reload the brand page to capture again'; } else { saving=false; $('sbtn').disabled=false; } $('out').innerHTML=j.ok?'<span class="ok">Saved.</span>':'<span class="bad">Not saved.</span>'; $('out').appendChild(document.createTextNode('\\n'+JSON.stringify(j,null,2))); })
+      .then(function(x){ var j=x[1]; if(j.brand&&!$('brand').value) $('brand').value=j.brand; if(j.ok&&j.reference&&!$('brand').value) $('brand').value=String(j.reference).split('/')[0]; if(x[0]===409&&j.error==='unknown_site'){ saving=false; $('sbtn').disabled=false; unknownSite(j,function(){ $('f').dispatchEvent(new Event('submit',{cancelable:true})) }); return; } if(j.ok){ $('sbtn').textContent='Saved – reload the brand page to capture again'; } else { saving=false; $('sbtn').disabled=false; } $('out').innerHTML=j.ok?'<span class="ok">Saved.</span>':'<span class="bad">Not saved.</span>'; $('out').appendChild(document.createTextNode('\\n'+JSON.stringify(j,null,2))); })
       .catch(function(e){ saving=false; $('sbtn').disabled=false; $('out').textContent='Failed: '+e; });
   });
 })();

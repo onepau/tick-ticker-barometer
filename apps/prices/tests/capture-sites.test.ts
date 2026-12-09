@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseHTML } from "linkedom";
 import { migrationSql } from "../../../packages/shared/tests/d1-shim.ts";
@@ -542,5 +543,37 @@ describe("bookmarklet brand hint", () => {
       brandName(ld({ "@type": "Product", manufacturer: { name: "Gamma" } })),
     ).toBe("Gamma");
     expect(brandName(ld({ "@type": "Organization", name: "Nope" }))).toBe("");
+  });
+});
+
+describe("brand defaults to the resolved site", () => {
+  it("creates a new reference on a confirmed host with no brand typed", async () => {
+    const t = db();
+    brand(t, "acme", null);
+    const confirm_site = { brand: "acme", official: true };
+    const r = await handleCapture(t.d1, fakeR2().bucket, page("n.com", { confirm_site, brand: undefined }), NOW);
+    expect(r).toMatchObject({ ok: true, reference: "acme/x-1", created: true });
+    const again = await handleCapture(t.d1, fakeR2().bucket, page("n.com", { ref: "X-2", brand: undefined }), NOW);
+    expect(again).toMatchObject({ ok: true, created: true });
+  });
+
+  it("still refuses a brand that contradicts the site, and a missing name", async () => {
+    const t = db();
+    brand(t, "acme", "https://acme.com");
+    expect(await handleCapture(t.d1, fakeR2().bucket, page("acme.com", { brand: "rolex" }), NOW)).toMatchObject({ ok: false, status: 400 });
+    expect(await handleCapture(t.d1, fakeR2().bucket, page("acme.com", { brand: undefined, name: "" }), NOW)).toMatchObject({ ok: false, status: 400, error: "create=1 needs name" });
+    expect(await handleCapture(t.d1, fakeR2().bucket, page("acme.com", { create: 0, brand: undefined }), NOW)).toMatchObject({ ok: false, status: 404, brand: "acme" });
+  });
+});
+
+describe("wrangler routes", () => {
+  it("every /api route in app.ts has a route pattern in wrangler.toml", () => {
+    const toml = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
+    const patterns = [...toml.matchAll(/pattern = "prices\.tick-ticker\.com([^"]*)"/g)].map((m) => m[1]!);
+    const covered = (path: string) => patterns.some((p) => (p.endsWith("*") ? path.startsWith(p.slice(0, -1)) : path === p));
+    const src = readFileSync(new URL("../src/app.ts", import.meta.url), "utf8");
+    const paths = [...src.matchAll(/app\.(?:get|post|put|delete)\("(\/[^"]*)"/g)].map((m) => m[1]!);
+    expect(paths).toContain("/api/brands");
+    for (const path of paths) expect(covered(path), path).toBe(true);
   });
 });

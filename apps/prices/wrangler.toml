@@ -23,6 +23,7 @@ routes = [
   { pattern = "prices.tick-ticker.com/bookmarklet.txt", zone_name = "tick-ticker.com" },
   { pattern = "prices.tick-ticker.com/health", zone_name = "tick-ticker.com" },
   { pattern = "prices.tick-ticker.com/api/capture*", zone_name = "tick-ticker.com" },
+  { pattern = "prices.tick-ticker.com/api/brands*", zone_name = "tick-ticker.com" },
   { pattern = "prices.tick-ticker.com/api/run*", zone_name = "tick-ticker.com" },
   { pattern = "prices.tick-ticker.com/api/report*", zone_name = "tick-ticker.com" },
 ]
