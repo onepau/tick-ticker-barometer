@@ -59,7 +59,8 @@ const CLIENT = String.raw`
     if (n["@graph"]) walk(n["@graph"]);
     var t = n["@type"];
     if (t === "Product" || (Array.isArray(t) && t.indexOf("Product") >= 0)) {
-      if (!ref && (n.mpn || n.sku)) ref = String(n.mpn || n.sku);
+      var mc = n.mpn || n.sku || (typeof n.model === "string" ? n.model : "");
+      if (!ref && mc) ref = String(mc);
       var o = Array.isArray(n.offers) ? n.offers[0] : n.offers;
       if (o && o.price && !price) { price = String(o.price); cur = o.priceCurrency || ""; }
     }
@@ -135,7 +136,7 @@ textarea{height:5rem}button{margin-top:1rem;padding:.5rem 1rem;font:inherit}.row
 </style></head><body>
 <h1>Price capture</h1>
 <p>Drag this to the bookmarks bar: <a class="bm" href="${esc(href)}">tick-ticker capture</a>.
-Use it only on a brand page you have opened yourself (see MANUAL_HOSTS: Rolex, Panerai, Breguet, Blancpain, Frédérique Constant, Favre Leuba).</p>
+Use it only on a brand page you have opened yourself (see MANUAL_HOSTS: Rolex, Panerai, Breguet, Blancpain, Frédérique Constant, Favre Leuba, Girard-Perregaux).</p>
 <p><b>Product page:</b> it reads the reference and price, you confirm them, and this page sends them with a copy of the page as evidence.<br>
 <b>Collection page</b> that shows many watches with reference and price (for example a Frédérique Constant collection, with the country you want selected): one click collects every watch. This page then shows a table; untick rows you do not want (rows on sale start unticked: we record list prices), check the market, and press Save once. Rows marked <i>new</i> are added to the list with the name from the card. Do one collection page per market.</p>
 <div id="listing" hidden>

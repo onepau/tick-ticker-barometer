@@ -51,7 +51,7 @@ function ttExtractListing(doc) {
     if (t === "Product" || (Array.isArray(t) && t.indexOf("Product") >= 0)) {
       var o = Array.isArray(n.offers) ? n.offers[0] : n.offers;
       if (o && o.price != null && o.price !== "") {
-        add(n.mpn || n.sku, (o.priceCurrency || "") + " " + o.price, n.name, n.url || o.url);
+        add(n.mpn || n.sku || (typeof n.model === "string" ? n.model : ""), (o.priceCurrency || "") + " " + o.price, n.name, n.url || o.url);
       }
     }
   }
@@ -67,6 +67,12 @@ function ttExtractListing(doc) {
     var opt = sel.querySelector("option[selected]");
     market = String((opt && opt.getAttribute("value")) || sel.value || "").toUpperCase();
     if (market === "GB") market = "UK";
+  }
+  if (!market) {
+    var path = (doc.location && doc.location.pathname) || "";
+    if (!path) { var canon = doc.querySelector('link[rel="canonical"]'); path = canon ? String(canon.getAttribute("href") || "").replace(/^https?:\/\/[^\/]+/, "") : ""; }
+    var lm = path.toLowerCase().match(/^\/[a-z]{2}-([a-z]{2})(?:\/|$)/);
+    if (lm) market = { ch: "CH", fr: "FR", gb: "UK", uk: "UK", us: "US" }[lm[1]] || "";
   }
   var currency = "";
   for (var q = 0; q < items.length && !currency; q++) {
