@@ -12,6 +12,29 @@
 // two or more products and is not itself a product page.
 
 export const LISTING_EXTRACT_SRC = String.raw`
+function ttBrandName(doc) {
+  var found = "";
+  function nameOf(v) {
+    if (!v) return "";
+    if (typeof v === "string") return v;
+    if (Array.isArray(v)) return nameOf(v[0]);
+    return typeof v.name === "string" ? v.name : "";
+  }
+  function walk(n) {
+    if (!n || typeof n !== "object" || found) return;
+    if (Array.isArray(n)) { for (var k = 0; k < n.length; k++) walk(n[k]); return; }
+    if (n["@graph"]) walk(n["@graph"]);
+    if (n.itemListElement) walk(n.itemListElement);
+    if (n.item && typeof n.item === "object") walk(n.item);
+    var t = n["@type"];
+    if (t === "Product" || (Array.isArray(t) && t.indexOf("Product") >= 0)) found = nameOf(n.brand) || nameOf(n.manufacturer);
+  }
+  var ld = doc.querySelectorAll('script[type="application/ld+json"]');
+  for (var j = 0; j < ld.length && !found; j++) {
+    try { walk(JSON.parse(ld[j].textContent)); } catch (e) {}
+  }
+  return String(found).replace(/\s+/g, " ").trim().slice(0, 100);
+}
 function ttExtractListing(doc) {
   var items = [], seen = {};
   function clean(s) {
@@ -79,6 +102,6 @@ function ttExtractListing(doc) {
     var cm = items[q].price_text.match(/\b(CHF|EUR|GBP|USD)\b/) || items[q].price_text.match(/([€£$])/);
     if (cm) currency = { "€": "EUR", "£": "GBP", "$": "USD" }[cm[1]] || cm[1];
   }
-  return { is_listing: items.length >= 2 && !isProductPage, items: items, market: market, currency: currency };
+  return { is_listing: items.length >= 2 && !isProductPage, items: items, market: market, currency: currency, brand_name: ttBrandName(doc) };
 }
 `;

@@ -92,7 +92,7 @@ describe("handleCapture", () => {
     expect(r).toMatchObject({ ok: true, reference: "rolex/126610ln" });
   });
 
-  it("rejects a reference not in watch_references unless create=1 with brand and name", async () => {
+  it("rejects a reference not in watch_references unless create=1 with a name", async () => {
     const t = seededDb();
     const page =
       "https://www.panerai.com/ch/en/collections/watch-collection/luminor/pam01707-luminor-marina.html";

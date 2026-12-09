@@ -45,7 +45,7 @@ const CLIENT = String.raw`
   if (L.is_listing) {
     handOver({
       kind: "listing", url: u, html: document.documentElement.outerHTML, items: L.items, market: L.market,
-      currency: L.currency, title: document.title, captured_at: new Date().toISOString()
+      currency: L.currency, brand_name: L.brand_name, title: document.title, captured_at: new Date().toISOString()
     });
     return;
   }
@@ -85,7 +85,7 @@ const CLIENT = String.raw`
   if (price === null) return;
   var payload = {
     url: u, html: document.documentElement.outerHTML, ref: ref.trim(), price_text: price.trim(),
-    tax_text: tax, title: document.title, captured_at: new Date().toISOString()
+    tax_text: tax, brand_name: ttBrandName(document), title: document.title, captured_at: new Date().toISOString()
   };
   handOver(payload);
 })();
@@ -136,9 +136,17 @@ textarea{height:5rem}button{margin-top:1rem;padding:.5rem 1rem;font:inherit}.row
 </style></head><body>
 <h1>Price capture</h1>
 <p>Drag this to the bookmarks bar: <a class="bm" href="${esc(href)}">tick-ticker capture</a>.
-Use it only on a brand page you have opened yourself (see MANUAL_HOSTS: Rolex, Panerai, Breguet, Blancpain, Frédérique Constant, Favre Leuba, Girard-Perregaux).</p>
+Use it only on a brand's own site, on a page you have opened yourself, never on a retailer. A site the registry already knows (its website, or one you confirmed before) is captured directly. On a new site this page first asks you to pick the brand and tick <i>This is the brand's own official site, not a retailer</i>; it remembers the site afterwards.</p>
 <p><b>Product page:</b> it reads the reference and price, you confirm them, and this page sends them with a copy of the page as evidence.<br>
 <b>Collection page</b> that shows many watches with reference and price (for example a Frédérique Constant collection, with the country you want selected): one click collects every watch. This page then shows a table; untick rows you do not want (rows on sale start unticked: we record list prices), check the market, and press Save once. Rows marked <i>new</i> are added to the list with the name from the card. Do one collection page per market.</p>
+<div id="site" hidden>
+<h2>New site</h2>
+<p>This page is on <b id="shost"></b>, which is not a known brand site yet. Nothing has been saved.</p>
+<label for="sq">Brand</label><input id="sq" autocomplete="off" placeholder="search by name">
+<select id="spick" size="5"></select>
+<label style="color:var(--fg)"><input id="sok" type="checkbox" style="width:auto"> This is the brand's own official site, not a retailer</label>
+<button id="sgo" type="button">Confirm and save</button>
+</div>
 <div id="listing" hidden>
 <h2>Collection page</h2>
 <p id="lurl" style="word-break:break-all"></p>
@@ -159,7 +167,7 @@ Use it only on a brand page you have opened yourself (see MANUAL_HOSTS: Rolex, P
 <label for="tax">Tax wording on the page</label><input id="tax">
 <p id="size"></p>
 <label><input id="create" type="checkbox" style="width:auto"> Add this reference (not yet in the list)</label>
-<div class="row"><div><label for="brand">Brand slug</label><input id="brand" placeholder="rolex"></div><div><label for="name">Name</label><input id="name" placeholder="Submariner Date"></div></div>
+<div class="row"><div><label for="brand">Brand slug (filled in from the site; edit only to override)</label><input id="brand" placeholder="rolex"></div><div><label for="name">Name</label><input id="name" placeholder="Submariner Date"></div></div>
 <label for="family">Family (optional)</label><input id="family" placeholder="Submariner">
 <label for="paste">Or paste the data the bookmarklet copied</label><textarea id="paste"></textarea>
 <button id="sbtn" type="submit">Save capture</button>
@@ -169,12 +177,20 @@ Use it only on a brand page you have opened yourself (see MANUAL_HOSTS: Rolex, P
 (function(){
   var payload=null, $=function(id){return document.getElementById(id)};
   try{ $('token').value=localStorage.getItem('tt-capture-token')||'' }catch(e){}
-  var lrows=[], checked=false, saving=false;
+  var lrows=[], checked=false, saving=false, confirm=null;
   function esc(t){ return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]}) }
   function tokenOf(){ return ($('ltoken').value||$('token').value).trim() }
+  function brandSearch(q){ return fetch('/api/brands?q='+encodeURIComponent(q),{headers:{authorization:'Bearer '+tokenOf()}}).then(function(r){return r.json()}).then(function(j){ var sel=$('spick'); sel.innerHTML=''; (j.brands||[]).forEach(function(b){ var o=document.createElement('option'); o.value=b.slug; o.textContent=b.name+(b.website?' ('+b.website+')':''); sel.appendChild(o); }); if(sel.options.length) sel.selectedIndex=0; }); }
+  function unknownSite(j,again){ $('site').hidden=false; $('shost').textContent=j.host||''; $('sq').value=j.brand_hint||$('sq').value||''; $('sok').checked=false; $('sgo').disabled=false; $('out').textContent=''; pendingRetry=again; if(tokenOf()&&$('sq').value) brandSearch($('sq').value).catch(function(){}); }
+  var pendingRetry=null;
+  $('sq').addEventListener('input',function(){ if(tokenOf()) brandSearch($('sq').value).catch(function(){}); });
+  $('sgo').addEventListener('click',function(){
+    var slug=$('spick').value; if(!slug){ $('out').innerHTML='<span class="bad">Pick the brand first.</span>'; return; }
+    if(!$('sok').checked){ $('out').innerHTML='<span class="bad">Tick that this is the brand\\'s own official site.</span>'; return; }
+    confirm={brand:slug,official:true}; if(!$('brand').value) $('brand').value=slug; $('site').hidden=true; var go=pendingRetry; pendingRetry=null; if(go) go(); });
   function post(extra){
     var rows=[]; lrows.forEach(function(r,i){ if(!(extra&&extra.dry)&&!$('c'+i).checked) return; rows.push({ref:r.ref,price_text:r.price_text,name:r.name,product_url:r.product_url,create:r.isNew?1:0}); });
-    var body={url:payload.url,html:payload.html,title:payload.title,market:$('lmarket').value||null,tax_text:$('ltax').value,rows:rows,dry_run:extra&&extra.dry?1:0};
+    var body={url:payload.url,html:payload.html,title:payload.title,market:$('lmarket').value||null,tax_text:$('ltax').value,rows:rows,dry_run:extra&&extra.dry?1:0,brand_name:payload.brand_name||null,confirm_site:confirm};
     var token=tokenOf(); try{ localStorage.setItem('tt-capture-token',token) }catch(e){}
     return fetch('/api/capture/batch',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(body)})
       .then(function(r){return r.json().then(function(j){return [r.status,j]})});
@@ -186,7 +202,7 @@ Use it only on a brand page you have opened yourself (see MANUAL_HOSTS: Rolex, P
   }
   function check(){
     if(!payload||payload.kind!=='listing'||!tokenOf()) return Promise.resolve();
-    return post({dry:1}).then(function(x){ var j=x[1]; if(!j.ok||!j.rows){ $('out').textContent='Check failed: '+(j.error||x[0]); return; }
+    return post({dry:1}).then(function(x){ var j=x[1]; if(x[0]===409&&j.error==='unknown_site'){ unknownSite(j,function(){ check().catch(function(){}) }); return; } if(!j.ok||!j.rows){ $('out').textContent='Check failed: '+(j.error||x[0]); return; }
       var map={}; j.rows.forEach(function(s){ map[s.ref]=s });
       lrows.forEach(function(r,i){ var s=map[r.ref]; r.isNew=!!(s&&s.new); if(s&&s.left_out){ var e=$('c'+i); if(e) e.checked=false; } }); checked=true;
       render(lrows.map(function(r){return map[r.ref]})); $('out').textContent=''; })
@@ -203,7 +219,8 @@ Use it only on a brand page you have opened yourself (see MANUAL_HOSTS: Rolex, P
     if(!tokenOf()){ $('out').innerHTML='<span class="bad">Enter the capture token first.</span>'; return; }
     saving=true; $('lsave').disabled=true;
     $('out').textContent='Sending…';
-    (checked?Promise.resolve():check()).then(function(){ return post(); }).then(function(x){ var j=x[1];
+    (checked?Promise.resolve():check()).then(function(){ if(!checked&&!confirm) return [0,{unknownPending:1}]; return post(); }).then(function(x){ var j=x[1]; if(j.unknownPending){ saving=false; $('lsave').disabled=false; return; }
+      if(x[0]===409&&j.error==='unknown_site'){ saving=false; $('lsave').disabled=false; unknownSite(j,function(){ $('lsave').click() }); return; }
       if(!j.ok||!j.rows){ saving=false; $('lsave').disabled=false; $('out').innerHTML='<span class="bad">Not saved: '+esc(j.error||x[0])+'</span>'; return; }
       if(!j.saved){ saving=false; $('lsave').disabled=false; } else { $('lsave').textContent='Saved – reload the brand page to capture again'; }
       var map={}; j.rows.forEach(function(s){ map[s.ref]=s });
@@ -222,12 +239,12 @@ Use it only on a brand page you have opened yourself (see MANUAL_HOSTS: Rolex, P
     if(!payload){ $('out').innerHTML='<span class="bad">No page data yet: use the bookmarklet on a brand page.</span>'; return; }
     var token=$('token').value.trim(); try{ localStorage.setItem('tt-capture-token',token) }catch(e){}
     var body=Object.assign({},payload,{ref:$('ref').value,price_text:$('price').value,tax_text:$('tax').value,market:$('market').value||null,
-      create:$('create').checked?1:0,brand:$('brand').value||null,name:$('name').value||null,family:$('family').value||null});
+      brand_name:payload.brand_name||null,confirm_site:confirm,create:$('create').checked?1:0,brand:$('brand').value||null,name:$('name').value||null,family:$('family').value||null});
     saving=true; $('sbtn').disabled=true;
     $('out').textContent='Sending…';
     fetch('/api/capture',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(body)})
       .then(function(r){return r.json().then(function(j){return [r.status,j]})})
-      .then(function(x){ var j=x[1]; if(j.ok){ $('sbtn').textContent='Saved – reload the brand page to capture again'; } else { saving=false; $('sbtn').disabled=false; } $('out').innerHTML=j.ok?'<span class="ok">Saved.</span>':'<span class="bad">Not saved.</span>'; $('out').appendChild(document.createTextNode('\\n'+JSON.stringify(j,null,2))); })
+      .then(function(x){ var j=x[1]; if(j.brand&&!$('brand').value) $('brand').value=j.brand; if(j.ok&&j.reference&&!$('brand').value) $('brand').value=String(j.reference).split('/')[0]; if(x[0]===409&&j.error==='unknown_site'){ saving=false; $('sbtn').disabled=false; unknownSite(j,function(){ $('f').dispatchEvent(new Event('submit',{cancelable:true})) }); return; } if(j.ok){ $('sbtn').textContent='Saved – reload the brand page to capture again'; } else { saving=false; $('sbtn').disabled=false; } $('out').innerHTML=j.ok?'<span class="ok">Saved.</span>':'<span class="bad">Not saved.</span>'; $('out').appendChild(document.createTextNode('\\n'+JSON.stringify(j,null,2))); })
       .catch(function(e){ saving=false; $('sbtn').disabled=false; $('out').textContent='Failed: '+e; });
   });
 })();

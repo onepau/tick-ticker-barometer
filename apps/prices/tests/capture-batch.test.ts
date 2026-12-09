@@ -187,7 +187,7 @@ describe("handleCaptureBatch", () => {
     const t = fcDb();
     const many = Array.from({ length: MAX_BATCH_ROWS + 1 }, (_, i) => ({ ref: `FC-${i}`, price_text: "CHF 1.00", name: "n", create: 1 }));
     expect(await handleCaptureBatch(t.d1, fakeR2().bucket, payload({ rows: many }), NOW)).toMatchObject({ ok: false, status: 413 });
-    expect(await handleCaptureBatch(t.d1, fakeR2().bucket, payload({ url: "https://example.com/x" }), NOW)).toMatchObject({ ok: false, status: 400 });
+    expect(await handleCaptureBatch(t.d1, fakeR2().bucket, payload({ url: "https://example.com/x" }), NOW)).toMatchObject({ ok: false, status: 409, error: "unknown_site" });
     expect(await handleCaptureBatch(t.d1, fakeR2().bucket, payload({ market: null }), NOW)).toMatchObject({ ok: false, status: 400 });
     const full = Array.from({ length: MAX_BATCH_ROWS }, (_, i) => ({ ref: `FC-${i}`, price_text: "CHF 1.00", name: "n", create: 1 }));
     const ok = await handleCaptureBatch(t.d1, fakeR2().bucket, payload({ rows: full }), NOW);
