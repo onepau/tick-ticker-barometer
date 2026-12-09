@@ -87,6 +87,21 @@ describe("listing extraction (the bookmarklet's own code, run on a fixture DOM)"
   });
 });
 
+describe("listing extraction: JSON-LD Products with the reference in model (Girard-Perregaux)", () => {
+  const { document } = parseHTML(fixture("girard-perregaux-listing-ch.html"));
+  const r = extract(document);
+  it("reads model as the reference, the JSON-LD price, and the market from the en-ch address", () => {
+    expect(r.is_listing).toBe(true);
+    expect(r.items.map((i) => [i.ref, i.price_text, i.name])).toEqual([
+      ["81006-11-2010-1CM", "CHF 17700", "Laureato Fifty 36mm"],
+      ["81006-11-3737-1CM", "CHF 17700", "Laureato Fifty 36mm"],
+      ["81010-11-3684-1GM", "CHF 16000", "Laureato 42mm Aventurine"],
+    ]);
+    expect(r.market).toBe("CH");
+    expect(r.currency).toBe("CHF");
+  });
+});
+
 describe("handleCaptureBatch", () => {
   it("skips rows whose reference is inactive (left out) and saves the rest", async () => {
     const t = fcDb();

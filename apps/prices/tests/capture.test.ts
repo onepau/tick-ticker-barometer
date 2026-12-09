@@ -207,6 +207,8 @@ describe("handleCapture", () => {
     expect(MANUAL_HOSTS["www.favreleuba.com"]).toBe("favre-leuba");
     expect(MANUAL_HOSTS["frederiqueconstant.com"]).toBe("frederique-constant");
     expect(MANUAL_HOSTS["favreleuba.com"]).toBe("favre-leuba");
+    expect(MANUAL_HOSTS["www.girard-perregaux.com"]).toBe("girard-perregaux");
+    expect(MANUAL_HOSTS["girard-perregaux.com"]).toBe("girard-perregaux");
     expect(MANUAL_HOSTS["www.franckmuller.com"]).toBeUndefined();
   });
 

@@ -41,6 +41,9 @@ export const MANUAL_HOSTS: Record<string, string> = {
   // Frédérique Constant serves its shop without www (Paul, 9 Dec 2026); accept both forms.
   "frederiqueconstant.com": "frederique-constant",
   "favreleuba.com": "favre-leuba",
+  // Girard-Perregaux (9 Dec 2026): JSON-LD Product gives the reference as "model".
+  "www.girard-perregaux.com": "girard-perregaux",
+  "girard-perregaux.com": "girard-perregaux",
 };
 
 export const MAX_HTML_BYTES = 8 * 1024 * 1024;
