@@ -17,11 +17,13 @@ function ttExtractListing(doc) {
   function clean(s) {
     return String(s == null ? "" : s).replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
   }
-  function add(ref, price, name, url) {
+  function add(ref, price, name, url, sale) {
     ref = clean(ref);
     if (!ref || seen[ref]) return;
     seen[ref] = 1;
-    items.push({ ref: ref, price_text: clean(price), name: clean(name), product_url: String(url || "") });
+    var it = { ref: ref, price_text: clean(price), name: clean(name), product_url: String(url || "") };
+    if (sale) it.on_sale = true;
+    items.push(it);
   }
   var body = doc.body;
   var bodyClass = body ? " " + (body.getAttribute("class") || "") + " " : "";
@@ -34,9 +36,10 @@ function ttExtractListing(doc) {
     if (!d) continue;
     var card = nodes[i].closest ? nodes[i].closest("li") : null;
     if (!card) card = nodes[i].parentNode;
-    var pe = card && (card.querySelector(".price ins .amount") || card.querySelector(".price .amount") || card.querySelector(".price"));
+    var del = card && card.querySelector(".price del .amount");
+    var pe = del || (card && (card.querySelector(".price .amount") || card.querySelector(".price")));
     var link = card && card.querySelector("a[href]");
-    add(d.sku || d.id || d.item_id, pe ? pe.textContent : "", d.item_name, d.productlink || (link && link.getAttribute("href")));
+    add(d.sku || d.id || d.item_id, pe ? pe.textContent : "", d.item_name, d.productlink || (link && link.getAttribute("href")), !!del);
   }
   function walk(n) {
     if (!n || typeof n !== "object") return;

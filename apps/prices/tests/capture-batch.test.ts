@@ -35,7 +35,9 @@ describe("listing extraction (the bookmarklet's own code, run on a fixture DOM)"
       ["FC-200LB2C6", "CHF 895.00"],
       ["FC-265S4C5", "CHF 995.00"],
       ["FC-265S4C6", "CHF 895.00"],
+      ["FC-SALE-1", "CHF 1,200.00"],
     ]);
+    expect(r.items.filter((i) => (i as { on_sale?: boolean }).on_sale).map((i) => i.ref)).toEqual(["FC-SALE-1"]);
     expect(r.items[0]!.name).toBe("Classics Carree");
     expect(r.items[0]!.product_url).toBe(
       "https://frederiqueconstant.com/watches/collection/unisex/unisex_classics/unisex_classics_carree/fc-200lb2c6/",
@@ -178,5 +180,64 @@ describe("POST /api/capture/batch", () => {
     const j = (await res.json()) as { ok: boolean; saved: number; rows: unknown[] };
     expect(j).toMatchObject({ ok: true, saved: 2 });
     expect(j.rows).toHaveLength(2);
+  });
+});
+
+describe("capture page script", () => {
+  function run(items: object[], fetchImpl: () => Promise<unknown>) {
+    const html = capturePage("https://prices.example.com");
+    const script = html.match(/<script>([\s\S]*)<\/script>/)![1]!;
+    const { document } = parseHTML(html.replace(/<script>[\s\S]*<\/script>/, ""));
+    // linkedom keeps checked/value as attributes only; give the elements the live properties a browser has.
+    const inputProto = Object.getPrototypeOf(document.createElement("input"));
+    Object.defineProperty(inputProto, "checked", {
+      configurable: true,
+      get(this: Element) { return this.hasAttribute("checked"); },
+      set(this: Element, v: boolean) { if (v) this.setAttribute("checked", ""); else this.removeAttribute("checked"); },
+    });
+    const selectProto = Object.getPrototypeOf(document.createElement("select"));
+    Object.defineProperty(selectProto, "value", {
+      configurable: true,
+      get(this: Element) { return this.getAttribute("data-v") ?? ""; },
+      set(this: Element, v: string) { this.setAttribute("data-v", v); },
+    });
+    const listeners: Record<string, (ev: unknown) => void> = {};
+    const win = { opener: null, addEventListener: (t: string, f: (ev: unknown) => void) => (listeners[t] = f) };
+    new Function("document", "window", "localStorage", "fetch", script)(
+      document, win, { getItem: () => "tok", setItem() {} }, fetchImpl,
+    );
+    listeners.message!({ source: win.opener, data: { type: "tt-capture", payload: { kind: "listing", url: LISTING_URL, html: "<p>x</p>", market: "CH", items } } });
+    return document;
+  }
+  const items = [
+    { ref: "A", name: "a", price_text: "CHF 1.00", product_url: "" },
+    { ref: "S", name: "s", price_text: "CHF 2.00", product_url: "", on_sale: true },
+  ];
+  const ok = (body: object) => Promise.resolve({ status: 200, json: () => Promise.resolve(body) });
+
+  it("starts sale rows unticked with a note", () => {
+    const d = run(items, () => ok({ ok: true, rows: [] }));
+    expect((d.getElementById("c0") as unknown as { checked: boolean }).checked).toBe(true);
+    expect((d.getElementById("c1") as unknown as { checked: boolean }).checked).toBe(false);
+    expect(d.getElementById("lt")!.textContent).toContain("sale – check");
+  });
+
+  it("disables Save while sending and after a save, and re-enables on a network error", async () => {
+    let calls = 0;
+    const d = run(items, () => {
+      calls++;
+      return calls === 2 ? Promise.reject(new Error("offline")) : ok({ ok: true, saved: 1, failed: 0, rows: [{ ref: "A", ok: true }] });
+    });
+    const btn = d.getElementById("lsave") as unknown as { disabled: boolean; textContent: string; click(): void };
+    (d.getElementById("lmarket") as unknown as { value: string }).value = "CH";
+    btn.click();
+    expect(btn.disabled).toBe(true);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(btn.disabled).toBe(false);
+    btn.click();
+    btn.click();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(btn.disabled).toBe(true);
+    expect(btn.textContent).toContain("reload the brand page");
   });
 });
