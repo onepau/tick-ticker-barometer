@@ -30,6 +30,11 @@ export const MANUAL_HOSTS: Record<string, string> = {
   // Captured through Bucherer; a manual capture here makes those prices countable.
   "www.breguet.com": "breguet",
   "www.blancpain.com": "blancpain",
+  // Both answer an automated visit with a Cloudflare challenge (HTTP 403, 9 Dec 2026).
+  // Whether they show prices to a person is for Paul to confirm; nothing is captured
+  // until he uses the bookmarklet there.
+  "www.frederiqueconstant.com": "frederique-constant",
+  "www.favreleuba.com": "favre-leuba",
 };
 
 export const MAX_HTML_BYTES = 8 * 1024 * 1024;
