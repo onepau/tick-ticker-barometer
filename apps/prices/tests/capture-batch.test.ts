@@ -88,6 +88,19 @@ describe("listing extraction (the bookmarklet's own code, run on a fixture DOM)"
 });
 
 describe("handleCaptureBatch", () => {
+  it("skips rows whose reference is inactive (left out) and saves the rest", async () => {
+    const t = fcDb();
+    await insertWatchReference(t.d1, { brand_id: 100, slug: "frederique-constant/fc-200lb2c6", ref_code: "FC-200LB2C6", name: "Classics Carree" });
+    t.raw.prepare(`UPDATE watch_references SET active = 0 WHERE ref_code = 'FC-200LB2C6'`).run();
+    const dry = await handleCaptureBatch(t.d1, fakeR2().bucket, payload({ dry_run: 1 }), NOW);
+    if (!dry.ok) throw new Error(dry.error);
+    expect(dry.rows[0]).toMatchObject({ ref: "FC-200LB2C6", ok: false, left_out: true });
+    const r = await handleCaptureBatch(t.d1, fakeR2().bucket, payload(), NOW);
+    if (!r.ok) throw new Error(r.error);
+    expect(r).toMatchObject({ saved: 1, failed: 1 });
+    expect(t.raw.prepare(`SELECT COUNT(*) AS n FROM price_snapshots s JOIN watch_references r ON r.id = s.reference_id WHERE r.ref_code = 'FC-200LB2C6'`).get()).toEqual({ n: 0 });
+  });
+
   it("stores the listing address without analytics parameters", async () => {
     const t = fcDb();
     const r = await handleCaptureBatch(t.d1, fakeR2().bucket, payload({ url: `${LISTING_URL}&_gl=1*abc*_ga*MTIz&utm_source=news` }), NOW);

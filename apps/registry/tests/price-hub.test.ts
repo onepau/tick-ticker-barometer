@@ -45,6 +45,17 @@ describe("price hub pages", () => {
     });
   });
 
+  describe("inactive references", () => {
+    it("are left out of every public price page, list, feed and sitemap", async () => {
+      t.raw.prepare(`UPDATE watch_references SET active = 0 WHERE id = 1`).run();
+      expect((await get(t, "/prices/omega/310-30-42-50-01-001", ON)).status).toBe(404);
+      for (const path of ["/brand/omega", "/prices", "/prices/increases-2027", "/sitemap.xml"]) {
+        const res = await get(t, path, ON);
+        expect(await res.text(), path).not.toContain("310-30-42-50-01-001");
+      }
+    });
+  });
+
   describe("brand page price section", () => {
     it("shows the latest change per market and links tracked references", async () => {
       const html = await text(t, "/brand/omega");

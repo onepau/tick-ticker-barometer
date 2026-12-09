@@ -150,6 +150,7 @@ export async function handleCapture(
 
   const refCode = p.ref.trim();
   let ref = await findReferenceByCode(db, brand.id, refCode);
+  if (ref && ref.active === 0) return fail(409, `reference ${refCode} is left out of the tracker (inactive); nothing was saved`);
   let created = false;
   if (!ref) {
     if (!truthy(p.create)) {
@@ -272,6 +273,8 @@ export interface BatchRowResult {
   reference?: string;
   amount_minor?: number | null;
   error?: string;
+  /** The reference is inactive (left out of the tracker); the row is not saved. */
+  left_out?: boolean;
 }
 
 export type BatchResult =
@@ -288,7 +291,7 @@ export type BatchResult =
     }
   | { ok: false; status: number; error: string };
 
-type RefRow = { id: number; slug: string; ref_code: string; brand_id: number };
+type RefRow = { id: number; slug: string; ref_code: string; brand_id: number; active?: number };
 
 /**
  * Records one snapshot per row from a single listing page. The page copy is stored
@@ -333,7 +336,7 @@ export async function handleCaptureBatch(
   const byVariant = new Map<string, RefRow>();
   const loadRefs = async () => {
     const { results } = await db
-      .prepare(`SELECT id, slug, ref_code, brand_id FROM watch_references WHERE brand_id = ?`)
+      .prepare(`SELECT id, slug, ref_code, brand_id, active FROM watch_references WHERE brand_id = ?`)
       .bind(brand.id)
       .all<RefRow>();
     for (const r of results) for (const v of refCodeVariants(r.ref_code)) byVariant.set(v, r);
@@ -367,6 +370,11 @@ export async function handleCaptureBatch(
       continue;
     }
     const existing = lookup(code);
+    if (existing && existing.active === 0) {
+      res.error = "left out of the tracker (inactive reference)";
+      res.left_out = true;
+      continue;
+    }
     if (!existing) {
       if (!dry && !truthy(row.create)) { res.error = `reference ${code} is not registered; send create=1 with the name to add it`; continue; }
       if (!row.name?.trim()) { res.error = "create=1 needs the name"; continue; }

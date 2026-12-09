@@ -75,7 +75,7 @@ export async function getPublicReference(
               b.id AS brand_id, b.slug AS brand_slug, b.name AS brand_name
          FROM watch_references r
          JOIN brands b ON b.id = r.brand_id
-        WHERE r.slug = ? AND b.prices_public = 1
+        WHERE r.slug = ? AND b.prices_public = 1 AND r.active = 1
           AND EXISTS (SELECT 1 FROM price_snapshots_countable s
                        WHERE s.reference_id = r.id AND s.status = 'ok')`,
     )
@@ -389,7 +389,7 @@ export async function getPublicPriceChanges(
                    AND c.src = b.src AND c.currency = b.currency
          JOIN watch_references r ON r.id = b.reference_id
          JOIN brands br ON br.id = r.brand_id
-        WHERE b.rn = 1 AND c.rn = 1
+        WHERE b.rn = 1 AND c.rn = 1 AND r.active = 1
           AND c.amount_minor <> b.amount_minor
           AND br.prices_public = 1
         ORDER BY br.name, r.ref_code, b.market_code`,
@@ -454,7 +454,7 @@ export async function listTrackedReferences(db: D1Database, brandId: number): Pr
                 ORDER BY c.captured_at DESC, c.id DESC LIMIT 1) AS chf_minor
          FROM watch_references r
          JOIN price_snapshots_countable s ON s.reference_id = r.id AND s.status = 'ok'
-        WHERE r.brand_id = ?
+        WHERE r.brand_id = ? AND r.active = 1
         GROUP BY r.id
         ORDER BY r.family IS NULL, r.family, r.ref_code`,
     )
@@ -492,7 +492,7 @@ export async function listLatestChangePerMarket(
                 LAG(x.currency) OVER w AS prev_currency
            FROM price_snapshots_countable x
           WHERE x.status = 'ok'
-            AND x.reference_id IN (SELECT id FROM watch_references WHERE brand_id = ?)
+            AND x.reference_id IN (SELECT id FROM watch_references WHERE brand_id = ? AND active = 1)
          WINDOW w AS (PARTITION BY x.reference_id, x.market_code, COALESCE(x.source, '')
                       ORDER BY x.captured_at, x.id)
        ),
@@ -537,7 +537,7 @@ export async function listPublicPriceIndex(db: D1Database): Promise<PriceIndexRo
       `SELECT b.slug AS brand_slug, b.name AS brand_name, r.slug AS reference_slug, r.ref_code,
               r.name AS ref_name, r.family, GROUP_CONCAT(DISTINCT s.market_code) AS markets
          FROM watch_references r
-         JOIN brands b ON b.id = r.brand_id AND b.prices_public = 1
+         JOIN brands b ON b.id = r.brand_id AND b.prices_public = 1 AND r.active = 1
          JOIN price_snapshots_countable s ON s.reference_id = r.id AND s.status = 'ok'
         GROUP BY r.id
         ORDER BY b.name COLLATE NOCASE, r.family IS NULL, r.family, r.ref_code`,
@@ -554,7 +554,7 @@ export async function brandHasPublicPrices(db: D1Database, brandId: number): Pro
         WHERE b.id = ? AND b.prices_public = 1
           AND EXISTS (SELECT 1 FROM watch_references r
                         JOIN price_snapshots_countable s ON s.reference_id = r.id AND s.status = 'ok'
-                       WHERE r.brand_id = b.id)`,
+                       WHERE r.brand_id = b.id AND r.active = 1)`,
     )
     .bind(brandId)
     .first<{ ok: number }>();
@@ -590,7 +590,7 @@ export async function listPriceSitemapRows(db: D1Database): Promise<PriceSitemap
     .prepare(
       `SELECT r.slug, MAX(s.captured_at) AS lastmod
          FROM watch_references r
-         JOIN brands b ON b.id = r.brand_id AND b.prices_public = 1
+         JOIN brands b ON b.id = r.brand_id AND b.prices_public = 1 AND r.active = 1
          JOIN price_snapshots_countable s ON s.reference_id = r.id AND s.status <> 'error'
         GROUP BY r.id
        HAVING SUM(s.status = 'ok') > 0
@@ -619,7 +619,7 @@ export async function listReferenceFeedRows(db: D1Database): Promise<ReferenceFe
       `SELECT r.id, r.slug, b.slug AS brand_slug, b.name AS brand_name, r.ref_code, r.family, r.name,
               GROUP_CONCAT(DISTINCT s.market_code) AS markets, MAX(s.captured_at) AS last_checked
          FROM watch_references r
-         JOIN brands b ON b.id = r.brand_id AND b.prices_public = 1
+         JOIN brands b ON b.id = r.brand_id AND b.prices_public = 1 AND r.active = 1
          JOIN price_snapshots_countable s ON s.reference_id = r.id AND s.status = 'ok'
         GROUP BY r.id
         ORDER BY r.slug`,
@@ -636,7 +636,7 @@ export async function listBrandSlugsWithPublicPrices(db: D1Database): Promise<Se
         WHERE b.prices_public = 1
           AND EXISTS (SELECT 1 FROM watch_references r
                         JOIN price_snapshots_countable s ON s.reference_id = r.id AND s.status = 'ok'
-                       WHERE r.brand_id = b.id)`,
+                       WHERE r.brand_id = b.id AND r.active = 1)`,
     )
     .all<{ slug: string }>();
   return new Set(results.map((r) => r.slug));
