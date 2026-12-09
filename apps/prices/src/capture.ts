@@ -244,8 +244,14 @@ export async function handleCapture(
 // Listing capture: one collection page, many watches (POST /api/capture/batch)
 // ---------------------------------------------------------------------------
 
-/** Most rows one listing capture may carry (Workers Free: few subrequests, 10 ms CPU). */
-export const MAX_BATCH_ROWS = 100;
+/**
+ * Most rows one listing capture may carry. Rows are cheap: references and snapshots
+ * go to D1 in one db.batch() each, which counts as a single query per invocation,
+ * and per-row CPU is a price parse. The page copy (JSON body, R2 put) dominates and
+ * does not grow with the row count. Raised from 100 to 250 on 9 Dec 2026 for
+ * Girard-Perregaux's 105-watch page.
+ */
+export const MAX_BATCH_ROWS = 250;
 
 export interface BatchRow {
   ref: string;
