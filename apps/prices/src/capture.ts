@@ -79,6 +79,24 @@ const COUNTRY_TO_MARKET: Record<string, MarketCode> = { ch: "CH", fr: "FR", gb: 
 /**
  * Market from a brand URL's locale: /en-ch/… or /fr-fr/… (Rolex), /ch/en/… (Panerai).
  */
+// Analytics and ad-click parameters that sites append to links. They identify the
+// visitor's browser (e.g. Google's _gl carries the GA client id), say nothing about
+// the price, and must not be stored with a snapshot or reference.
+const TRACKING_PARAM = /^(?:_gl|_ga|_gid|_gac(?:_.*)?|utm_.*|gclid|gclsrc|dclid|gbraid|wbraid|fbclid|msclkid|yclid|twclid|ttclid|li_fat_id|mc_cid|mc_eid|_hsenc|_hsmi|mkt_tok|srsltid)$/i;
+
+export function stripTrackingParams(url: string): string {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return url;
+  }
+  const drop = [...u.searchParams.keys()].filter((k) => TRACKING_PARAM.test(k));
+  if (drop.length === 0) return url;
+  for (const k of drop) u.searchParams.delete(k);
+  return u.toString();
+}
+
 export function marketFromUrl(url: string): MarketCode | null {
   let segs: string[];
   try {
@@ -103,6 +121,7 @@ export async function handleCapture(
 ): Promise<CaptureResult> {
   const fail = (status: number, error: string): CaptureResult => ({ ok: false, status, error });
   if (!p || typeof p.url !== "string" || typeof p.html !== "string") return fail(400, "url and html are required");
+  p.url = stripTrackingParams(p.url);
   if (typeof p.ref !== "string" || !p.ref.trim()) return fail(400, "ref (the reference code) is required");
   if (typeof p.price_text !== "string" || !p.price_text.trim()) return fail(400, "price_text is required");
   if (new TextEncoder().encode(p.html).byteLength > MAX_HTML_BYTES) return fail(413, "page copy too large");
@@ -285,6 +304,7 @@ export async function handleCaptureBatch(
 ): Promise<BatchResult> {
   const fail = (status: number, error: string): BatchResult => ({ ok: false, status, error });
   if (!p || typeof p.url !== "string" || typeof p.html !== "string") return fail(400, "url and html are required");
+  p.url = stripTrackingParams(p.url);
   if (!Array.isArray(p.rows) || p.rows.length === 0) return fail(400, "rows is required");
   if (p.rows.length > MAX_BATCH_ROWS) return fail(413, `at most ${MAX_BATCH_ROWS} rows per listing capture`);
   if (new TextEncoder().encode(p.html).byteLength > MAX_HTML_BYTES) return fail(413, "page copy too large");

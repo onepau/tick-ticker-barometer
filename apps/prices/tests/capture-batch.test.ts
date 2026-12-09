@@ -88,6 +88,16 @@ describe("listing extraction (the bookmarklet's own code, run on a fixture DOM)"
 });
 
 describe("handleCaptureBatch", () => {
+  it("stores the listing address without analytics parameters", async () => {
+    const t = fcDb();
+    const r = await handleCaptureBatch(t.d1, fakeR2().bucket, payload({ url: `${LISTING_URL}&_gl=1*abc*_ga*MTIz&utm_source=news` }), NOW);
+    if (!r.ok) throw new Error(r.error);
+    const urls = t.raw.prepare(`SELECT DISTINCT source_url FROM price_snapshots`).all();
+    expect(urls).toEqual([{ source_url: LISTING_URL }]);
+    const notes = t.raw.prepare(`SELECT notes FROM watch_references WHERE ref_code = 'FC-265S4C5'`).get() as { notes: string };
+    expect(notes.notes).not.toContain("_gl");
+  });
+
   it("records one snapshot per row, adds unknown references, stores the page once", async () => {
     const t = fcDb();
     const r2 = fakeR2();

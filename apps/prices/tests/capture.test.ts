@@ -5,7 +5,7 @@ import {
 } from "@baromontres/shared";
 import { createApp, tokenOk } from "../src/app.ts";
 import { bookmarkletHref, capturePage } from "../src/bookmarklet.ts";
-import { handleCapture, MANUAL_HOSTS, marketFromUrl } from "../src/capture.ts";
+import { handleCapture, MANUAL_HOSTS, marketFromUrl, stripTrackingParams } from "../src/capture.ts";
 import { fakeR2, seededDb } from "./helpers.ts";
 
 const ROLEX_SUB =
@@ -336,5 +336,20 @@ describe("bookmarklet", () => {
     expect(capturePage("https://prices.example.com")).toContain(
       "tick-ticker capture",
     );
+  });
+});
+
+describe("stripTrackingParams", () => {
+  it("drops analytics and click ids, keeps other parameters", () => {
+    expect(
+      stripTrackingParams(
+        "https://frederiqueconstant.com/collection/men/men_manufacture/?v=d88fc6edf21e&_gl=1*1irebkq*_up*MQ..*_ga*MTIz&utm_source=x&gclid=abc",
+      ),
+    ).toBe("https://frederiqueconstant.com/collection/men/men_manufacture/?v=d88fc6edf21e");
+    expect(stripTrackingParams("https://www.favreleuba.com/sea-sky-revival-00-20212-112-03-200")).toBe(
+      "https://www.favreleuba.com/sea-sky-revival-00-20212-112-03-200",
+    );
+    expect(stripTrackingParams("https://example.com/p?_ga=1&fbclid=2")).toBe("https://example.com/p");
+    expect(stripTrackingParams("not a url")).toBe("not a url");
   });
 });
