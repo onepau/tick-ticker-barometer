@@ -239,3 +239,22 @@ Surveyed on 8 December 2026 with the usual etiquette (user agent `tick-ticker-pr
 ## Code and data (Ebel, Eterna)
 
 - Two adapters (`ebel.ts`, `eterna.ts`), registered in `index.ts` and `ADAPTER_BY_HOST`; four trimmed fixtures cut from the fetched pages (not re-fetched through `save-fixture.ts`); 11 test cases (Ebel 6, Eterna 5): the captured market, uncaptured markets refused, wrong reference, disagreeing price, empty page. `MANUAL_HOSTS` unchanged: all three brand sites answer an honest user agent.
+
+## Addendum, 9 December 2026: Favre Leuba, Franck Muller, Frédérique Constant
+
+Surveyed on 9 December 2026 (user agent `tick-ticker-price-research/1.0`, one request at a time, 6 seconds or more apart, no cookies, no 429, no retry of any 403). Fourteen requests in all. **No reference rows, adapter or seed were added for any of the three**; `favre-bulle`, `frederiqe-constant` and every other brand's rows were not touched.
+
+| Brand | Prices published | `robots.txt` | Route | References |
+| --- | --- | --- | --- | --- |
+| Favre Leuba (`www.favreleuba.com`; `favre-leuba.com` does not connect) | **Not reachable.** Home page and sitemap answer HTTP 403 with a Cloudflare "Just a moment" challenge | Readable: `Allow: /`, `/*store/`, `/_store/` and `/emailer/` disallowed. Pages other than `robots.txt` are challenged | **Bookmarklet proposed** (`MANUAL_HOSTS`), no references yet | 0 |
+| Franck Muller (`www.franckmuller.com`, Squarespace) | **None.** Collection and watch pages show no price, no `Offer` data and no "price on request" wording; the call to action is "Boutique Appointment" | Only config, search, account and API paths and format parameters disallowed | **No public prices on the brand site** | 0 |
+| Frédérique Constant (`www.frederiqueconstant.com`) | **Not reachable.** Even `robots.txt` answers HTTP 403 with the Cloudflare challenge | Not readable | **Bookmarklet proposed** (`MANUAL_HOSTS`), no references yet | 0 |
+
+- **Favre Leuba and Frédérique Constant.** Both sit behind a Cloudflare bot challenge. I stopped at the first 403 and did not try other user agents, the challenge page or a browser. I could not see whether either site shows a price to a person, so that is for Paul to check: both hosts are now in `MANUAL_HOSTS` so the bookmarklet works there, but nothing is captured until he uses it. The bookmarklet can add a reference that is not yet in the registry, so no reference list is needed first.
+- **Franck Muller.** 14 current-collection watch pages are listed in the sitemap beside about 190 news pages; none carries a price. Marked **no public prices**. `www.franckmuller.com` is therefore not in `MANUAL_HOSTS`.
+- **Bucherer (CH listing, one request each).** `/ch/en/watches/favre-leuba` returns 404: not sold. `/ch/en/watches/franck-muller` lists about ten models with no price ("Price on request"). `/ch/en/watches/frederique-constant` lists 116 products with CHF prices (for example Classics Moonphase Date CHF 1,760), but the page is rendered in the browser for most of them and its product numbers (`1263-774-2`) are Bucherer's own, not the brand's reference codes (`FC-330…`), so I could not verify a reference code from it. Under migrations 0008 and 0009 a Bucherer price counts only after a manual capture on the brand site, which is the bookmarklet step above. Watches of Switzerland was not checked.
+- **Next step if Paul confirms Frédérique Constant shows prices:** capture 10 to 20 references through the bookmarklet in CH, FR, UK and US (or hand over the reference list), then add a brand adapter only if the site later admits automated visits.
+
+## Code and data (Favre Leuba, Franck Muller, Frédérique Constant)
+
+Two hosts added to `MANUAL_HOSTS` (`www.frederiqueconstant.com`, `www.favreleuba.com`) with one test. No adapter, fixture, CSV row or seed file.

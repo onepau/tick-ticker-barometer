@@ -5,7 +5,7 @@ import {
 } from "@baromontres/shared";
 import { createApp, tokenOk } from "../src/app.ts";
 import { bookmarkletHref, capturePage } from "../src/bookmarklet.ts";
-import { handleCapture, marketFromUrl } from "../src/capture.ts";
+import { handleCapture, MANUAL_HOSTS, marketFromUrl } from "../src/capture.ts";
 import { fakeR2, seededDb } from "./helpers.ts";
 
 const ROLEX_SUB =
@@ -200,6 +200,12 @@ describe("handleCapture", () => {
       { source: "brand:www.blancpain.com" },
       { source: "brand:www.breguet.com" },
     ]);
+  });
+
+  it("lists the manual-capture hosts, including the two behind a bot challenge", () => {
+    expect(MANUAL_HOSTS["www.frederiqueconstant.com"]).toBe("frederique-constant");
+    expect(MANUAL_HOSTS["www.favreleuba.com"]).toBe("favre-leuba");
+    expect(MANUAL_HOSTS["www.franckmuller.com"]).toBeUndefined();
   });
 
   it("refuses sites other than the manual-capture brands", async () => {
