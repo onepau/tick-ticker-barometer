@@ -812,6 +812,8 @@ export interface ReferenceMatch {
   slug: string;
   ref_code: string;
   brand_id: number;
+  /** 0 = left out of the tracker (not captured, not published). */
+  active?: number;
 }
 
 /** Finds a brand's reference by a code seen on a page, tolerating format variants. */
@@ -824,7 +826,7 @@ export async function findReferenceByCode(
   if (wanted.size === 0) return null;
   const { results } = await db
     .prepare(
-      `SELECT id, slug, ref_code, brand_id FROM watch_references WHERE brand_id = ?`,
+      `SELECT id, slug, ref_code, brand_id, active FROM watch_references WHERE brand_id = ?`,
     )
     .bind(brandId)
     .all<ReferenceMatch>();

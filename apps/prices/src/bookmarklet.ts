@@ -187,7 +187,7 @@ Use it only on a brand page you have opened yourself (see MANUAL_HOSTS: Rolex, P
     if(!payload||payload.kind!=='listing'||!tokenOf()) return Promise.resolve();
     return post({dry:1}).then(function(x){ var j=x[1]; if(!j.ok||!j.rows){ $('out').textContent='Check failed: '+(j.error||x[0]); return; }
       var map={}; j.rows.forEach(function(s){ map[s.ref]=s });
-      lrows.forEach(function(r){ var s=map[r.ref]; r.isNew=!!(s&&s.new); }); checked=true;
+      lrows.forEach(function(r,i){ var s=map[r.ref]; r.isNew=!!(s&&s.new); if(s&&s.left_out){ var e=$('c'+i); if(e) e.checked=false; } }); checked=true;
       render(lrows.map(function(r){return map[r.ref]})); $('out').textContent=''; })
       .catch(function(e){ $('out').textContent='Check failed: '+e; throw e; });
   }
