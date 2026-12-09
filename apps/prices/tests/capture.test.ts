@@ -205,6 +205,8 @@ describe("handleCapture", () => {
   it("lists the manual-capture hosts, including the two behind a bot challenge", () => {
     expect(MANUAL_HOSTS["www.frederiqueconstant.com"]).toBe("frederique-constant");
     expect(MANUAL_HOSTS["www.favreleuba.com"]).toBe("favre-leuba");
+    expect(MANUAL_HOSTS["frederiqueconstant.com"]).toBe("frederique-constant");
+    expect(MANUAL_HOSTS["favreleuba.com"]).toBe("favre-leuba");
     expect(MANUAL_HOSTS["www.franckmuller.com"]).toBeUndefined();
   });
 

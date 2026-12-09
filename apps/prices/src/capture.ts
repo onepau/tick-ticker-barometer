@@ -35,6 +35,9 @@ export const MANUAL_HOSTS: Record<string, string> = {
   // until he uses the bookmarklet there.
   "www.frederiqueconstant.com": "frederique-constant",
   "www.favreleuba.com": "favre-leuba",
+  // Frédérique Constant serves its shop without www (Paul, 9 Dec 2026); accept both forms.
+  "frederiqueconstant.com": "frederique-constant",
+  "favreleuba.com": "favre-leuba",
 };
 
 export const MAX_HTML_BYTES = 8 * 1024 * 1024;
