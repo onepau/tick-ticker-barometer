@@ -50,6 +50,7 @@ Pages whose host has no adapter are left out of a run (`ADAPTER_BY_HOST` in `scr
 | `GET /capture`         | none (put it behind Access) | Capture page with the bookmarklet                                                                           |
 | `GET /bookmarklet.txt` | none                        | The bookmarklet as text                                                                                     |
 | `POST /api/capture`    | `Bearer CAPTURE_TOKEN`      | Store a manual capture                                                                                      |
+| `POST /api/capture/batch` | `Bearer CAPTURE_TOKEN`   | Store a listing capture: many rows from one collection page (max 100), page copy stored once; `dry_run=1` checks rows and reports which are new |
 
 Both tokens are Worker secrets of at least 16 characters; if one is unset, its endpoints refuse every request. All responses carry `X-Robots-Tag: noindex, nofollow`.
 
@@ -72,7 +73,11 @@ If the reference is not in the list yet, tick **Add this reference** and give th
 
 If a site stops the hand-over (the window opens empty), the bookmarklet copies the data to the clipboard instead: paste it into the box on the capture page and save.
 
-It never opens brand pages, never runs on its own and never requests anything from the brand site. Manual capture is limited to `www.rolex.com`, `www.panerai.com`, `www.breguet.com` and `www.blancpain.com` (`MANUAL_HOSTS` in `src/capture.ts`).
+### Collection pages (listing capture)
+
+On a collection page that shows reference and price on every card (WooCommerce shops such as frederiqueconstant.com, with the country you want selected), the same bookmarklet collects all watches at once. It recognises a listing when the page has two or more products in `data-gtm4wp_product_data` (or JSON-LD `Product`/`ItemList` entries) and is not itself a product page, and takes the market from the selected `wcpbc-country-switcher` option. The capture page shows a table (one checkbox per row, all ticked), the market and one **Save selected** button. Rows whose reference is not registered say **new** and are added with the brand from `MANUAL_HOSTS` and the name from the card. Each snapshot's `source_url` is the listing URL; the page copy is stored once and its header lists every row with its product link. Do one collection page per market. A failing row (no price, wrong currency) is reported and the others are still saved.
+
+It never opens brand pages, never runs on its own and never requests anything from the brand site. Manual capture is limited to the hosts in `MANUAL_HOSTS` in `src/capture.ts`.
 
 ## Local development
 

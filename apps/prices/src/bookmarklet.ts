@@ -10,11 +10,45 @@
 // localStorage. If the hand-over fails (a site that severs window.opener), the
 // data is copied to the clipboard for pasting into the capture page.
 
+import { LISTING_EXTRACT_SRC } from "./listing.ts";
+
 /** Runs in the brand page. Kept ES5-ish and dependency-free. __ORIGIN__ is replaced. */
 const CLIENT = String.raw`
 (function () {
   var O = "__ORIGIN__";
   var u = location.href;
+  ${LISTING_EXTRACT_SRC}
+  function handOver(payload) {
+    var w = window.open(O + "/capture", "ttcapture");
+    var sent = false;
+    function onMsg(ev) {
+      if (ev.origin !== O || ev.data !== "tt-capture-ready" || sent) return;
+      sent = true;
+      window.removeEventListener("message", onMsg);
+      ev.source.postMessage({ type: "tt-capture", payload: payload }, O);
+    }
+    window.addEventListener("message", onMsg);
+    setTimeout(function () {
+      if (sent) return;
+      window.removeEventListener("message", onMsg);
+      var ta = document.createElement("textarea");
+      ta.value = JSON.stringify(payload);
+      document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+      ta.remove();
+      alert(ok ? "Could not hand over to the capture page. The data is on the clipboard: paste it into the capture page."
+               : "Could not hand over to the capture page" + (w ? "" : " (pop-up blocked?)") + ".");
+      if (!w) window.open(O + "/capture", "ttcapture");
+    }, 8000);
+  }
+  var L = ttExtractListing(document);
+  if (L.is_listing) {
+    handOver({
+      kind: "listing", url: u, html: document.documentElement.outerHTML, items: L.items, market: L.market,
+      currency: L.currency, title: document.title, captured_at: new Date().toISOString()
+    });
+    return;
+  }
   var ref = "", price = "", cur = "", tax = "";
   var m = u.match(/\/m(\d{5,6}[a-z]*)-\d{4}(?:[\/?#.]|$)/i);
   if (m) ref = m[1].toUpperCase();
@@ -52,27 +86,7 @@ const CLIENT = String.raw`
     url: u, html: document.documentElement.outerHTML, ref: ref.trim(), price_text: price.trim(),
     tax_text: tax, title: document.title, captured_at: new Date().toISOString()
   };
-  var w = window.open(O + "/capture", "ttcapture");
-  var sent = false;
-  function onMsg(ev) {
-    if (ev.origin !== O || ev.data !== "tt-capture-ready" || sent) return;
-    sent = true;
-    window.removeEventListener("message", onMsg);
-    ev.source.postMessage({ type: "tt-capture", payload: payload }, O);
-  }
-  window.addEventListener("message", onMsg);
-  setTimeout(function () {
-    if (sent) return;
-    window.removeEventListener("message", onMsg);
-    var ta = document.createElement("textarea");
-    ta.value = JSON.stringify(payload);
-    document.body.appendChild(ta); ta.select();
-    var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
-    ta.remove();
-    alert(ok ? "Could not hand over to the capture page. The data is on the clipboard: paste it into the capture page."
-             : "Could not hand over to the capture page" + (w ? "" : " (pop-up blocked?)") + ".");
-    if (!w) window.open(O + "/capture", "ttcapture");
-  }, 8000);
+  handOver(payload);
 })();
 `;
 
@@ -121,7 +135,20 @@ textarea{height:5rem}button{margin-top:1rem;padding:.5rem 1rem;font:inherit}.row
 </style></head><body>
 <h1>Price capture</h1>
 <p>Drag this to the bookmarks bar: <a class="bm" href="${esc(href)}">tick-ticker capture</a>.
-Use it only on a Rolex or Panerai product page you have opened yourself. It reads the reference and price, you confirm them, and this page sends them with a copy of the page as evidence.</p>
+Use it only on a brand page you have opened yourself (see MANUAL_HOSTS: Rolex, Panerai, Breguet, Blancpain, Frédérique Constant, Favre Leuba).</p>
+<p><b>Product page:</b> it reads the reference and price, you confirm them, and this page sends them with a copy of the page as evidence.<br>
+<b>Collection page</b> that shows many watches with reference and price (for example a Frédérique Constant collection, with the country you want selected): one click collects every watch. This page then shows a table; untick rows you do not want (rows on sale start unticked: we record list prices), check the market, and press Save once. Rows marked <i>new</i> are added to the list with the name from the card. Do one collection page per market.</p>
+<div id="listing" hidden>
+<h2>Collection page</h2>
+<p id="lurl" style="word-break:break-all"></p>
+<div class="row"><div><label for="lmarket">Market (all rows)</label>
+<select id="lmarket"><option value="">choose…</option><option>CH</option><option>FR</option><option>UK</option><option>US</option></select></div>
+<div><label for="ltoken">Capture token (kept in this browser only)</label><input id="ltoken" type="password" autocomplete="off"></div></div>
+<label for="ltax">Tax wording (optional)</label><input id="ltax">
+<p id="lsize"></p>
+<table id="lt" style="width:100%;border-collapse:collapse"><thead><tr><th><input id="lall" type="checkbox" checked style="width:auto"></th><th align="left">Reference</th><th align="left">Name</th><th align="left">Price</th><th align="left">State</th></tr></thead><tbody></tbody></table>
+<button id="lsave" type="button">Save selected</button>
+</div>
 <form id="f">
 <label for="token">Capture token (kept in this browser only)</label><input id="token" type="password" autocomplete="off">
 <label for="url">Page URL</label><input id="url" readonly>
@@ -134,28 +161,73 @@ Use it only on a Rolex or Panerai product page you have opened yourself. It read
 <div class="row"><div><label for="brand">Brand slug</label><input id="brand" placeholder="rolex"></div><div><label for="name">Name</label><input id="name" placeholder="Submariner Date"></div></div>
 <label for="family">Family (optional)</label><input id="family" placeholder="Submariner">
 <label for="paste">Or paste the data the bookmarklet copied</label><textarea id="paste"></textarea>
-<button type="submit">Save capture</button>
+<button id="sbtn" type="submit">Save capture</button>
 </form>
 <div id="out"></div>
 <script>
 (function(){
   var payload=null, $=function(id){return document.getElementById(id)};
   try{ $('token').value=localStorage.getItem('tt-capture-token')||'' }catch(e){}
-  function fill(p){ payload=p; $('url').value=p.url||''; $('ref').value=p.ref||''; $('price').value=p.price_text||''; $('tax').value=p.tax_text||'';
+  var lrows=[], checked=false, saving=false;
+  function esc(t){ return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]}) }
+  function tokenOf(){ return ($('ltoken').value||$('token').value).trim() }
+  function post(extra){
+    var rows=[]; lrows.forEach(function(r,i){ if(!(extra&&extra.dry)&&!$('c'+i).checked) return; rows.push({ref:r.ref,price_text:r.price_text,name:r.name,product_url:r.product_url,create:r.isNew?1:0}); });
+    var body={url:payload.url,html:payload.html,title:payload.title,market:$('lmarket').value||null,tax_text:$('ltax').value,rows:rows,dry_run:extra&&extra.dry?1:0};
+    var token=tokenOf(); try{ localStorage.setItem('tt-capture-token',token) }catch(e){}
+    return fetch('/api/capture/batch',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(body)})
+      .then(function(r){return r.json().then(function(j){return [r.status,j]})});
+  }
+  function render(states){
+    var was=lrows.map(function(r,i){var e=$('c'+i);return e?e.checked:!r.on_sale}); var tb=document.querySelector('#lt tbody'); tb.innerHTML='';
+    lrows.forEach(function(r,i){ var st=states&&states[i]; var label=st?(st.ok?(st.new||r.isNew?'new':'ok'):'<span class="bad">'+esc(st.error||'error')+'</span>'):'';
+      var tr=document.createElement('tr'); tr.innerHTML='<td><input id="c'+i+'" type="checkbox"'+(was[i]?' checked':'')+' style="width:auto"></td><td>'+esc(r.ref)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.price_text)+'</td><td>'+label+(r.on_sale?' <span class="bad">sale – check</span>':'')+'</td>'; tb.appendChild(tr); });
+  }
+  function check(){
+    if(!payload||payload.kind!=='listing'||!tokenOf()) return Promise.resolve();
+    return post({dry:1}).then(function(x){ var j=x[1]; if(!j.ok||!j.rows){ $('out').textContent='Check failed: '+(j.error||x[0]); return; }
+      var map={}; j.rows.forEach(function(s){ map[s.ref]=s });
+      lrows.forEach(function(r){ var s=map[r.ref]; r.isNew=!!(s&&s.new); }); checked=true;
+      render(lrows.map(function(r){return map[r.ref]})); $('out').textContent=''; })
+      .catch(function(e){ $('out').textContent='Check failed: '+e; throw e; });
+  }
+  function fillListing(p){ payload=p; checked=false; lrows=p.items.map(function(it){return {ref:it.ref,name:it.name,price_text:it.price_text,product_url:it.product_url,on_sale:!!it.on_sale,isNew:false}});
+    $('f').hidden=true; $('listing').hidden=false; $('lurl').textContent=p.url; $('lmarket').value=p.market||''; $('ltoken').value=$('token').value;
+    $('lsize').textContent=lrows.length+' watches, page copy '+Math.round((p.html||'').length/1024)+' KB'; render(null); check().catch(function(){}); }
+  $('lall').addEventListener('change',function(){ lrows.forEach(function(r,i){ $('c'+i).checked=$('lall').checked }) });
+  $('ltoken').addEventListener('change',function(){ check().catch(function(){}) }); $('lmarket').addEventListener('change',function(){ check().catch(function(){}) });
+  $('lsave').addEventListener('click',function(){
+    if(saving||$('lsave').disabled||!payload||payload.kind!=='listing') return;
+    if(!$('lmarket').value){ $('out').innerHTML='<span class="bad">Choose the market first.</span>'; return; }
+    if(!tokenOf()){ $('out').innerHTML='<span class="bad">Enter the capture token first.</span>'; return; }
+    saving=true; $('lsave').disabled=true;
+    $('out').textContent='Sending…';
+    (checked?Promise.resolve():check()).then(function(){ return post(); }).then(function(x){ var j=x[1];
+      if(!j.ok||!j.rows){ saving=false; $('lsave').disabled=false; $('out').innerHTML='<span class="bad">Not saved: '+esc(j.error||x[0])+'</span>'; return; }
+      if(!j.saved){ saving=false; $('lsave').disabled=false; } else { $('lsave').textContent='Saved – reload the brand page to capture again'; }
+      var map={}; j.rows.forEach(function(s){ map[s.ref]=s });
+      $('out').innerHTML='<span class="'+(j.failed?'bad':'ok')+'">Saved '+j.saved+', not saved '+j.failed+'.</span>';
+      var bad=j.rows.filter(function(s){return !s.ok}).map(function(s){return s.ref+': '+s.error}).join('\\n');
+      if(bad) $('out').appendChild(document.createTextNode('\\n'+bad));
+    }).catch(function(e){ saving=false; $('lsave').disabled=false; $('out').textContent='Failed: '+e; });
+  });
+  function fill(p){ if(p&&p.kind==='listing'){ fillListing(p); return; } payload=p; $('url').value=p.url||''; $('ref').value=p.ref||''; $('price').value=p.price_text||''; $('tax').value=p.tax_text||'';
     $('size').textContent='Page copy: '+Math.round((p.html||'').length/1024)+' KB'; }
   window.addEventListener('message',function(ev){ if(ev.source!==window.opener||!ev.data||ev.data.type!=='tt-capture')return; fill(ev.data.payload); });
   if(window.opener){ try{ window.opener.postMessage('tt-capture-ready','*') }catch(e){} }
   $('paste').addEventListener('input',function(){ try{ fill(JSON.parse($('paste').value)) }catch(e){} });
   $('f').addEventListener('submit',function(ev){ ev.preventDefault();
+    if(saving) return;
     if(!payload){ $('out').innerHTML='<span class="bad">No page data yet: use the bookmarklet on a brand page.</span>'; return; }
     var token=$('token').value.trim(); try{ localStorage.setItem('tt-capture-token',token) }catch(e){}
     var body=Object.assign({},payload,{ref:$('ref').value,price_text:$('price').value,tax_text:$('tax').value,market:$('market').value||null,
       create:$('create').checked?1:0,brand:$('brand').value||null,name:$('name').value||null,family:$('family').value||null});
+    saving=true; $('sbtn').disabled=true;
     $('out').textContent='Sending…';
     fetch('/api/capture',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(body)})
       .then(function(r){return r.json().then(function(j){return [r.status,j]})})
-      .then(function(x){ var j=x[1]; $('out').innerHTML=j.ok?'<span class="ok">Saved.</span>':'<span class="bad">Not saved.</span>'; $('out').appendChild(document.createTextNode('\\n'+JSON.stringify(j,null,2))); })
-      .catch(function(e){ $('out').textContent='Failed: '+e; });
+      .then(function(x){ var j=x[1]; if(j.ok){ $('sbtn').textContent='Saved – reload the brand page to capture again'; } else { saving=false; $('sbtn').disabled=false; } $('out').innerHTML=j.ok?'<span class="ok">Saved.</span>':'<span class="bad">Not saved.</span>'; $('out').appendChild(document.createTextNode('\\n'+JSON.stringify(j,null,2))); })
+      .catch(function(e){ saving=false; $('sbtn').disabled=false; $('out').textContent='Failed: '+e; });
   });
 })();
 </script></body></html>`;
