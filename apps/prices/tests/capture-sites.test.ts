@@ -577,3 +577,104 @@ describe("wrangler routes", () => {
     for (const path of paths) expect(covered(path), path).toBe(true);
   });
 });
+
+describe("general card reader: a collection page with no product data (Grand Seiko)", () => {
+  const extract = new Function(
+    `${LISTING_EXTRACT_SRC}; return ttExtractListing;`,
+  )() as (doc: unknown) => {
+    is_listing: boolean;
+    items: { ref: string; price_text: string; name: string; product_url: string; on_sale?: boolean }[];
+    market: string;
+    currency: string;
+  };
+  const gs = () =>
+    parseHTML(
+      readFileSync(new URL("./fixtures/grand-seiko-listing-ch.html", import.meta.url), "utf8"),
+    ).document;
+
+  it("reads reference, price, name and link from the on-screen cards; market from /ch-fr/", () => {
+    const r = extract(gs());
+    expect(r.is_listing).toBe(true);
+    expect(r.items.map((i) => [i.ref, i.price_text, i.product_url])).toEqual([
+      ["SBGX363", "CHF 3,700.00", "https://www.grand-seiko.com/ch-fr/collections/sbgx363g"],
+      ["SBGX365", "CHF 3,700.00", "https://www.grand-seiko.com/ch-fr/collections/sbgx365g"],
+      ["SBGW325", "CHF 5,700.00", "https://www.grand-seiko.com/ch-fr/collections/sbgw325g"],
+    ]);
+    expect(r.items[0].name).toBe("Heritage Collection SBGX363 Jan.2027ReleaseDate");
+    expect(r.market).toBe("CH");
+    expect(r.currency).toBe("CHF");
+  });
+
+  const cards = (cardsHtml: string, head = "") =>
+    parseHTML(`<html><head>${head}</head><body><main>${cardsHtml}</main></body></html>`).document;
+
+  it("takes the reference from the link's tail when the card text has none (Glashütte-style URLs)", () => {
+    const c = (n: number, p: string) =>
+      `<div class="card"><a href="https://brand.example/fr-ch/montres/senator-chronograph-1-37-24-01-02-6${n}"><h3>Senator Chronographe</h3><span>${p}</span></a></div>`;
+    const r = extract(cards(c(1, "CHF 12’300.–") + c(2, "CHF 9’800.–")));
+    expect(r.items.map((i) => [i.ref, i.price_text, i.name])).toEqual([
+      ["1-37-24-01-02-61", "CHF 12’300.–", "Senator Chronographe"],
+      ["1-37-24-01-02-62", "CHF 9’800.–", "Senator Chronographe"],
+    ]);
+    expect(r.market).toBe("");
+  });
+
+  it("prefers a data-…ref attribute, and marks a struck-through price as a sale", () => {
+    const r = extract(
+      cards(
+        `<li data-product-ref="AB1234"><a href="/w/1">Model One Calibre 9SA5</a><del>€ 5.200</del></li>` +
+          `<li data-product-ref="AB1235"><a href="/w/2">Model Two</a><span>€ 6.100</span></li>`,
+      ),
+    );
+    expect(r.items.map((i) => [i.ref, i.price_text, !!i.on_sale])).toEqual([
+      ["AB1234", "€ 5.200", true],
+      ["AB1235", "€ 6.100", false],
+    ]);
+  });
+
+  it("needs two priced cards with links, and stays off product pages", () => {
+    const two = `<div><a href="/a/xy1234">XY1234</a><p>CHF 1,000</p></div><div><a href="/a/xy1235">XY1235</a><p>CHF 2,000</p></div>`;
+    expect(extract(cards(`<div><a href="/a/xy1234">XY1234</a><p>CHF 1,000</p></div>`)).is_listing).toBe(false);
+    expect(extract(cards(`<div><span>XY1234</span><p>CHF 1,000</p></div><div><span>XY1235</span><p>CHF 2,000</p></div>`)).is_listing).toBe(false);
+    expect(extract(cards(two)).is_listing).toBe(true);
+    expect(extract(cards(two, `<meta property="og:type" content="product">`)).is_listing).toBe(false);
+    const oneProduct = `<script type="application/ld+json">${JSON.stringify({
+      "@type": "Product", sku: "XY9999", offers: { price: "5000", priceCurrency: "CHF" },
+    })}</script>`;
+    expect(extract(cards(two, oneProduct)).is_listing).toBe(false);
+  });
+
+  it("reads the market whichever way round the address puts country and language", () => {
+    const at = (path: string) =>
+      extract(cards("", `<link rel="canonical" href="https://b.example${path}">`)).market;
+    expect([at("/ch-fr/x"), at("/fr-ch/x"), at("/en-gb/x"), at("/us-en/x"), at("/fr-fr/x"), at("/de-de/x")]).toEqual(
+      ["CH", "CH", "UK", "US", "FR", ""],
+    );
+  });
+
+  it("the rows it reads save through the batch endpoint once the site is confirmed", async () => {
+    const t = db();
+    brand(t, "gs-test", null);
+    const r = extract(gs());
+    const res = await handleCaptureBatch(
+      t.d1,
+      fakeR2().bucket,
+      {
+        url: "https://www.grand-seiko.com/ch-fr/collections/all",
+        html: "<html>gs</html>",
+        market: r.market,
+        rows: r.items.map((i) => ({ ...i, create: 1 })),
+        confirm_site: { brand: "gs-test", official: true },
+      },
+      NOW,
+    );
+    expect(res).toMatchObject({ ok: true, saved: 3 });
+    expect(
+      t.raw.prepare(`SELECT amount_minor, currency, market_code FROM price_snapshots ORDER BY id`).all(),
+    ).toEqual([
+      { amount_minor: 370000, currency: "CHF", market_code: "CH" },
+      { amount_minor: 370000, currency: "CHF", market_code: "CH" },
+      { amount_minor: 570000, currency: "CHF", market_code: "CH" },
+    ]);
+  });
+});
