@@ -1,0 +1,72 @@
+# Public brand registry and price pages (unit 1 onwards). Unlike `baromontres`, this
+# Worker is public and indexable; it shares the `baromontres` D1 database and only
+# reads the registry and price tables.
+name = "tick-ticker-registry"
+main = "src/index.ts"
+compatibility_date = "2024-11-12"
+compatibility_flags = ["nodejs_compat"]
+
+# No workers.dev URL: the Worker is reached through its own hostname only.
+workers_dev = false
+
+# prices.tick-ticker.com is shared with the price Worker by path (see
+# docs/plans/u3-cutover-runbook.md): the price Worker has zone routes for its own paths,
+# this Worker owns the custom domain and so serves everything else. Do not deploy until
+# the price Worker has been redeployed with its routes.
+routes = [{ pattern = "prices.tick-ticker.com", custom_domain = true }]
+
+[vars]
+PUBLIC_ORIGIN = "https://prices.tick-ticker.com"
+# Feature flag for every public price page, price section, sitemap entry and feed URL.
+# "0" = off (price routes return 404). Paul sets "1" once the first January increases
+# are captured; each brand also needs brands.prices_public = 1.
+PRICES_PUBLIC = "0"
+# Master switch for reader accounts (/auth/*, /account*). "0" = those routes return 404;
+# /privacy and /terms are always served. Paul sets "1" at launch.
+UGC_ENABLED = "0"
+# Turnstile widget site key (public; the widget allows prices.tick-ticker.com). With no
+# TURNSTILE_SECRET, sign-in and registration refuse to work (they fail closed). The server
+# also checks that each token was issued for this hostname and for the form's action.
+TURNSTILE_SITE_KEY = "0x4AAAAAAGkBu6wzLjLthcsG"
+# Sender for sign-in and notice emails; the domain must be verified in Resend. No mail is
+# sent until the RESEND_API_KEY secret is also set.
+MAIL_FROM = "tick-ticker <noreply@mail.tick-ticker.com>"
+# Secrets (never in this file): AUTH_SECRET, TURNSTILE_SECRET, RESEND_API_KEY, ADMIN_SECRET,
+# ADMIN_EMAILS.
+# DEV_MODE = "1" is for local `wrangler dev` only: mail goes to the console and Turnstile
+# is skipped. It is ignored on any host except localhost, 127.0.0.1, [::1] and *.localhost.
+# Never set it in production.
+# /admin: Cloudflare Access team domain and ACCESS_AUD (the Access application's Audience
+# tag of the app for prices.tick-ticker.com/admin; not secret). With ACCESS_AUD empty,
+# /admin returns 403 to everyone. ADMIN_EMAILS is an optional comma-separated allowlist
+# checked after Access; it is a secret (`wrangler secret put ADMIN_EMAILS`) so addresses
+# stay out of this public repo. Do not add it here as a var: a var and a secret cannot
+# share a name. ADMIN_SECRET (CSRF for admin forms) is a secret.
+ACCESS_TEAM_DOMAIN = "citesite.cloudflareaccess.com"
+ACCESS_AUD = "18d95c348ee07445302dbb7f9d36fbfbc06a796b355353b37e40d8d57e34ec7b"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "baromontres"
+database_id = "40793010-0c4d-4a80-a1af-963a50273fc5"
+migrations_dir = "../../migrations"
+
+# Reader photos (U5). Paul creates the bucket (`wrangler r2 bucket create tick-ticker-ugc`)
+# before deploying; the binding is optional at runtime: without it the form has no photo
+# field and everything else works.
+[[r2_buckets]]
+binding = "UGC"
+bucket_name = "tick-ticker-ugc"
+
+# Workers AI (U6): optional spam triage with @cf/meta/llama-guard-3-8b. The binding is optional
+# at runtime: without it, items stay "unscored". Usage is capped at 9,000 neurons a day in code.
+[ai]
+binding = "AI"
+
+# One daily trigger for the clean-up (retention, expired tokens and sessions). The Workers Free
+# plan allows 5 cron triggers per account; see the PR for how many are in use.
+[triggers]
+crons = ["37 3 * * *"]
+
+[observability]
+enabled = true
