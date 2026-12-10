@@ -49,6 +49,10 @@ const CLIENT = String.raw`
     });
     return;
   }
+  if (L.unpriced_list) {
+    alert("tick-ticker capture: this page lists " + L.listed + " watches but shows no prices, so there is nothing to capture. Nothing was sent.");
+    return;
+  }
   var ref = "", price = "", cur = "", tax = "";
   var m = u.match(/\/m(\d{5,6}[a-z]*)-\d{4}(?:[\/?#.]|$)/i);
   if (m) ref = m[1].toUpperCase();

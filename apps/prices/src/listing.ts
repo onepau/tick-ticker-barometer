@@ -36,7 +36,7 @@ function ttBrandName(doc) {
   return String(found).replace(/\s+/g, " ").trim().slice(0, 100);
 }
 function ttExtractListing(doc) {
-  var items = [], seen = {};
+  var items = [], seen = {}, listed = 0;
   function clean(s) {
     return String(s == null ? "" : s).replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
   }
@@ -68,9 +68,12 @@ function ttExtractListing(doc) {
     if (!n || typeof n !== "object") return;
     if (Array.isArray(n)) { for (var k = 0; k < n.length; k++) walk(n[k]); return; }
     if (n["@graph"]) walk(n["@graph"]);
+    var t = n["@type"];
+    if (t === "BreadcrumbList") return;
+    if (n.mainEntity && typeof n.mainEntity === "object") walk(n.mainEntity);
     if (n.itemListElement) walk(n.itemListElement);
     if (n.item && typeof n.item === "object") walk(n.item);
-    var t = n["@type"];
+    if (t === "ListItem" && (n.url || n.item)) listed++;
     if (t === "Product" || (Array.isArray(t) && t.indexOf("Product") >= 0)) {
       var o = Array.isArray(n.offers) ? n.offers[0] : n.offers;
       if (o && o.price != null && o.price !== "") {
@@ -102,6 +105,9 @@ function ttExtractListing(doc) {
     var cm = items[q].price_text.match(/\b(CHF|EUR|GBP|USD)\b/) || items[q].price_text.match(/([€£$])/);
     if (cm) currency = { "€": "EUR", "£": "GBP", "$": "USD" }[cm[1]] || cm[1];
   }
-  return { is_listing: items.length >= 2 && !isProductPage, items: items, market: market, currency: currency, brand_name: ttBrandName(doc) };
+  /* A product list with no prices at all (e.g. a brand that never shows prices
+     online): the bookmarklet says so instead of asking for a single reference. */
+  var unpriced = items.length < 2 && !isProductPage && listed >= 2;
+  return { is_listing: items.length >= 2 && !isProductPage, unpriced_list: unpriced, listed: listed, items: items, market: market, currency: currency, brand_name: ttBrandName(doc) };
 }
 `;
