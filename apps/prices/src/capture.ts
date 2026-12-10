@@ -317,7 +317,7 @@ export async function handleCapture(
   let created = false;
   if (!ref) {
     if (!truthy(p.create)) {
-      return { ...fail(404, `reference ${refCode} is not in watch_references for ${brandSlug}; send create=1 with name to add it (brand defaults to ${brandSlug})`), brand: brandSlug };
+      return { ...(fail(404, `reference ${refCode} is not in watch_references for ${brandSlug}; send create=1 with name to add it (brand defaults to ${brandSlug})`) as Extract<CaptureResult, { ok: false }>), brand: brandSlug };
     }
     if (!p.name?.trim()) return fail(400, "create=1 needs name");
     try {

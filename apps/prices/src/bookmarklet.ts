@@ -83,6 +83,10 @@ const CLIENT = String.raw`
     if (!tax && t.length < 80 && /\b(VAT|TVA|V\.A\.T\.|sales tax|taxes)\b/i.test(t)) tax = t;
     if (price && tax) break;
   }
+  if (!ref && confirm("tick-ticker capture: no watch reference and no list of priced watches found on this page.\n\nOK: send a copy of this page to tick-ticker for review, so the reader can learn it. No price is saved.\nCancel: type the reference yourself.")) {
+    handOver({ kind: "diagnose", url: u, html: document.documentElement.outerHTML, title: document.title, listed: L.listed || 0, captured_at: new Date().toISOString() });
+    return;
+  }
   ref = prompt("tick-ticker capture: reference code (as in the catalogue)", ref);
   if (ref === null) return;
   price = prompt("Displayed price (as shown, e.g. CHF 10,150 or Price on request)", price);
@@ -142,6 +146,7 @@ textarea{height:5rem}button{margin-top:1rem;padding:.5rem 1rem;font:inherit}.row
 <p>Drag this to the bookmarks bar: <a class="bm" href="${esc(href)}">tick-ticker capture</a>.
 Use it only on a brand's own site, on a page you have opened yourself, never on a retailer. A site the registry already knows (its website, or one you confirmed before) is captured directly. On a new site this page first asks you to pick the brand and tick <i>This is the brand's own official site, not a retailer</i>; it remembers the site afterwards.</p>
 <p><b>Product page:</b> it reads the reference and price, you confirm them, and this page sends them with a copy of the page as evidence.<br>
+<b>A page it cannot read:</b> it offers to send a copy here for review instead, so the reader can be taught that site (no price is saved).<br>
 <b>Collection page</b> that shows many watches with reference and price (for example a Frédérique Constant collection, with the country you want selected): one click collects every watch. This page then shows a table; untick rows you do not want (rows on sale start unticked: we record list prices), check the market, and press Save once. Rows marked <i>new</i> are added to the list with the name from the card. Do one collection page per market.</p>
 <div id="site" hidden>
 <h2>New site</h2>
@@ -160,7 +165,15 @@ Use it only on a brand's own site, on a page you have opened yourself, never on 
 <label for="ltax">Tax wording (optional)</label><input id="ltax">
 <p id="lsize"></p>
 <table id="lt" style="width:100%;border-collapse:collapse"><thead><tr><th><input id="lall" type="checkbox" checked style="width:auto"></th><th align="left">Reference</th><th align="left">Name</th><th align="left">Price</th><th align="left">State</th></tr></thead><tbody></tbody></table>
-<button id="lsave" type="button">Save selected</button>
+<button id="lsave" type="button">Save selected</button> <button id="lwrong" type="button">Rows look wrong: send page for review</button>
+</div>
+<div id="diag" hidden>
+<h2>Send this page for review</h2>
+<p>The bookmarklet could not read <b id="dhost"></b>. Send a copy of the page so the reader can be taught this site. Nothing is saved as a price and nothing is published; a new copy replaces the previous one for the same site.</p>
+<p id="durl" style="word-break:break-all"></p>
+<label for="dnote">What the page shows (optional, e.g. "collection page, prices on every card")</label><textarea id="dnote"></textarea>
+<label for="dtoken">Capture token (kept in this browser only)</label><input id="dtoken" type="password" autocomplete="off">
+<button id="dsend" type="button">Send page</button>
 </div>
 <form id="f">
 <label for="token">Capture token (kept in this browser only)</label><input id="token" type="password" autocomplete="off">
@@ -233,7 +246,19 @@ Use it only on a brand's own site, on a page you have opened yourself, never on 
       if(bad) $('out').appendChild(document.createTextNode('\\n'+bad));
     }).catch(function(e){ saving=false; $('lsave').disabled=false; $('out').textContent='Failed: '+e; });
   });
-  function fill(p){ if(p&&p.kind==='listing'){ fillListing(p); return; } payload=p; $('url').value=p.url||''; $('ref').value=p.ref||''; $('price').value=p.price_text||''; $('tax').value=p.tax_text||'';
+  function fillDiag(p){ payload=p; $('f').hidden=true; $('listing').hidden=true; $('diag').hidden=false; var h=''; try{ h=new URL(p.url).hostname }catch(e){} $('dhost').textContent=h; $('durl').textContent=p.url+' – page copy '+Math.round((p.html||'').length/1024)+' KB'; $('dtoken').value=$('token').value; $('dsend').disabled=false; $('dsend').textContent='Send page'; }
+  $('lwrong').addEventListener('click',function(){ if(payload) fillDiag({kind:'diagnose',url:payload.url,html:payload.html,title:payload.title}); $('dnote').value='Collection page read wrongly'; });
+  $('dsend').addEventListener('click',function(){
+    if(saving||$('dsend').disabled||!payload) return;
+    var token=($('dtoken').value||$('token').value).trim(); if(!token){ $('out').innerHTML='<span class="bad">Enter the capture token first.</span>'; return; }
+    try{ localStorage.setItem('tt-capture-token',token) }catch(e){}
+    saving=true; $('dsend').disabled=true; $('out').textContent='Sending…';
+    fetch('/api/capture/diagnose',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify({url:payload.url,html:payload.html,title:payload.title,note:$('dnote').value})})
+      .then(function(r){return r.json().then(function(j){return [r.status,j]})})
+      .then(function(x){ var j=x[1]; saving=false; if(j.ok){ $('dsend').textContent='Sent'; $('out').innerHTML='<span class="ok">Sent for review ('+esc(j.host)+'). Nothing was saved as a price.</span>'; } else { $('dsend').disabled=false; $('out').innerHTML='<span class="bad">Not sent: '+esc(j.error||x[0])+'</span>'; } })
+      .catch(function(e){ saving=false; $('dsend').disabled=false; $('out').textContent='Failed: '+e; });
+  });
+  function fill(p){ if(p&&p.kind==='diagnose'){ fillDiag(p); return; } if(p&&p.kind==='listing'){ $('diag').hidden=true; fillListing(p); return; } payload=p; $('url').value=p.url||''; $('ref').value=p.ref||''; $('price').value=p.price_text||''; $('tax').value=p.tax_text||'';
     $('size').textContent='Page copy: '+Math.round((p.html||'').length/1024)+' KB'; }
   window.addEventListener('message',function(ev){ if(ev.source!==window.opener||!ev.data||ev.data.type!=='tt-capture')return; fill(ev.data.payload); });
   if(window.opener){ try{ window.opener.postMessage('tt-capture-ready','*') }catch(e){} }
