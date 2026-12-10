@@ -35,6 +35,78 @@ function ttBrandName(doc) {
   }
   return String(found).replace(/\s+/g, " ").trim().slice(0, 100);
 }
+/* General reader for collection pages that carry no product data: find the
+   prices shown on screen, take for each the largest block around it that holds
+   no other price (the card), and read a reference from that card. Paul checks
+   every row on the capture page before anything is saved. */
+function ttCardListing(doc, add) {
+  var priceRe = /^(?:[^\d]{0,12})?(?:CHF|EUR|GBP|USD|€|£|\$)\s?\d[\d\s  ’'.,]*(?:[.,][-–])?$|^\d[\d\s  ’'.,]*\s?(?:CHF|EUR|€|£)$/;
+  var refRe = /^(?=[^\s]*\d)[A-Z0-9][A-Z0-9.\-\/]{3,30}$/;
+  function txt(e) { return String(e.textContent || "").replace(/\s+/g, " ").trim(); }
+  function hidden(e) { return typeof e.offsetParent !== "undefined" && e.offsetParent === null && e.tagName !== "BODY"; }
+  function inside(e, sel) { return e.closest ? !!e.closest(sel) : false; }
+  var body = doc.body;
+  if (!body) return;
+  var all = body.querySelectorAll("*"), prices = [];
+  for (var i = 0; i < all.length; i++) {
+    var e = all[i], t = txt(e);
+    if (!t || t.length > 40 || !priceRe.test(t)) continue;
+    var deeper = false;
+    for (var c = 0; c < e.children.length; c++) { if (priceRe.test(txt(e.children[c]))) { deeper = true; break; } }
+    if (deeper || hidden(e) || inside(e, "ins,script,style,noscript,select,option")) continue;
+    prices.push(e);
+  }
+  if (prices.length < 2) return;
+  for (var p = 0; p < prices.length; p++) {
+    for (var a = prices[p]; a && a.nodeType === 1; a = a.parentNode) a.__ttPrices = (a.__ttPrices || 0) + 1;
+  }
+  function refOk(tok) {
+    return refRe.test(tok) && (/[A-Z]/.test(tok) || (/[.\-\/]/.test(tok) && tok.length >= 6));
+  }
+  function urlTail(href) {
+    var seg = String(href || "").split(/[?#]/)[0].replace(/\/+$/, "").split("/").pop() || "";
+    seg = seg.replace(/\.html?$/i, "");
+    var parts = seg.split("-"), out = [];
+    for (var k = parts.length - 1; k >= 0 && /\d/.test(parts[k]); k--) out.unshift(parts[k]);
+    var tail = out.join("-").toUpperCase();
+    return tail.length >= 4 && refOk(tail) ? tail : "";
+  }
+  var done = [];
+  for (var q = 0; q < prices.length; q++) {
+    var pe = prices[q], card = pe;
+    while (card.parentNode && card.parentNode !== body && card.parentNode.nodeType === 1 && card.parentNode.__ttPrices === 1) card = card.parentNode;
+    if (done.indexOf(card) >= 0) continue;
+    done.push(card);
+    var link = card.tagName === "A" ? card : (card.querySelector("a[href]") || (card.closest ? card.closest("a[href]") : null));
+    if (!link) continue;
+    var href = link.href && /^https?:/.test(link.href) ? link.href : String(link.getAttribute("href") || "");
+    var priceText = txt(pe);
+    var ref = "";
+    var tagged = [card].concat(Array.prototype.slice.call(card.querySelectorAll("*")));
+    for (var g = 0; g < tagged.length && !ref; g++) {
+      var at = tagged[g].attributes || [];
+      for (var h = 0; h < at.length; h++) {
+        if (/^data-.*(ref|sku|mpn)/i.test(at[h].name) && refOk(String(at[h].value).trim().toUpperCase())) { ref = String(at[h].value).trim().toUpperCase(); break; }
+      }
+    }
+    var words = txt(card).replace(priceText, " ").split(" "), cands = [];
+    for (var w = 0; w < words.length; w++) { var tok = words[w].replace(/^[(\[]+|[)\],;:]+$/g, ""); if (refOk(tok)) cands.push(tok); }
+    var flatUrl = href.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    for (var x = 0; x < cands.length && !ref; x++) {
+      if (flatUrl.indexOf(cands[x].replace(/[^A-Z0-9]/g, "")) >= 0) ref = cands[x];
+    }
+    if (!ref) ref = urlTail(href);
+    if (!ref && cands.length) ref = cands.sort(function (m, n) { return n.length - m.length; })[0];
+    if (!ref) continue;
+    var leaves = card.querySelectorAll("*"), bits = [];
+    for (var y = 0; y < leaves.length; y++) {
+      var lt = leaves[y].children.length ? "" : txt(leaves[y]);
+      if (lt && lt !== priceText && !inside(leaves[y], "script,style,noscript")) bits.push(lt);
+    }
+    var name = (bits.join(" ") || txt(card).replace(priceText, " ")).replace(/\s+/g, " ").trim();
+    add(ref, priceText, name.slice(0, 120), href, inside(pe, "del,s,strike"));
+  }
+}
 function ttExtractListing(doc) {
   var items = [], seen = {}, listed = 0;
   function clean(s) {
@@ -87,6 +159,7 @@ function ttExtractListing(doc) {
       try { walk(JSON.parse(ld[j].textContent)); } catch (e) {}
     }
   }
+  if (items.length === 0 && !isProductPage) ttCardListing(doc, add);
   var market = "";
   var sel = doc.querySelector("select.wcpbc-country-switcher");
   if (sel) {
@@ -97,8 +170,12 @@ function ttExtractListing(doc) {
   if (!market) {
     var path = (doc.location && doc.location.pathname) || "";
     if (!path) { var canon = doc.querySelector('link[rel="canonical"]'); path = canon ? String(canon.getAttribute("href") || "").replace(/^https?:\/\/[^\/]+/, "") : ""; }
-    var lm = path.toLowerCase().match(/^\/[a-z]{2}-([a-z]{2})(?:\/|$)/);
-    if (lm) market = { ch: "CH", fr: "FR", gb: "UK", uk: "UK", us: "US" }[lm[1]] || "";
+    var lm = path.toLowerCase().match(/^\/([a-z]{2})-([a-z]{2})(?:\/|$)/);
+    if (lm) {
+      var mk = { ch: "CH", fr: "FR", gb: "UK", uk: "UK", us: "US" };
+      var lang = /^(en|fr|de|it|es|pt|nl|ja|zh|ko|ru|ar)$/;
+      market = (lang.test(lm[2]) && mk[lm[1]] ? mk[lm[1]] : mk[lm[2]]) || "";
+    }
   }
   var currency = "";
   for (var q = 0; q < items.length && !currency; q++) {
