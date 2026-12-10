@@ -28,6 +28,17 @@ export function fakeR2() {
       const o = objects.get(key);
       return o ? { text: async () => o.body } : null;
     },
+    async list(opts?: { prefix?: string }) {
+      const keys = [...objects.keys()].filter((k) => k.startsWith(opts?.prefix ?? "")).sort();
+      return {
+        objects: keys.map((key) => ({
+          key,
+          size: new TextEncoder().encode(objects.get(key)!.body).byteLength,
+          customMetadata: objects.get(key)!.meta,
+        })),
+        truncated: false,
+      };
+    },
   } as unknown as R2Bucket;
   return { bucket, objects };
 }

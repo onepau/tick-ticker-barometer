@@ -3,7 +3,7 @@ import { parseHTML } from "linkedom";
 import { createApp } from "../src/app.ts";
 import { bookmarkletHref, capturePage } from "../src/bookmarklet.ts";
 import { MAX_HTML_BYTES } from "../src/capture.ts";
-import { diagnoseKey, handleDiagnose } from "../src/diagnose.ts";
+import { DIAGNOSE_INDEX_KEY, diagnoseKey, handleDiagnose, rebuildDiagnoseIndex } from "../src/diagnose.ts";
 import { fakeR2, seededDb } from "./helpers.ts";
 
 const NOW = new Date("2026-12-10T12:00:00Z");
@@ -41,7 +41,7 @@ describe("handleDiagnose", () => {
       { url: "https://hublot.com/fr-ch/", html: "<html>two</html>" },
       NOW,
     );
-    expect(r2.objects.size).toBe(1);
+    expect([...r2.objects.keys()].sort()).toEqual(["diagnose/hublot.com.html", DIAGNOSE_INDEX_KEY]);
     expect(r2.objects.get("diagnose/hublot.com.html")!.body).toBe(
       "<html>two</html>",
     );
@@ -211,5 +211,30 @@ describe("bookmarklet and capture page", () => {
     expect(d.getElementById("out")!.textContent).toContain(
       "Sent for review (hublot.com)",
     );
+  });
+});
+
+describe("diagnose index", () => {
+  it("each send rebuilds diagnose/index.json, newest first, one entry per site", async () => {
+    const r2 = fakeR2();
+    await handleDiagnose(r2.bucket, { url: "https://www.hublot.com/en-ch/x", html: "<p>h</p>", note: "cards" }, new Date("2026-12-10T10:00:00Z"));
+    await handleDiagnose(r2.bucket, { url: "https://www.iwc.com/ch/en/watches", html: "<p>iwc</p>", title: "IWC" }, new Date("2026-12-10T11:00:00Z"));
+    await handleDiagnose(r2.bucket, { url: "https://hublot.com/fr-ch/y", html: "<p>h2</p>" }, new Date("2026-12-10T12:00:00Z"));
+    const idx = JSON.parse(r2.objects.get(DIAGNOSE_INDEX_KEY)!.body);
+    expect(idx.updated_at).toBe("2026-12-10T12:00:00.000Z");
+    expect(idx.pages.map((p: { host: string; url: string; received_at: string }) => [p.host, p.url, p.received_at])).toEqual([
+      ["hublot.com", "https://hublot.com/fr-ch/y", "2026-12-10T12:00:00.000Z"],
+      ["iwc.com", "https://www.iwc.com/ch/en/watches", "2026-12-10T11:00:00.000Z"],
+    ]);
+    expect(idx.pages[1]).toMatchObject({ key: "diagnose/iwc.com.html", title: "IWC", note: "", bytes: 10 });
+  });
+
+  it("the rebuild picks up copies sent before the index existed, and ignores other keys", async () => {
+    const r2 = fakeR2();
+    await r2.bucket.put("diagnose/old.com.html", "<p>old</p>", { customMetadata: { url: "https://old.com/", received_at: "2026-12-10T09:00:00.000Z" } });
+    await r2.bucket.put("runs/1/x/y/CH.html", "<p>evidence</p>");
+    expect(await rebuildDiagnoseIndex(r2.bucket, NOW)).toBe(1);
+    expect(await rebuildDiagnoseIndex(r2.bucket, NOW)).toBe(1);
+    expect(JSON.parse(r2.objects.get(DIAGNOSE_INDEX_KEY)!.body).pages.map((p: { host: string }) => p.host)).toEqual(["old.com"]);
   });
 });
