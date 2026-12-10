@@ -600,7 +600,7 @@ describe("general card reader: a collection page with no product data (Grand Sei
       ["SBGX365", "CHF 3,700.00", "https://www.grand-seiko.com/ch-fr/collections/sbgx365g"],
       ["SBGW325", "CHF 5,700.00", "https://www.grand-seiko.com/ch-fr/collections/sbgw325g"],
     ]);
-    expect(r.items[0].name).toBe("Heritage Collection SBGX363 Jan.2027ReleaseDate");
+    expect(r.items[0]!.name).toBe("Heritage Collection SBGX363 Jan.2027ReleaseDate");
     expect(r.market).toBe("CH");
     expect(r.currency).toBe("CHF");
   });

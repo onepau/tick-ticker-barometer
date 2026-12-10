@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { getRunReport, listOpenReviewFlags, listUnconfirmedRetailerPrices, type MarketCode } from "@baromontres/shared";
 import { bookmarkletHref, capturePage } from "./bookmarklet.ts";
+import { handleDiagnose, type DiagnosePayload } from "./diagnose.ts";
 import { handleCapture, handleCaptureBatch, searchBrands, type BatchPayload, type CapturePayload } from "./capture.ts";
 import { numVar, type PricesEnv } from "./env.ts";
 import { runCapture } from "./run.ts";
@@ -123,6 +124,19 @@ export function createApp() {
     }
     const r = await handleCaptureBatch(c.env.DB, c.env.EVIDENCE, body);
     return r.ok ? c.json(r, r.dry_run ? 200 : 201) : c.json(r, r.status as 400);
+  });
+
+  // A page the bookmarklet could not read, sent for review. No price is saved.
+  app.post("/api/capture/diagnose", async (c) => {
+    if (!tokenOk(c.req.header("authorization"), c.env.CAPTURE_TOKEN)) return c.json({ ok: false, error: "unauthorised" }, 401);
+    let body: Partial<DiagnosePayload>;
+    try {
+      body = await c.req.json();
+    } catch {
+      return c.json({ ok: false, error: "body must be JSON" }, 400);
+    }
+    const r = await handleDiagnose(c.env.EVIDENCE, body);
+    return r.ok ? c.json(r, 201) : c.json(r, r.status);
   });
 
   return app;
