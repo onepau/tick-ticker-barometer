@@ -600,7 +600,7 @@ describe("general card reader: a collection page with no product data (Grand Sei
       ["SBGX365", "CHF 3,700.00", "https://www.grand-seiko.com/ch-fr/collections/sbgx365g"],
       ["SBGW325", "CHF 5,700.00", "https://www.grand-seiko.com/ch-fr/collections/sbgw325g"],
     ]);
-    expect(r.items[0]!.name).toBe("Heritage Collection SBGX363 Jan.2027ReleaseDate");
+    expect(r.items[0]!.name).toBe("Heritage Collection Jan.2027ReleaseDate");
     expect(r.market).toBe("CH");
     expect(r.currency).toBe("CHF");
   });
@@ -676,5 +676,43 @@ describe("general card reader: a collection page with no product data (Grand Sei
       { amount_minor: 370000, currency: "CHF", market_code: "CH" },
       { amount_minor: 570000, currency: "CHF", market_code: "CH" },
     ]);
+  });
+});
+
+describe("general card reader: card text in separate pieces (IWC, Junghans)", () => {
+  const extract = new Function(`${LISTING_EXTRACT_SRC}; return ttExtractListing;`)() as (doc: unknown) => {
+    is_listing: boolean;
+    items: { ref: string; price_text: string; name: string; product_url: string }[];
+    market: string;
+    currency: string;
+  };
+  const doc = (body: string, canon = "") =>
+    parseHTML(`<html><head>${canon ? `<link rel="canonical" href="${canon}">` : ""}</head><body>${body}</body></html>`).document;
+
+  it("reads a reference that sits right after the price with no space in the text (IWC)", () => {
+    const card = (ref: string, price: string, name: string) =>
+      `<div class="phxsg-product-card"><div class="c"><div class="t"><a href="https://www.iwc.com/ch-en/watches/pilot-watches/${ref.toLowerCase()}-x"><span>${name}</span></a></div>` +
+      `<div class="p"><span><span data-price="currency">CHF</span> <span data-price="value">${price}</span></span></div><div class="ref">${ref}</div></div>` +
+      `<button><span class="sr-only">Add To Wishlist</span></button></div>`;
+    const r = extract(doc(card("IW388121", "7'700", "Pilot's Watch Chronograph 41") + card("IW389411", "10'500", "Pilot's Watch Chronograph 41 George Russell"), "https://www.iwc.com/ch-en/watches/pilot-watches"));
+    expect(r.is_listing).toBe(true);
+    expect(r.items.map((i) => [i.ref, i.price_text, i.name])).toEqual([
+      ["IW388121", "CHF 7'700", "Pilot's Watch Chronograph 41 Add To Wishlist"],
+      ["IW389411", "CHF 10'500", "Pilot's Watch Chronograph 41 George Russell Add To Wishlist"],
+    ]);
+    expect([r.market, r.currency]).toEqual(["CH", "CHF"]);
+  });
+
+  it("reads an article number with slash and dot, and ignores a price filter without links (Junghans)", () => {
+    const card = (ref: string, price: string) =>
+      `<div class="card"><a href="/en/watches/meister/meister-automatic"><img alt=""></a><div class="text-xs">Article no.: ${ref}</div>` +
+      `<a href="/en/watches/meister/meister-automatic"><h3>Meister Automatic</h3></a><div>Meister</div><div><div class="text-xl">${price}</div><div>incl. VAT</div></div></div>`;
+    const filter = `<fieldset><div><span>1.000&nbsp;€</span><span>2.800&nbsp;€</span></div></fieldset>`;
+    const r = extract(doc(filter + `<div class="grid">${card("27/4243.46", "1.490,00&nbsp;€")}${card("27/4416.02", "1.440,00&nbsp;€")}</div>`, "https://junghans.de/en/watches/meister"));
+    expect(r.items.map((i) => [i.ref, i.price_text, i.name])).toEqual([
+      ["27/4243.46", "1.490,00 €", "Article no.: Meister Automatic Meister incl. VAT"],
+      ["27/4416.02", "1.440,00 €", "Article no.: Meister Automatic Meister incl. VAT"],
+    ]);
+    expect([r.market, r.currency]).toEqual(["", "EUR"]);
   });
 });

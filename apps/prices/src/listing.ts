@@ -45,6 +45,15 @@ function ttCardListing(doc, add) {
   function txt(e) { return String(e.textContent || "").replace(/\s+/g, " ").trim(); }
   function hidden(e) { return typeof e.offsetParent !== "undefined" && e.offsetParent === null && e.tagName !== "BODY"; }
   function inside(e, sel) { return e.closest ? !!e.closest(sel) : false; }
+  function pieces(e, out) {
+    var ns = e.childNodes || [];
+    for (var z = 0; z < ns.length; z++) {
+      var nd = ns[z];
+      if (nd.nodeType === 3) { var v = String(nd.nodeValue || "").replace(/\s+/g, " ").trim(); if (v) out.push(v); }
+      else if (nd.nodeType === 1 && !/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|SVG)$/i.test(nd.tagName)) pieces(nd, out);
+    }
+    return out;
+  }
   var body = doc.body;
   if (!body) return;
   var all = body.querySelectorAll("*"), prices = [];
@@ -89,7 +98,7 @@ function ttCardListing(doc, add) {
         if (/^data-.*(ref|sku|mpn)/i.test(at[h].name) && refOk(String(at[h].value).trim().toUpperCase())) { ref = String(at[h].value).trim().toUpperCase(); break; }
       }
     }
-    var words = txt(card).replace(priceText, " ").split(" "), cands = [];
+    var bits = pieces(card, []), words = bits.join(" ").replace(priceText, " ").split(" "), cands = [];
     for (var w = 0; w < words.length; w++) { var tok = words[w].replace(/^[(\[]+|[)\],;:]+$/g, ""); if (refOk(tok)) cands.push(tok); }
     var flatUrl = href.toUpperCase().replace(/[^A-Z0-9]/g, "");
     for (var x = 0; x < cands.length && !ref; x++) {
@@ -98,12 +107,7 @@ function ttCardListing(doc, add) {
     if (!ref) ref = urlTail(href);
     if (!ref && cands.length) ref = cands.sort(function (m, n) { return n.length - m.length; })[0];
     if (!ref) continue;
-    var leaves = card.querySelectorAll("*"), bits = [];
-    for (var y = 0; y < leaves.length; y++) {
-      var lt = leaves[y].children.length ? "" : txt(leaves[y]);
-      if (lt && lt !== priceText && !inside(leaves[y], "script,style,noscript")) bits.push(lt);
-    }
-    var name = (bits.join(" ") || txt(card).replace(priceText, " ")).replace(/\s+/g, " ").trim();
+    var name = bits.join(" ").replace(priceText, " ").split(" ").filter(function (wd) { return wd !== ref; }).join(" ").replace(/\s+/g, " ").trim();
     add(ref, priceText, name.slice(0, 120), href, inside(pe, "del,s,strike"));
   }
 }
