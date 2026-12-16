@@ -47,9 +47,18 @@ describe("price hub pages", () => {
 
   describe("inactive references", () => {
     it("are left out of every public price page, list, feed and sitemap", async () => {
-      t.raw.prepare(`UPDATE watch_references SET active = 0 WHERE id = 1`).run();
-      expect((await get(t, "/prices/omega/310-30-42-50-01-001", ON)).status).toBe(404);
-      for (const path of ["/brand/omega", "/prices", "/prices/increases-2027", "/sitemap.xml"]) {
+      t.raw
+        .prepare(`UPDATE watch_references SET active = 0 WHERE id = 1`)
+        .run();
+      expect(
+        (await get(t, "/prices/omega/310-30-42-50-01-001", ON)).status,
+      ).toBe(404);
+      for (const path of [
+        "/brand/omega",
+        "/prices",
+        "/prices/increases-2027",
+        "/sitemap.xml",
+      ]) {
         const res = await get(t, path, ON);
         expect(await res.text(), path).not.toContain("310-30-42-50-01-001");
       }
@@ -95,6 +104,48 @@ describe("price hub pages", () => {
       expect(html).not.toContain("omega/no-prices");
       expect(html).toContain('href="/prices/increases-2027"');
       expect(html).toContain('href="/prices/methodology"');
+    });
+
+    it("shows the latest price per market under each reference, in market order", async () => {
+      const html = await text(t, "/prices");
+      const omega = html.slice(
+        html.indexOf('href="/prices/omega/310-30-42-50-01-001"'),
+      );
+      const line = omega.slice(
+        omega.indexOf('class="meta pxs"'),
+        omega.indexOf("</li>"),
+      );
+      expect(line).toMatch(/<span data-pm="CH">CHF\s7,210<\/span>/);
+      expect(line.indexOf('data-pm="CH"')).toBeLessThan(
+        line.indexOf('data-pm="FR"'),
+      );
+      expect(line.indexOf('data-pm="FR"')).toBeLessThan(
+        line.indexOf('data-pm="US"'),
+      );
+      expect(line).toMatch(/EUR\s7,450/);
+      expect(line).toMatch(/USD\s7,000/);
+      expect(line).not.toMatch(/CHF\s7,000/); // the older Swiss price
+      expect(line).not.toContain('data-pm="UK"'); // price on request has no amount
+      expect(html).not.toMatch(/CHF\s500\b/); // Tissot is not public
+    });
+
+    it("has a filter, collapsible brands and the script, with brands open when JavaScript is off", async () => {
+      const html = await text(t, "/prices");
+      expect(html).toMatch(
+        /<form class="filters pxfilters" id="pxf" role="search" hidden>/,
+      );
+      expect(html).toContain('<option value="omega">Omega</option>');
+      expect(html).toContain('<option value="CH">Switzerland</option>');
+      expect(html).toMatch(
+        /<details class="letter pbrand" id="omega" data-brand="omega" open>/,
+      );
+      expect(html).toContain('href="/brand/omega"');
+      expect(html).toContain(
+        'data-q="omega speedmaster moonwatch professional 310 30 42 50 01 001 speedmaster"',
+      );
+      expect(html).toContain('data-m="CH FR US"');
+      expect(html).toContain("<script>(function(){");
+      expect(html).toContain("2 references in 2 brands");
     });
   });
 

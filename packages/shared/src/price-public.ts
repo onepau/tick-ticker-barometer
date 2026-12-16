@@ -22,7 +22,8 @@ export const MARKET_NAME: Record<MarketCode, string> = {
 };
 
 /** Licence of the published dataset and its CSV. */
-export const DATASET_LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/";
+export const DATASET_LICENSE_URL =
+  "https://creativecommons.org/licenses/by/4.0/";
 export const DATASET_LICENSE_NAME = "CC BY 4.0";
 
 /** The feature flag: price pages, price sections, sitemap entries and feed URLs exist only when "1". */
@@ -118,7 +119,10 @@ export interface FxSnapshot {
  * before it, or, when none is that old (rates start with the first daily fetch), the
  * earliest rate after it. Each rate carries its own date so the page can say which one it used.
  */
-export async function getFxSnapshot(db: D1Database, day: string): Promise<FxSnapshot> {
+export async function getFxSnapshot(
+  db: D1Database,
+  day: string,
+): Promise<FxSnapshot> {
   const rates: FxSnapshot["rates"] = { EUR: { rate: 1, date: day } };
   for (const cur of ["CHF", "GBP", "USD"]) {
     const row =
@@ -167,7 +171,12 @@ export function convertToChf(
   return {
     chfMinor: Math.round((amountMinor / from.rate) * chf.rate),
     // EUR has no date of its own (rate 1); report the latest ECB date actually used.
-    rateDate: currency === "EUR" || currency === "CHF" ? chf.date : from.date > chf.date ? from.date : chf.date,
+    rateDate:
+      currency === "EUR" || currency === "CHF"
+        ? chf.date
+        : from.date > chf.date
+          ? from.date
+          : chf.date,
   };
 }
 
@@ -179,9 +188,13 @@ const RETAILER_NAMES: Record<string, string> = {
 };
 export function sourceLabel(source: SourceKey | null): string {
   if (!source) return "Source not recorded";
-  const [kind, host] = [source.slice(0, source.indexOf(":")), source.slice(source.indexOf(":") + 1)];
+  const [kind, host] = [
+    source.slice(0, source.indexOf(":")),
+    source.slice(source.indexOf(":") + 1),
+  ];
   const bare = host.replace(/^www\./, "");
-  if (kind === "retailer") return `${RETAILER_NAMES[bare] ?? bare} (authorised retailer)`;
+  if (kind === "retailer")
+    return `${RETAILER_NAMES[bare] ?? bare} (authorised retailer)`;
   return `${bare} (brand site)`;
 }
 
@@ -230,17 +243,30 @@ export function buildMarketSeries(
     const inMarket = snapshots.filter((s) => s.market_code === m.code);
     if (!inMarket.length) continue;
     // Chronological, ties by id, so "latest" is the last element.
-    inMarket.sort((a, b) => (a.captured_at === b.captured_at ? a.id - b.id : a.captured_at < b.captured_at ? -1 : 1));
-    const rank = (s: PublicSnapshot) => (s.source?.startsWith("brand:") ? 1 : 0);
+    inMarket.sort((a, b) =>
+      a.captured_at === b.captured_at
+        ? a.id - b.id
+        : a.captured_at < b.captured_at
+          ? -1
+          : 1,
+    );
+    const rank = (s: PublicSnapshot) =>
+      s.source?.startsWith("brand:") ? 1 : 0;
     let primary = inMarket[inMarket.length - 1]!;
     for (const s of inMarket) {
-      if (s.captured_at === primary.captured_at && rank(s) > rank(primary)) primary = s;
+      if (s.captured_at === primary.captured_at && rank(s) > rank(primary))
+        primary = s;
     }
     const series = inMarket.filter((s) => s.source === primary.source);
     const changes: SeriesPoint[] = [];
     for (const s of series) {
       const prev = changes[changes.length - 1];
-      if (!prev || prev.status !== s.status || prev.amount_minor !== s.amount_minor || prev.currency !== s.currency)
+      if (
+        !prev ||
+        prev.status !== s.status ||
+        prev.amount_minor !== s.amount_minor ||
+        prev.currency !== s.currency
+      )
         changes.push(point(s));
     }
     const okRows = series.filter((s) => s.status === "ok");
@@ -398,7 +424,8 @@ export async function getPublicPriceChanges(
     .all<Omit<PublicPriceChange, "change_pct">>();
   return results.map((r) => ({
     ...r,
-    change_pct: Math.round((r.delta_minor / r.baseline_amount_minor) * 10_000) / 100,
+    change_pct:
+      Math.round((r.delta_minor / r.baseline_amount_minor) * 10_000) / 100,
   }));
 }
 
@@ -442,7 +469,10 @@ export interface TrackedReference {
 }
 
 /** References of one brand that have at least one publishable 'ok' price. */
-export async function listTrackedReferences(db: D1Database, brandId: number): Promise<TrackedReference[]> {
+export async function listTrackedReferences(
+  db: D1Database,
+  brandId: number,
+): Promise<TrackedReference[]> {
   const { results } = await db
     .prepare(
       `SELECT r.slug, r.ref_code, r.name, r.family,
@@ -515,7 +545,11 @@ export async function listLatestChangePerMarket(
       .filter((r) => r.market_code === m)
       .map((r) => ({
         ...r,
-        change_pct: Math.round(((r.to_amount_minor - r.from_amount_minor) / r.from_amount_minor) * 10_000) / 100,
+        change_pct:
+          Math.round(
+            ((r.to_amount_minor - r.from_amount_minor) / r.from_amount_minor) *
+              10_000,
+          ) / 100,
       })),
   );
 }
@@ -531,7 +565,9 @@ export interface PriceIndexRow {
 }
 
 /** Every public reference with a publishable price, grouped by brand (for /prices). */
-export async function listPublicPriceIndex(db: D1Database): Promise<PriceIndexRow[]> {
+export async function listPublicPriceIndex(
+  db: D1Database,
+): Promise<PriceIndexRow[]> {
   const { results } = await db
     .prepare(
       `SELECT b.slug AS brand_slug, b.name AS brand_name, r.slug AS reference_slug, r.ref_code,
@@ -546,8 +582,47 @@ export async function listPublicPriceIndex(db: D1Database): Promise<PriceIndexRo
   return results;
 }
 
+export interface PriceIndexPrice {
+  reference_slug: string;
+  market_code: MarketCode;
+  currency: string;
+  amount_minor: number;
+}
+
+/**
+ * Latest publishable price per reference and market, for every public reference (for
+ * /prices). Same rows as listPublicPriceIndex: public brand, active reference, 'ok' and
+ * countable. Sorted by reference, then market in MARKET_ORDER.
+ */
+export async function listPublicLatestPrices(
+  db: D1Database,
+): Promise<PriceIndexPrice[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT reference_slug, market_code, currency, amount_minor FROM (
+         SELECT r.slug AS reference_slug, s.market_code, s.currency, s.amount_minor,
+                ROW_NUMBER() OVER (PARTITION BY s.reference_id, s.market_code
+                                   ORDER BY s.captured_at DESC, s.id DESC) AS rn
+           FROM watch_references r
+           JOIN brands b ON b.id = r.brand_id AND b.prices_public = 1 AND r.active = 1
+           JOIN price_snapshots_countable s ON s.reference_id = r.id AND s.status = 'ok'
+          WHERE s.amount_minor IS NOT NULL)
+        WHERE rn = 1`,
+    )
+    .all<PriceIndexPrice>();
+  const order = (m: MarketCode) => MARKET_ORDER.indexOf(m);
+  return results.sort(
+    (a, b) =>
+      a.reference_slug.localeCompare(b.reference_slug) ||
+      order(a.market_code) - order(b.market_code),
+  );
+}
+
 /** True when the brand is public and has at least one reference with a publishable price. */
-export async function brandHasPublicPrices(db: D1Database, brandId: number): Promise<boolean> {
+export async function brandHasPublicPrices(
+  db: D1Database,
+  brandId: number,
+): Promise<boolean> {
   const row = await db
     .prepare(
       `SELECT 1 AS ok FROM brands b
@@ -564,7 +639,10 @@ export async function brandHasPublicPrices(db: D1Database, brandId: number): Pro
 // ── Editable text ────────────────────────────────────────────────────────────
 
 /** A site_text block, or null when the row (or the table, before migration 0010) is missing. */
-export async function getSiteText(db: D1Database, key: string): Promise<string | null> {
+export async function getSiteText(
+  db: D1Database,
+  key: string,
+): Promise<string | null> {
   try {
     const row = await db
       .prepare(`SELECT body FROM site_text WHERE key = ?`)
@@ -585,7 +663,9 @@ export interface PriceSitemapRow {
 }
 
 /** Reference price pages for the sitemap: public brands, at least one 'ok' price; lastmod = latest snapshot. */
-export async function listPriceSitemapRows(db: D1Database): Promise<PriceSitemapRow[]> {
+export async function listPriceSitemapRows(
+  db: D1Database,
+): Promise<PriceSitemapRow[]> {
   const { results } = await db
     .prepare(
       `SELECT r.slug, MAX(s.captured_at) AS lastmod
@@ -613,7 +693,9 @@ export interface ReferenceFeedRow {
   last_checked: string;
 }
 
-export async function listReferenceFeedRows(db: D1Database): Promise<ReferenceFeedRow[]> {
+export async function listReferenceFeedRows(
+  db: D1Database,
+): Promise<ReferenceFeedRow[]> {
   const { results } = await db
     .prepare(
       `SELECT r.id, r.slug, b.slug AS brand_slug, b.name AS brand_name, r.ref_code, r.family, r.name,
@@ -629,7 +711,9 @@ export async function listReferenceFeedRows(db: D1Database): Promise<ReferenceFe
 }
 
 /** Slugs of the brands that have public prices, for the feed's price_url. */
-export async function listBrandSlugsWithPublicPrices(db: D1Database): Promise<Set<string>> {
+export async function listBrandSlugsWithPublicPrices(
+  db: D1Database,
+): Promise<Set<string>> {
   const { results } = await db
     .prepare(
       `SELECT b.slug FROM brands b

@@ -68,6 +68,21 @@ main .crumbs a{color:var(--ink-soft)}.crumbs span[aria-current]{color:var(--ink)
 .brandlist .meta{font-size:12.5px;color:var(--ink-faint)}
 .reflist .nm{font-size:14.5px}
 .reflist .px{font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
+#pxf[hidden],.pbrand[hidden],.pxlist [hidden]{display:none!important}
+.pxfilters input{font-family:var(--sans);font-size:14px;padding:7px 10px;border:1px solid var(--paper-line-strong);background:var(--paper-hi);color:var(--ink);min-width:220px;border-radius:2px;text-transform:none;letter-spacing:0}
+.pxbtns{display:flex;gap:8px}
+.filters button.ghost{background:transparent;color:var(--accent)}
+.pbrand>summary{display:flex;align-items:baseline;gap:12px;cursor:pointer;list-style:none}
+.pbrand>summary::-webkit-details-marker{display:none}
+.pbrand{padding:14px 0 4px;margin-top:0}
+.pbrand>summary::before{content:"▸";font-size:18px;color:var(--accent);transition:transform .15s;display:inline-block}
+.pbrand[open]>summary::before{transform:rotate(90deg)}
+.pbrand>summary h2{margin-bottom:0}
+.pbrand>summary .n{font-family:var(--label);font-size:12px;color:var(--ink-soft)}
+.pbrand[open]>summary{margin-bottom:6px}
+.pxlist li{flex-direction:column;align-items:flex-start;gap:2px}
+.pxlist .pxs{color:var(--ink);font-variant-numeric:tabular-nums}
+.pxlist .pxs span:not([hidden])~span:not([hidden])::before{content:" · "}
 .count{font-family:var(--label);font-size:12px;color:var(--ink-soft);margin:14px 0 0}
 .site-footer{border-top:1px solid var(--paper-line);background:var(--paper-hi);color:var(--ink-soft);font-size:13px}
 .foot-in{display:flex;flex-direction:column;gap:6px;padding-top:22px;padding-bottom:26px}

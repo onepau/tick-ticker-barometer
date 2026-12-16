@@ -13,6 +13,7 @@ import {
   getPublicPriceChanges,
   getSiteText,
   listLatestChangePerMarket,
+  listPublicLatestPrices,
   listPublicPriceIndex,
   listTrackedReferences,
   sortChanges,
@@ -99,13 +100,63 @@ ${changesBlock}
 ${lists}</section>`;
 }
 
+/** Lower case, accents and punctuation removed: what the /prices filter matches against. */
+export function searchText(s: string): string {
+  return s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/**
+ * Filter, expand and collapse for /prices. Runs in the browser; the page stays cached and
+ * identical for everyone. Filter values live in the query string (?q=&brand=&market=),
+ * which the cache key ignores, so a filtered view can be shared as a link.
+ */
+export const PRICES_INDEX_SCRIPT = `(function(){
+var f=document.getElementById("pxf");if(!f)return;f.hidden=false;
+var q=f.elements.q,br=f.elements.brand,mk=f.elements.market,cnt=document.getElementById("pxcount"),none=document.getElementById("pxnone");
+var groups=[].slice.call(document.querySelectorAll("details.pbrand")),total=document.querySelectorAll("details.pbrand li").length,was=false;
+function norm(s){return s.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();}
+function words(n){return n+(n===1?" reference":" references");}
+function apply(){
+var w=norm(q.value).split(" ").filter(Boolean),b=br.value,m=mk.value,active=!!(w.length||b||m),shown=0,brands=0;
+groups.forEach(function(g){var n=0,okB=!b||g.getAttribute("data-brand")===b;
+[].forEach.call(g.querySelectorAll("li"),function(li){var hay=li.getAttribute("data-q"),ok=okB&&(!m||(" "+li.getAttribute("data-m")+" ").indexOf(" "+m+" ")>=0)&&w.every(function(x){return hay.indexOf(x)>=0;});
+li.hidden=!ok;if(ok)n++;[].forEach.call(li.querySelectorAll("[data-pm]"),function(p){p.hidden=!!m&&p.getAttribute("data-pm")!==m;});});
+var c=g.querySelector(".n"),t=+c.getAttribute("data-total");c.textContent=active?n+" of "+words(t):words(t);
+g.hidden=n===0;if(active)g.open=n>0;else if(was)g.open=false;shown+=n;if(n)brands++;});
+was=active;none.hidden=shown>0;
+cnt.textContent=active?"Showing "+shown+" of "+words(total)+" in "+brands+(brands===1?" brand":" brands"):words(total)+" in "+groups.length+" brands";
+var u=new URLSearchParams();if(q.value.trim())u.set("q",q.value.trim());if(b)u.set("brand",b);if(m)u.set("market",m);
+var s=u.toString();history.replaceState(null,"",location.pathname+(s?"?"+s:"")+location.hash);}
+var p=new URLSearchParams(location.search);q.value=p.get("q")||"";br.value=p.get("brand")||"";mk.value=p.get("market")||"";if(br.value!==(p.get("brand")||""))br.value="";if(mk.value!==(p.get("market")||""))mk.value="";
+groups.forEach(function(g){g.open=false;});
+var h=location.hash.slice(1),tg=h&&document.getElementById(h);if(tg&&tg.tagName==="DETAILS")tg.open=true;
+apply();
+f.addEventListener("input",apply);f.addEventListener("change",apply);f.addEventListener("submit",function(e){e.preventDefault();});
+f.addEventListener("click",function(e){var a=e.target.getAttribute&&e.target.getAttribute("data-act");if(!a)return;groups.forEach(function(g){if(!g.hidden)g.open=a==="open";});});
+})();`;
+
 // ── /prices ──────────────────────────────────────────────────────────────────
 
 export async function pricesIndexPage(
   db: D1Database,
   origin: string,
 ): Promise<Page> {
-  const rows = await listPublicPriceIndex(db);
+  const [rows, prices] = await Promise.all([
+    listPublicPriceIndex(db),
+    listPublicLatestPrices(db),
+  ]);
+  const pricesByRef = new Map<string, typeof prices>();
+  for (const p of prices) {
+    pricesByRef.set(p.reference_slug, [
+      ...(pricesByRef.get(p.reference_slug) ?? []),
+      p,
+    ]);
+  }
   const byBrand = new Map<string, { name: string; refs: typeof rows }>();
   for (const r of rows) {
     const e = byBrand.get(r.brand_slug) ?? { name: r.brand_name, refs: [] };
@@ -113,25 +164,58 @@ export async function pricesIndexPage(
     byBrand.set(r.brand_slug, e);
   }
   const brands = [...byBrand];
+  const refWord = (n: number) => `${n} ${n === 1 ? "reference" : "references"}`;
   const blocks = brands
+    .map(([slug, { name, refs }]) => {
+      const items = refs
+        .map((r) => {
+          const label = r.ref_name ?? r.ref_code;
+          const markets = r.markets.split(",");
+          const px = (pricesByRef.get(r.reference_slug) ?? [])
+            .map(
+              (p) =>
+                `<span data-pm="${p.market_code}">${escapeHtml(formatMoney(p.amount_minor, p.currency))}</span>`,
+            )
+            .join("");
+          const q = [name, label, r.ref_code, r.family ?? ""].join(" ");
+          return `<li data-q="${escapeHtml(searchText(q))}" data-m="${MARKET_ORDER.filter((m) => markets.includes(m)).join(" ")}"><a class="nm" href="/prices/${escapeHtml(r.reference_slug)}">${escapeHtml(label)}</a><span class="meta">ref. ${escapeHtml(r.ref_code)} · ${marketList(r.markets)}</span>${px ? `<span class="meta pxs">${px}</span>` : ""}</li>`;
+        })
+        .join("");
+      return `<details class="letter pbrand" id="${escapeHtml(slug)}" data-brand="${escapeHtml(slug)}" open><summary><h2>${escapeHtml(name)}</h2><span class="n" data-total="${refs.length}">${refWord(refs.length)}</span></summary>
+<p class="small"><a href="/brand/${escapeHtml(slug)}">${escapeHtml(name)} in the brand registry →</a></p>
+<ul class="brandlist reflist pxlist">${items}</ul></details>`;
+    })
+    .join("");
+  const marketOptions = MARKET_ORDER.filter((m) =>
+    rows.some((r) => r.markets.split(",").includes(m)),
+  )
+    .map((m) => `<option value="${m}">${escapeHtml(MARKET_NAME[m])}</option>`)
+    .join("");
+  const brandOptions = brands
     .map(
-      ([slug, { name, refs }]) =>
-        `<section class="letter" id="${escapeHtml(slug)}"><h2><a href="/brand/${escapeHtml(slug)}">${escapeHtml(name)}</a></h2>
-<ul class="brandlist">${refs
-          .map(
-            (r) =>
-              `<li><a class="nm" href="/prices/${escapeHtml(r.reference_slug)}">${escapeHtml(r.ref_name ?? r.ref_code)}</a> <span class="meta">ref. ${escapeHtml(r.ref_code)} · ${marketList(r.markets)}</span></li>`,
-          )
-          .join("")}</ul></section>`,
+      ([slug, { name }]) =>
+        `<option value="${escapeHtml(slug)}">${escapeHtml(name)}</option>`,
     )
     .join("");
+  // Shown only when the script runs: without JavaScript every brand stays open.
+  const filterForm = rows.length
+    ? `<form class="filters pxfilters" id="pxf" role="search" hidden>
+    <label>Search<input type="search" name="q" placeholder="Model or reference" autocomplete="off"></label>
+    <label>Brand<select name="brand"><option value="">All brands</option>${brandOptions}</select></label>
+    <label>Market<select name="market"><option value="">All markets</option>${marketOptions}</select></label>
+    <span class="pxbtns"><button type="button" data-act="open">Expand all</button><button type="button" data-act="close" class="ghost">Collapse all</button></span>
+  </form>
+  <p class="count" id="pxcount" aria-live="polite">${refWord(rows.length)} in ${brands.length} ${brands.length === 1 ? "brand" : "brands"}</p>
+  <p class="note" id="pxnone" hidden>No watch matches these filters.</p>`
+    : "";
   const body = `${crumbs([{ name: "Prices" }])}
   <header class="page-head"><span class="eyebrow">List-price tracker</span>
     <h1 class="display">Watch list prices by brand and reference</h1>
     <p class="lead">Official list prices of new watches in Switzerland, France, the United Kingdom and the United States, captured from brand websites or named authorised retailers, with dated history. ${brands.length} ${brands.length === 1 ? "brand" : "brands"} and ${rows.length} ${rows.length === 1 ? "reference" : "references"} tracked.</p>
     <p><a href="/prices/increases-2027">2027 price-increase report →</a> · <a href="${METHODOLOGY_PATH}">How the prices are collected →</a></p>
   </header>
-  ${blocks || `<p class="note">No prices are published yet.</p>`}`;
+  ${filterForm}
+  ${blocks ? `${blocks}<script>${PRICES_INDEX_SCRIPT}</script>` : `<p class="note">No prices are published yet.</p>`}`;
   return {
     html: layout(
       origin,
