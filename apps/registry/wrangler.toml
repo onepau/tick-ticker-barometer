@@ -45,6 +45,12 @@ MAIL_FROM = "tick-ticker <noreply@mail.tick-ticker.com>"
 ACCESS_TEAM_DOMAIN = "citesite.cloudflareaccess.com"
 ACCESS_AUD = "18d95c348ee07445302dbb7f9d36fbfbc06a796b355353b37e40d8d57e34ec7b"
 
+# Bundle content/*.md (brand SEO texts) into the Worker as plain strings.
+[[rules]]
+type = "Text"
+globs = ["**/*.md"]
+fallthrough = true
+
 [[d1_databases]]
 binding = "DB"
 database_name = "baromontres"

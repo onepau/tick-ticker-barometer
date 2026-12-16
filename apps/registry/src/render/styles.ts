@@ -68,6 +68,8 @@ main .crumbs a{color:var(--ink-soft)}.crumbs span[aria-current]{color:var(--ink)
 .brandlist .meta{font-size:12.5px;color:var(--ink-faint)}
 .reflist .nm{font-size:14.5px}
 .reflist .px{font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
+.brand-about{margin-top:14px}
+.brand-about p{margin:0 0 12px}
 #pxf[hidden],.pbrand[hidden],.pxlist [hidden]{display:none!important}
 .pxfilters input{font-family:var(--sans);font-size:14px;padding:7px 10px;border:1px solid var(--paper-line-strong);background:var(--paper-hi);color:var(--ink);min-width:220px;border-radius:2px;text-transform:none;letter-spacing:0}
 .pxbtns{display:flex;gap:8px}

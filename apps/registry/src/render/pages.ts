@@ -27,6 +27,7 @@ import {
 } from "@baromontres/shared/registry";
 import { crumbs, escapeHtml, layout } from "./html.ts";
 import { brandPriceSection } from "./price-hub.ts";
+import { brandSeoFor } from "../content/brand-seo.ts";
 
 export const GPHG_ORIGIN = "https://gphg.tick-ticker.com";
 export const ONLYWATCH_ORIGIN = "https://onlywatch.tick-ticker.com";
@@ -301,7 +302,10 @@ export async function brandPage(
 
   const facts = factsPanel(brand, group, people);
   const lead = brandDescription(brand, group);
+  // Reviewed text from content/brand-seo.md, if there is one for this brand.
+  const seo = brandSeoFor(brand.slug);
   const description =
+    seo?.description ||
     lead ||
     `${brand.name} in the tick-ticker watch brand registry, with links to its records on the GPHG Index and Only Watch Index where they exist.`;
   const sparse = isNameOnly(brand, people.length);
@@ -309,7 +313,9 @@ export async function brandPage(
   const priceSection = opts.prices ? await brandPriceSection(db, brand) : "";
 
   const main = `${lead ? `<p class="lead">${escapeHtml(lead)}</p>` : ""}${
-    sparse
+    seo ? `<div class="prose brand-about">${seo.html}</div>` : ""
+  }${
+    sparse && !seo
       ? `<p class="note">The registry holds only the name of this brand so far. Founding, ownership and status are added as they are verified.</p>`
       : ""
   }${elsewhereCards(brand, aliases)}${priceSection}`;
@@ -330,19 +336,24 @@ export async function brandPage(
     html: layout(
       origin,
       {
-        title: `${brand.name} — watch brand`,
+        title: seo?.title ?? `${brand.name} — watch brand`,
         description,
         canonical: `/brand/${brand.slug}`,
         pricesNav: opts.prices,
         ogType: "profile",
-        noindex: sparse,
+        noindex: sparse && !seo,
         navCurrent: "/brands",
         jsonld: [
           breadcrumbLd(origin, [
             { name: "Brands", path: "/brands" },
             { name: brand.name, path: `/brand/${brand.slug}` },
           ]),
-          brandJsonLd(origin, brand, group, people),
+          {
+            ...brandJsonLd(origin, brand, group, people),
+            ...(seo
+              ? { description: seo.description, ...(seo.keywords.length ? { keywords: seo.keywords.join(", ") } : {}) }
+              : {}),
+          },
         ],
       },
       body,

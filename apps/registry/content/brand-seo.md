@@ -1,13 +1,13 @@
 # Brand SEO texts
 
-One entry per brand with registry status `active`. This is the file to edit: change the wording, add keywords or add a new brand at the bottom. Last refreshed on 14 December 2026 against the live registry: 200 active brands. Nothing here is read by the site yet, so edits are safe until the pages are wired to it.
+One entry per brand with registry status `active`. This is the file to edit: change the wording, add keywords or add a new brand at the bottom. Last refreshed on 14 December 2026 against the live registry: 200 active brands. Only entries with `status: reviewed` appear on the site: their title, description and text replace the defaults on `/brand/<slug>` after the next deploy. `written` and `stub` entries are never shown, so edit those freely.
 
 ## How to edit
 
 - Each entry starts with `## <slug>`. The slug must match the brand slug in the registry (`/brand/<slug>`).
 - `title` is the page title (aim for 60 characters or fewer). `description` is the meta description (aim for 155 characters or fewer; the first sentence of the text works well).
 - `keywords` is a comma-separated list for your own reference and for schema markup. Search engines ignore the meta keywords tag, so do not rely on it.
-- `status` is `written` (drafted, ready for your review) or `stub` (registry facts only, needs real copy). Set it to `reviewed` once you have checked the facts.
+- `status` is `written` (drafted, ready for your review) or `stub` (registry facts only, needs real copy). Set it to `reviewed` once you have checked the facts: that is what publishes it.
 - The text below the fields is the body: plain paragraphs, with a blank line between paragraphs.
 
 ## How to add a brand
