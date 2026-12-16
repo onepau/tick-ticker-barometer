@@ -42,7 +42,15 @@ import { registerMediaRoutes } from "./routes/media.ts";
 import { llmsTxt } from "./render/llms.ts";
 import { DEFAULT_SALT, MAX_BODY_BYTES, cleanPage, makeToken, readValues, submitContact } from "./contact.ts";
 import { contactMessagePage, contactPage, contactThanksPage } from "./render/contact.ts";
-import { increasesPage, methodologyPage, parseSort, DEFAULT_DIR, DEFAULT_SORT, pricesIndexPage } from "./render/price-hub.ts";
+import {
+  increasesPage,
+  methodologyPage,
+  parseSort,
+  DEFAULT_DIR,
+  DEFAULT_SORT,
+  pricesComingSoonHtml,
+  pricesIndexPage,
+} from "./render/price-hub.ts";
 import { referencePricePage } from "./render/price-pages.ts";
 import {
   brandPage,
@@ -212,6 +220,14 @@ function notFoundPage(c: Context<Env>): Response {
   );
 }
 
+/** Every /prices address while PRICES_PUBLIC is off: a 404 that says what launches in January. */
+function pricesOffPage(c: Context<Env>): Response {
+  return new Response(pricesComingSoonHtml(originOf(c)), {
+    status: 404,
+    headers: { ...HTML_HEADERS, "Cache-Control": "public, max-age=60" },
+  });
+}
+
 const htmlPage = (
   c: Context<Env>,
   keyQuery: string,
@@ -342,18 +358,19 @@ export function createRegistryApp(): Hono<Env> {
   // ── Prices (behind PRICES_PUBLIC; 404 while the flag is off) ───────────────
 
   app.get("/prices", (c) =>
-    pricesEnabled(c.env) ? htmlPage(c, "", () => pricesIndexPage(c.env.DB, originOf(c))) : notFoundPage(c),
+    pricesEnabled(c.env) ? htmlPage(c, "", () => pricesIndexPage(c.env.DB, originOf(c))) : pricesOffPage(c),
   );
 
   // Registered before /prices/:slug so "methodology" is not read as a report.
   app.get("/prices/methodology", (c) =>
-    pricesEnabled(c.env) ? htmlPage(c, "", async () => methodologyPage(originOf(c))) : notFoundPage(c),
+    pricesEnabled(c.env) ? htmlPage(c, "", async () => methodologyPage(originOf(c))) : pricesOffPage(c),
   );
 
   // Yearly report, e.g. /prices/increases-2027; sorting is a query string (sort, dir).
   app.get("/prices/:slug", (c) => {
     const report = findPriceReport(c.req.param("slug"));
-    if (!pricesEnabled(c.env) || !report) return notFoundPage(c);
+    if (!pricesEnabled(c.env)) return pricesOffPage(c);
+    if (!report) return notFoundPage(c);
     const q = new URL(c.req.url).searchParams;
     const { sort, dir } = parseSort(q);
     // Cache key: the sort order only, normalised, so stray parameters cannot fragment it.
@@ -364,7 +381,7 @@ export function createRegistryApp(): Hono<Env> {
   });
 
   app.get("/prices/:brand/:ref", async (c) => {
-    if (!pricesEnabled(c.env)) return notFoundPage(c);
+    if (!pricesEnabled(c.env)) return pricesOffPage(c);
     const { brand, ref } = c.req.param();
     const slug = `${brand}/${ref}`;
     if (slug !== slug.toLowerCase()) return c.redirect(`/prices/${slug.toLowerCase()}`, 301);

@@ -429,6 +429,44 @@ ${tableRows}
   };
 }
 
+// ── Before launch (PRICES_PUBLIC off) ────────────────────────────────────────
+
+/**
+ * What every /prices address shows while PRICES_PUBLIC is off: a 404 (noindex) that says
+ * what the section will hold from January. Keep the dates in step with the methodology.
+ */
+export function pricesComingSoonHtml(origin: string): string {
+  return layout(
+    origin,
+    {
+      title: "Watch list prices: coming in January 2027",
+      description:
+        "From January 2027, tick-ticker will publish official list prices of new watches in four markets, with a dated history for each reference.",
+      canonical: "/prices",
+      noindex: true,
+    },
+    `${crumbs([{ name: "Brands", href: "/brands" }, { name: "Prices" }])}
+  <header class="page-head"><span class="eyebrow">List-price tracker · coming in January 2027</span>
+    <h1 class="display">Watch list prices go live in January</h1>
+    <p class="lead">This page is not public yet. From January 2027 this part of tick-ticker will publish the official list prices of new watches, with a dated history for each reference.</p>
+  </header>
+  <div class="prose">
+  <section class="block"><h2>What you will find here</h2>
+    <ul>
+      <li><strong>A page for each tracked watch</strong>, with its current list price in Switzerland, France, the United Kingdom and the United States, where each price came from and every change since December 2026.</li>
+      <li><strong>A searchable list of every tracked watch</strong>, which you can filter by brand, model, reference and market.</li>
+      <li><strong>The 2027 price-increase report</strong>: every list-price change since the December 2026 baseline, by brand, market and percentage.</li>
+      <li><strong>A methodology page</strong> explaining where the prices come from, how often they are checked and how tax and currencies are handled.</li>
+    </ul>
+  </section>
+  <section class="block"><h2>How the prices are being collected</h2>
+    <p>Prices are captured from brand websites and named authorised retailers. The baseline was captured on 1 to 3 December 2026 and a second capture follows on 29 December. From 1 to 20 January 2027 prices are checked every day, so each increase can be dated to the day it appeared.</p>
+  </section>
+  </div>
+  <p><a href="/brands">In the meantime, browse the brand registry →</a></p>`,
+  );
+}
+
 // ── /prices/methodology ──────────────────────────────────────────────────────
 
 /**

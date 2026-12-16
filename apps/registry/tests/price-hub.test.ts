@@ -43,6 +43,29 @@ describe("price hub pages", () => {
         expect(brand).not.toMatch(/List prices|href="\/prices|>Prices</);
       }
     });
+
+    it("explains what launches in January, stays out of the index and shows no prices", async () => {
+      for (const path of [
+        "/prices",
+        "/prices/increases-2027",
+        "/prices/omega/310-30-42-50-01-001",
+      ]) {
+        const res = await get(t, path, {});
+        expect(res.status, path).toBe(404);
+        const html = await res.text();
+        expect(html).toContain("Watch list prices go live in January");
+        expect(html).toContain("What you will find here");
+        expect(html).toContain("29 December");
+        expect(html).toMatch(/<meta name="robots" content="noindex/);
+        expect(html).not.toMatch(/CHF\s7,210|Speedmaster/);
+      }
+    });
+
+    it("keeps the plain 404 for an unknown report once prices are public", async () => {
+      const res = await get(t, "/prices/increases-1999", ON);
+      expect(res.status).toBe(404);
+      expect(await res.text()).not.toContain("go live in January");
+    });
   });
 
   describe("inactive references", () => {
