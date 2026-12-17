@@ -70,6 +70,9 @@ main .crumbs a{color:var(--ink-soft)}.crumbs span[aria-current]{color:var(--ink)
 .reflist .px{font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
 .brand-about{margin-top:14px}
 .brand-about p{margin:0 0 12px}
+.brand-about h2{margin:26px 0 8px;font-size:1.3rem;line-height:1.25}
+.brand-about a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+.brand-about .seo-prices a{font-weight:600}
 #pxf[hidden],.pbrand[hidden],.pxlist [hidden]{display:none!important}
 .pxfilters input{font-family:var(--sans);font-size:14px;padding:7px 10px;border:1px solid var(--paper-line-strong);background:var(--paper-hi);color:var(--ink);min-width:220px;border-radius:2px;text-transform:none;letter-spacing:0}
 .pxbtns{display:flex;gap:8px}
