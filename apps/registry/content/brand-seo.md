@@ -9,6 +9,8 @@ One entry per brand with registry status `active`. This is the file to edit: cha
 - `keywords` is a comma-separated list for your own reference and for schema markup. Search engines ignore the meta keywords tag, so do not rely on it.
 - `status` is `written` (drafted, ready for your review) or `stub` (registry facts only, needs real copy). Set it to `reviewed` once you have checked the facts: that is what publishes it.
 - The text below the fields is the body: plain paragraphs, with a blank line between paragraphs.
+- A line starting with `### ` is a subheading. When it ends with a question mark, it and the paragraphs under it also go into the page's FAQ structured data, so write the first sentence below it as a direct answer.
+- The first mention of another brand in the file is linked to that brand's page automatically.
 
 ## How to add a brand
 
@@ -78,19 +80,29 @@ On 16 December 2026 the 20 largest brands (Rolex, Omega, Patek Philippe, Audemar
 - keywords: a. lange & söhne, lange 1, datograph, zeitwerk, saxonia, odysseus, 1815, glashütte, german watchmaking
 - status: reviewed
 
+### When was A. Lange & Söhne founded?
+
 A. Lange & Söhne was founded in 1845 by Ferdinand Adolph Lange, a Dresden watchmaker who set up a workshop in Glashütte, a poor mining town in Saxony, with backing from the state. He trained local apprentices and laid the foundations of the German watch industry. Lange introduced metric measurements to watchmaking and features that became Glashütte signatures, such as the three-quarter plate.
 
 The company prospered for a century under Lange's sons and grandsons and made some of the finest pocket watches of its time. On the last day of the Second World War, the factory was bombed, and in 1948 it was expropriated by the East German state and merged into a collective. The Lange name disappeared.
+
+### When was A. Lange & Söhne refounded?
 
 After reunification, Walter Lange, the founder's great-grandson, re-registered the company on 7 December 1990 with Günter Blümlein, a German watch industry executive. In 1994 they presented the first four watches of the new era. Among them was the Lange 1, with its off-centre dial and outsize date, which has become one of the most recognisable modern watch designs.
 
 Other milestones followed: the Datograph flyback chronograph of 1999, the Zeitwerk with jumping digital hours and minutes of 2009, and the Odysseus sports watch of 2019. The 1815 and Saxonia collections cover classic designs, and the brand makes grand complications such as the Grand Complication and the Triple Split.
 
+### Who owns A. Lange & Söhne?
+
 The Richemont group acquired A. Lange & Söhne in 2000 as part of its cash buyout of Les Manufactures Horlogères SA (LMH) from Mannesmann AG.
+
+### What makes A. Lange & Söhne's finishing special?
 
 Lange is known for its finishing. Its movements use untreated German silver plates, hand-engraved balance cocks and screwed gold chatons, and every movement is assembled twice: once to adjust it, then dismantled, cleaned and reassembled. The brand has belonged to Richemont since 2000 and makes only a few thousand watches a year, which keeps its watches scarce and prices high.
 
-Lange makes only a few thousand watches a year, so availability can matter as much as list price. Tick Ticker's list-price tracker launches in January 2027 with daily official prices for 24 brands, including Cartier, Grand Seiko, Breitling and Longines, in Switzerland, France, the United Kingdom and the United States. A. Lange & Söhne is not tracked yet; brands are added once their official prices can be checked reliably, and tracked references then appear on this page with links to their price history.
+### Does Tick Ticker track A. Lange & Söhne prices?
+
+Not yet. Tick Ticker's list-price tracker launches in January 2027 with daily official prices for 24 brands, including Cartier, Grand Seiko, Breitling and Longines, in Switzerland, France, the United Kingdom and the United States. Brands are added once their official prices can be checked reliably, and tracked references then appear on this page with links to their price history. Lange makes only a few thousand watches a year, so availability can matter as much as list price.
 
 ## accutron
 
@@ -260,17 +272,25 @@ ArtyA is a watch brand listed in the Tick Ticker registry. We hold no verified f
 - keywords: audemars piguet, royal oak, royal oak offshore, royal oak concept, code 11.59, le brassus, vallée de joux
 - status: reviewed
 
+### When was Audemars Piguet founded?
+
 Audemars Piguet was founded in 1875 in Le Brassus, in the Vallée de Joux, Switzerland, by two young watchmakers, Jules Louis Audemars and Edward Auguste Piguet. The valley was already a centre of complicated movement making, and the firm specialised from the start in complications: minute repeaters, perpetual calendars and chronographs. In 1892 it made one of the first minute-repeating wristwatches.
+
+### What is the Audemars Piguet Royal Oak?
 
 The company's identity changed in 1972 with the Royal Oak. Designed by Gérald Genta and launched at the Basel watch fair, it was a luxury sports watch in steel with an octagonal bezel held by eight visible screws, an integrated bracelet and a tapisserie dial. It cost more than many gold watches of the time and was received with scepticism, but it created a category that brands across the industry have since adopted.
 
 The Royal Oak Offshore of 1993, larger and bolder, opened the brand to a younger audience, and the Royal Oak Concept line has carried its most experimental engineering. In 2019 the house introduced Code 11.59, a round collection built on new in-house movements, which now includes complications such as flying tourbillons and perpetual calendars.
 
+### Who owns Audemars Piguet?
+
 Audemars Piguet is one of the few Swiss manufactures still controlled by its founding families, the Audemars and the Piguets. It opened the Musée Atelier Audemars Piguet in Le Brassus in 2020, a spiral glass building designed by the Danish studio BIG that sits beside the original workshop. The company celebrated its 150th anniversary in 2025.
 
 The brand also holds a minority stake in Richard Mille and has gradually moved its distribution towards its own boutiques and lounges. As with Patek Philippe and Rolex, demand for steel Royal Oak models often exceeds supply, so prices on the secondary market can differ sharply from the list prices recorded here.
 
-For the steel Royal Oak in particular, list price and market price can be very different, which is why official list prices are a useful reference point. Tick Ticker's list-price tracker launches in January 2027 with daily official prices for 24 brands, including Cartier, Grand Seiko, Breitling and Longines, in Switzerland, France, the United Kingdom and the United States. Audemars Piguet is not tracked yet; brands are added once their official prices can be checked reliably, and tracked references then appear on this page with links to their price history.
+### Does Tick Ticker track Audemars Piguet prices?
+
+Not yet. Tick Ticker's list-price tracker launches in January 2027 with daily official prices for 24 brands, including Cartier, Grand Seiko, Breitling and Longines, in Switzerland, France, the United Kingdom and the United States. Brands are added once their official prices can be checked reliably, and tracked references then appear on this page with links to their price history. For the steel Royal Oak in particular, list price and market price can be very different, which is why official list prices are a useful reference point.
 
 ## auricoste
 
@@ -420,15 +440,25 @@ Black Pearl Zircon SA is a watch brand founded in 1987 and based in Biel/Bienne,
 - keywords: blancpain, fifty fathoms, villeret, air command, ladybird, mechanical watches, le brassus, swatch group
 - status: reviewed
 
+### When was Blancpain founded?
+
 Blancpain dates its origins to 1735, when Jehan-Jacques Blancpain is recorded as a watchmaker in Villeret, in the Bernese Jura. On that basis it presents itself as the oldest watch brand in the world. The business stayed in the Blancpain family for almost two hundred years, and in 1932 it passed to Betty Fiechter, one of the first women to run a Swiss watch company.
+
+### What is the Blancpain Fifty Fathoms?
 
 In 1953 Blancpain produced the Fifty Fathoms, among the first modern dive watches. It was developed with Captain Robert Maloubier and Lieutenant Claude Riffaud of the French Navy's combat divers, who needed a sturdy, legible watch with a rotating bezel to track time underwater. The Fifty Fathoms set rules that most dive watches still follow and was later used by navies and by Jacques-Yves Cousteau's team in the film The Silent World.
 
+### Does Blancpain make quartz watches?
+
 Like many brands, Blancpain was almost wiped out by quartz watches in the 1970s. In 1983 Jacques Piguet and Jean-Claude Biver bought the name and relaunched it in the Vallée de Joux with a slogan stating that Blancpain had never made a quartz watch and never would. Its range of complications, such as the moon phase and the full calendar, helped revive traditional mechanical watchmaking in the 1980s.
+
+### Who owns Blancpain?
 
 Blancpain has belonged to the Swatch Group since 1992 and makes its own movements in Le Brassus and Le Sentier. The Fifty Fathoms remains its main line, including the Bathyscaphe, and has been the basis of a widely noticed collaboration with Swatch, the Scuba Fifty Fathoms, since 2023. The Villeret collection carries the classical complications, the Air Command is a revived pilot's chronograph, and the Ladybird was among the smallest round ladies' movements when it first appeared in 1956.
 
 The brand also supports ocean research and exploration through its Blancpain Ocean Commitment programme.
+
+### Does Tick Ticker track Blancpain prices?
 
 Blancpain is on the list of brands followed by Tick Ticker's list-price tracker, which launches in January 2027 with official prices in Switzerland, France, the United Kingdom and the United States. The Fifty Fathoms and Villeret references are the brand's core lines and the first to watch for price changes. Each tracked reference gets its own price page with the list price in each market, a regional comparison in Swiss francs and a dated history of price changes.
 
@@ -470,17 +500,27 @@ Bovet is a Swiss watchmaker founded in 1822 by Édouard Bovet and based in Fleur
 - keywords: breguet prices, breguet list price, breguet, abraham-louis breguet, tourbillon, classique, marine, type xx, tradition, guilloché, marie-antoinette
 - status: reviewed
 
+### When was Breguet founded?
+
 Breguet was founded in Paris in 1775 by Abraham-Louis Breguet, a watchmaker born in Neuchâtel in 1747. He opened his workshop on the Quai de l'Horloge, on the Île de la Cité, and became one of the most inventive watchmakers in history. His customers included Marie-Antoinette, Napoleon Bonaparte and much of the European aristocracy.
+
+### What did Abraham-Louis Breguet invent?
 
 His inventions are still used today. He perfected the self-winding perpétuelle watch, invented the overcoil balance spring and the pare-chute shock protection, and in 1801 patented the tourbillon, a rotating carriage that compensates for the effects of gravity on the balance. He also designed the slim Breguet hands with their open moons, numerals that carry his name, and engine-turned guilloché dials. In 1810 he made one of the first known wristwatches, for Caroline Murat, Queen of Naples.
 
 The most famous Breguet is the Marie-Antoinette, a pocket watch with every complication known at the time, ordered in 1783 and only finished in 1827, after both the queen and Breguet had died. Stolen from a Jerusalem museum in 1983 and recovered in 2007, it inspired a replica made by the modern company.
 
+### Who owns Breguet?
+
 After the founder's death, the house passed through his family and then the English Brown family, before a series of owners in the twentieth century. In 1999 it was bought by the Swatch Group, which moved production to L'Abbaye in the Vallée de Joux and rebuilt its manufacture.
+
+### What are Breguet's main collections?
 
 The modern collection draws on the archives. Classique is the dress line with guilloché dials. Marine is the sporting line, Tradition shows its movement on the dial, and Type XX, a pilot's chronograph made for the French Air Force in the 1950s, was relaunched in 2023. Breguet celebrated its 250th anniversary in 2025 with a new Classique Souscription.
 
-How much does a Breguet watch cost? From January 2027, Tick Ticker publishes the official Swiss list prices of 15 Breguet references, checked every day, with a dated history of every price change. The tracker covers 15 references across the Classique, Marine and Type XX lines. Each reference has its own price page, so you can follow what a new Classique or Type XX costs in Swiss francs and spot each increase as soon as the brand makes it.
+### How much does a Breguet watch cost?
+
+From January 2027, Tick Ticker publishes the official Swiss list prices of 15 Breguet references, checked every day, with a dated history of every price change. The tracker covers 15 references across the Classique, Marine and Type XX lines. Each reference has its own price page, so you can follow what a new Classique or Type XX costs in Swiss francs and spot each increase as soon as the brand makes it.
 
 ## breitling
 
@@ -490,17 +530,25 @@ How much does a Breguet watch cost? From January 2027, Tick Ticker publishes the
 - keywords: breitling prices, breitling list price, breitling, navitimer, chronomat, superocean, avenger, premier, top time, pilot chronograph, grenchen
 - status: reviewed
 
+### When was Breitling founded?
+
 Breitling was founded in 1884 by Léon Breitling in Saint-Imier, where he made chronographs and precision counters for scientific and industrial use. The company moved to La Chaux-de-Fonds in 1892, and its history since has been closely tied to the chronograph.
+
+### What is the Breitling Navitimer?
 
 Léon's son Gaston introduced one of the first wrist chronographs with an independent pusher in 1915. His grandson Willy added a second pusher in 1934, separating the start and reset functions in the layout that most chronographs still use. The Chronomat of 1942 carried a circular slide rule for calculations, an idea developed further in the Navitimer of 1952. Adopted by the Aircraft Owners and Pilots Association, the Navitimer became one of the definitive pilot's watches and has stayed in production since.
 
 In 1969 Breitling was part of the group, with Heuer and others, that launched Calibre 11, one of the first automatic chronograph movements. The quartz crisis forced the Breitling family to sell, and in 1979 the brand was bought by Ernest Schneider, who moved it to Grenchen and relaunched the Chronomat in 1984. Later highlights include the Emergency of 1995, with a built-in distress beacon, and the in-house calibre B01 chronograph of 2009.
 
+### Who owns Breitling?
+
 In 2017 the Schneider family sold Breitling to the investment firm CVC Capital Partners. Partners Group joined as a shareholder in 2021 and later became the controlling owner. The brand has since reorganised its collections around a few families: Navitimer for aviation, Chronomat and Avenger for sport, Superocean for diving, Top Time and Premier for vintage-inspired models.
 
 In 2023 Breitling bought Universal Genève, a dormant Geneva brand known for its mid-century chronographs. 
 
-How much does a Breitling watch cost? From January 2027, Tick Ticker publishes the official list prices of 20 Breitling references in Switzerland, France, the United Kingdom and the United States, checked every day. Each reference has its own price page with the current list price in each market, a regional comparison converted into Swiss francs and a dated history of every price change. Breitling sets its prices in Swiss francs and converts them by market, so the same chronograph can cost noticeably more in one country than another. It is the quickest way to see where a new Navitimer or Superocean costs least and how much Breitling has raised its prices over time.
+### How much does a Breitling watch cost?
+
+From January 2027, Tick Ticker publishes the official list prices of 20 Breitling references in Switzerland, France, the United Kingdom and the United States, checked every day. Each reference has its own price page with the current list price in each market, a regional comparison converted into Swiss francs and a dated history of every price change. Breitling sets its prices in Swiss francs and converts them by market, so the same chronograph can cost noticeably more in one country than another. It is the quickest way to see where a new Navitimer or Superocean costs least and how much Breitling has raised its prices over time.
 
 ## bremont
 
@@ -580,17 +628,27 @@ Carl F. Bucherer is a Swiss watchmaker founded in Lucerne in 1888 by Carl Friedr
 - keywords: cartier prices, cartier list price, cartier, cartier watches, tank, santos, ballon bleu, panthère, crash, richemont
 - status: reviewed
 
+### When was Cartier founded?
+
 Cartier was founded in Paris in 1847, when Louis-François Cartier took over the jewellery workshop of his master. His grandsons Louis, Pierre and Jacques turned it into an international house, with branches in Paris, London and New York, and supplied jewels to most of the royal families of Europe.
+
+### What are Cartier's most famous watches?
 
 Watchmaking came through Louis Cartier. In 1904 he designed a wristwatch for his friend Alberto Santos-Dumont, a Brazilian aviator who needed to read the time without taking his hands off the controls. The square Santos, with its exposed screws on the bezel, is regarded as one of the first wristwatches designed for men. It went on general sale in 1911, made in partnership with Edmond Jaeger.
 
 The Tank followed in 1917, said to be inspired by the outline of the tanks seen on the Western Front, and it went on sale in 1919. Its rectangular case with side brancards has been produced in dozens of versions, from the Tank Louis Cartier to the Tank Américaine and the Tank Française. Later shapes include the Baignoire, the Crash (1967), inspired by a melted watch, the Panthère (1983) and the Ballon Bleu (2007), with its crown protected by a sapphire cabochon.
 
+### Where are Cartier watches made?
+
 For most of the twentieth century Cartier's watches were made by specialist suppliers. In 2001 the house opened its own manufacture in La Chaux-de-Fonds, and since 2008 it has developed in-house movements, including skeleton and mysterious-hours calibres in its Fine Watchmaking collections.
+
+### Who owns Cartier?
 
 Cartier is the largest brand of the Richemont group, which was created around Cartier and the Rupert family's luxury holdings in 1988. Its watches sit between jewellery and horology, and some of its most valuable vintage pieces are the Cartier London models of the 1960s and 1970s.
 
-How much does a Cartier watch cost? From January 2027, Tick Ticker publishes the official list prices of 20 Cartier references in Switzerland, France, the United Kingdom and the United States, checked every day. Each reference has its own price page with the current list price in each market, a regional comparison converted into Swiss francs and a dated history of every price change. Cartier sets a separate list price for each country, and the gap between markets can be large enough to matter on a gold watch. It is the quickest way to see where a new Santos or Tank costs least and how much Cartier has raised its prices over time.
+### How much does a Cartier watch cost?
+
+From January 2027, Tick Ticker publishes the official list prices of 20 Cartier references in Switzerland, France, the United Kingdom and the United States, checked every day. Each reference has its own price page with the current list price in each market, a regional comparison converted into Swiss francs and a dated history of every price change. Cartier sets a separate list price for each country, and the gap between markets can be large enough to matter on a gold watch. It is the quickest way to see where a new Santos or Tank costs least and how much Cartier has raised its prices over time.
 
 ## century
 
@@ -1020,17 +1078,27 @@ Glycine is a Swiss watch brand founded in 1914 by Eugène Meylan and based in Bi
 - keywords: grand seiko prices, grand seiko list price, grand seiko, spring drive, zaratsu, hi-beat, evolution 9, snowflake, shizukuishi, japanese luxury watches
 - status: reviewed
 
+### When was Grand Seiko founded?
+
 Grand Seiko was created by Seiko in 1960 to build a Japanese watch that could match the best Swiss models for accuracy and finish. The first Grand Seiko, made by Seiko's Suwa Seikosha factory, was the first watch in Japan made to a chronometer standard. Seiko then set its own, stricter Grand Seiko standard for timekeeping in 1966.
 
 The 1960s brought the design and technical foundations. The 44GS of 1967 set out the Grand Seiko Style, a design language of flat, mirror-polished surfaces, sharp edges and large, faceted hands and markers. The brand produced its first hi-beat automatic movement, running at 36,000 vibrations an hour, in 1968. Production stopped in the 1970s as Seiko focused on quartz, and the line returned in 1988, first with high-precision quartz movements.
 
+### What is Grand Seiko Spring Drive?
+
 Grand Seiko's most distinctive invention is Spring Drive. Developed by Seiko over more than twenty years and first used in a Seiko watch in 1999, it combines a mainspring with an electronic regulator, so the seconds hand sweeps continuously rather than ticking. Spring Drive Grand Seiko models followed in 2004.
+
+### Where are Grand Seiko watches made?
 
 The brand is known for finishing that uses Zaratsu, a blade polishing technique that gives distortion-free mirror surfaces, and for dials inspired by Japanese nature and the seasons. The best known is the Snowflake, its textured white dial evoking the snow around Shinshu. Watches are made in two workshops: the Shinshu Watch Studio for Spring Drive and quartz, and the Grand Seiko Studio Shizukuishi in Iwate for mechanical movements.
 
+### Is Grand Seiko separate from Seiko?
+
 In 2017 Grand Seiko became a brand in its own right, with the Seiko name removed from its dials. Since then it has expanded abroad with boutiques and the Evolution 9 design and movement line. It offers comparable finishing to Swiss watches at lower prices, which is a large part of its appeal.
 
-How much does a Grand Seiko watch cost? From January 2027, Tick Ticker publishes the official list prices of 111 Grand Seiko references in Switzerland, France, the United Kingdom and the United States, checked every day. Each reference has its own price page with the current list price in each market, a regional comparison converted into Swiss francs and a dated history of every price change. With more than a hundred references followed, Grand Seiko is the most completely covered brand on the tracker. It is the quickest way to see where a new Snowflake or Evolution 9 costs least and how much Grand Seiko has raised its prices over time.
+### How much does a Grand Seiko watch cost?
+
+From January 2027, Tick Ticker publishes the official list prices of 111 Grand Seiko references in Switzerland, France, the United Kingdom and the United States, checked every day. Each reference has its own price page with the current list price in each market, a regional comparison converted into Swiss francs and a dated history of every price change. With more than a hundred references followed, Grand Seiko is the most completely covered brand on the tracker. It is the quickest way to see where a new Snowflake or Evolution 9 costs least and how much Grand Seiko has raised its prices over time.
 
 ## grovana
 
@@ -1120,17 +1188,27 @@ Invicta is a watch brand based in Hollywood, Florida, that traces its name to a 
 - keywords: iwc, iwc schaffhausen, portugieser, pilot's watch, big pilot, ingenieur, portofino, pellaton, schaffhausen
 - status: reviewed
 
+### When was IWC founded?
+
 IWC, the International Watch Company, was founded in 1868 by Florentine Ariosto Jones, an American watchmaker from Boston. Jones wanted to combine Swiss craftsmanship with American production methods, and he chose Schaffhausen, in German-speaking Switzerland, because the Rhine could power his machines through a hydroelectric dam. That makes IWC the only major Swiss brand based in the north-east of the country.
+
+### What are IWC's best-known watches?
 
 The business struggled at first and passed in 1880 to the Rauschenbach family, who ran it for more than a century. Their son-in-law, the psychologist Carl Gustav Jung, was among the shareholders. In 1936 IWC introduced its first Special Pilot's Watch. The Mark XI of 1948, built for the British Royal Air Force, became a reference for military pilot's watches.
 
 The Portugieser began in 1939, when two Portuguese merchants asked for a large wristwatch with the precision of a marine chronometer. IWC fitted a pocket-watch movement into a large steel case, and the line returned in 1993 as one of the brand's most important collections. The Ingenieur, launched in 1955 with soft-iron protection against magnetism, was redesigned by Gérald Genta in 1976. The Big Pilot of 2002 and the Portofino dress range complete the catalogue.
 
+### What makes IWC watches distinctive?
+
 IWC is known for its engineering approach. The Pellaton automatic winding system, devised by technical director Albert Pellaton in the 1950s, is still used in its in-house calibres, and the brand has worked extensively with titanium, ceramic and its own coloured ceramic materials. In 2018 it opened a new manufacture centre in Schaffhausen.
+
+### Who owns IWC?
 
 IWC has been part of the Richemont group since 2000, when it was bought with Jaeger-LeCoultre and A. Lange & Söhne. Its Pilot's Watches remain the best-selling line and the usual entry point to the brand.
 
-IWC's Pilot's Watches and Portugieser are among the most compared models in their price range. Tick Ticker's list-price tracker launches in January 2027 with daily official prices for 24 brands, including Cartier, Grand Seiko, Breitling and Longines, in Switzerland, France, the United Kingdom and the United States. IWC is not tracked yet; brands are added once their official prices can be checked reliably, and tracked references then appear on this page with links to their price history.
+### Does Tick Ticker track IWC prices?
+
+Not yet. Tick Ticker's list-price tracker launches in January 2027 with daily official prices for 24 brands, including Cartier, Grand Seiko, Breitling and Longines, in Switzerland, France, the United Kingdom and the United States. Brands are added once their official prices can be checked reliably, and tracked references then appear on this page with links to their price history. IWC's Pilot's Watches and Portugieser are among the most compared models in their price range.
 
 ## jaeger-lecoultre
 
@@ -1140,17 +1218,27 @@ IWC's Pilot's Watches and Portugieser are among the most compared models in thei
 - keywords: jaeger lecoultre prices, jaeger lecoultre list price, jaeger-lecoultre, reverso, atmos, master ultra thin, master control, polaris, calibre 101, vallée de joux
 - status: reviewed
 
+### When was Jaeger-LeCoultre founded?
+
 Jaeger-LeCoultre began in 1833, when Antoine LeCoultre opened a small workshop in Le Sentier, in the Vallée de Joux. He invented a machine for cutting watch pinions and in 1844 the millionometre, the first instrument able to measure to a thousandth of a millimetre. In 1847 the company introduced a keyless winding system that removed the need for a separate key.
 
 In 1866 the LeCoultre workshop became one of the first in the valley to bring all the crafts of watchmaking under one roof, hence the name La Grande Maison. For decades it supplied movements to other houses, including Patek Philippe, Audemars Piguet and Vacheron Constantin. The partnership with the Paris-based watchmaker Edmond Jaeger, which began in 1903, led to the joint name Jaeger-LeCoultre in 1937.
 
+### How many calibres has Jaeger-LeCoultre made?
+
 The house has created more than 1,200 calibres. Calibre 101 of 1929 is still one of the smallest mechanical movements ever made, used in jewellery watches such as the one worn by Queen Elizabeth II at her coronation. The Atmos clock, produced from 1936, runs almost indefinitely on small changes in air temperature.
+
+### What is the Jaeger-LeCoultre Reverso?
 
 The Reverso is the brand's signature. Launched in 1931 for British officers playing polo in India, its rectangular case swivels to protect the glass, and the flat metal back has been used for engravings and enamel ever since. Later lines include the Master Control of 1992, the Master Ultra Thin, the Polaris dive and sports range, revived in 2018, and the Duomètre and Gyrotourbillon complications.
 
+### Who owns Jaeger-LeCoultre?
+
 Jaeger-LeCoultre has belonged to Richemont since 2000. It remains a full manufacture, with around 180 crafts practised in Le Sentier, and its prices sit just below the top tier of Geneva houses while offering similar levels of finishing.
 
-How much does a Jaeger-LeCoultre watch cost? From January 2027, Tick Ticker publishes the official Swiss list prices of 66 Jaeger-LeCoultre references, checked every day, with a dated history of every price change. With 66 references followed, from the Reverso to the Polaris, the tracker covers most of the current catalogue. Each reference has its own price page, so you can follow what a new Reverso or Master Ultra Thin costs in Swiss francs and spot each increase as soon as the brand makes it.
+### How much does a Jaeger-LeCoultre watch cost?
+
+From January 2027, Tick Ticker publishes the official Swiss list prices of 66 Jaeger-LeCoultre references, checked every day, with a dated history of every price change. With 66 references followed, from the Reverso to the Polaris, the tracker covers most of the current catalogue. Each reference has its own price page, so you can follow what a new Reverso or Master Ultra Thin costs in Swiss francs and spot each increase as soon as the brand makes it.
 
 ## jaguar
 
@@ -1430,17 +1518,29 @@ LIV Swiss Watches is a watch brand founded in 2014 and based in Florida, the Uni
 - keywords: longines prices, longines list price, longines, spirit, conquest, hydroconquest, master collection, legend diver, winged hourglass, saint-imier
 - status: reviewed
 
+### When was Longines founded?
+
 Longines traces its history to 1832, when Auguste Agassiz joined a watch trading business in Saint-Imier, in the Bernese Jura. His nephew Ernest Francillon took over and in 1867 built a factory on a piece of land known as Les Longines, the long meadows, to bring all production together under one roof. The name stuck.
+
+### What does the Longines logo mean?
 
 The winged hourglass logo was registered in 1889 and is one of the oldest trademarks still in use in its original form, according to the World Intellectual Property Organization. Longines made its first chronograph calibre in 1878 and became known for precision. Its observatory chronometers won many trials in the early twentieth century.
 
+### What is Longines known for?
+
 Timing and aviation built the brand's reputation. Longines timed the first modern Olympic events in Athens in 1896 and has long been involved in show jumping, horse racing, tennis and alpine skiing. In aviation, it timed record flights and in 1931 developed the Hour Angle watch with Charles Lindbergh, an instrument for calculating longitude. Amelia Earhart also wore Longines.
+
+### Who owns Longines?
 
 Like most Swiss brands, Longines suffered in the quartz crisis. It became part of SMH, now the Swatch Group, in 1983, and it sits in the group's upper middle range, between Tissot and Omega. Its strategy has been to offer classic design and good value, which has made it one of the best-selling Swiss brands by volume, particularly in China.
 
+### What are Longines' main collections?
+
 The current collection mixes heritage and sport. The Master Collection and La Grande Classique cover dress watches. The Spirit line, launched in 2020, honours the aviation pioneers. The Conquest and HydroConquest cover sport and diving, and the Legend Diver revives a model from the 1960s. Many models now carry COSC chronometer certification and silicon balance springs, both of which add to its value proposition.
 
-How much does a Longines watch cost? From January 2027, Tick Ticker publishes the official list prices of 20 Longines references in Switzerland, France, the United Kingdom and the United States, checked every day. Each reference has its own price page with the current list price in each market, a regional comparison converted into Swiss francs and a dated history of every price change. Longines is one of the most popular first Swiss watches, so small differences between countries add up for buyers comparing options. It is the quickest way to see where a new Spirit or HydroConquest costs least and how much Longines has raised its prices over time.
+### How much does a Longines watch cost?
+
+From January 2027, Tick Ticker publishes the official list prices of 20 Longines references in Switzerland, France, the United Kingdom and the United States, checked every day. Each reference has its own price page with the current list price in each market, a regional comparison converted into Swiss francs and a dated history of every price change. Longines is one of the most popular first Swiss watches, so small differences between countries add up for buyers comparing options. It is the quickest way to see where a new Spirit or HydroConquest costs least and how much Longines has raised its prices over time.
 
 ## lorca
 
@@ -1680,17 +1780,29 @@ Nappey is a watch brand based in Besançon, France.
 - keywords: omega watches, speedmaster moonwatch, seamaster, constellation, co-axial, master chronometer, biel
 - status: reviewed
 
+### When was Omega founded?
+
 Omega traces its origins to 1848, when Louis Brandt began assembling pocket watches from parts supplied by local craftsmen in La Chaux-de-Fonds. His sons Louis-Paul and César moved the business to Biel/Bienne in 1880 and adopted industrial production. Their 1894 calibre, named Omega, proved so successful that it gave the company its name in 1903.
+
+### What are Omega's best-known watches?
 
 The brand's best-known watch is the Speedmaster. Launched in 1957 as a racing chronograph, it was tested and qualified by NASA in 1965 for crewed space flights, and Buzz Aldrin wore one on the Moon in July 1969. The Speedmaster Professional, known as the Moonwatch, has remained in the catalogue ever since with only gradual changes.
 
 The Seamaster line dates from 1948 and covers everything from dress watches to professional dive models such as the Planet Ocean and the Ploprof. The Constellation, introduced in 1952, is the brand's chronometer-led dress range, recognisable by the observatory emblem on its caseback.
 
+### What is the Omega Co-Axial escapement?
+
 Omega has also driven technical change. In 1999 it became the first company to industrialise the Co-Axial escapement invented by the English watchmaker George Daniels, which reduces friction and the need for lubrication. Since 2015 most of its movements are certified Master Chronometer by METAS, the Swiss federal metrology institute, a test that includes resistance to magnetic fields of 15,000 gauss.
+
+### Is Omega the Olympic timekeeper?
 
 Sport keeps the name in view. Omega has been an official timekeeper of the Olympic Games since 1932, including the Milano Cortina Winter Games in 2026, and it is closely linked with the James Bond films.
 
+### Who owns Omega?
+
 Omega is the largest brand by sales in the Swatch Group, which brings together Breguet, Blancpain, Longines and Tissot among others. Its Swiss list prices are set centrally and adjusted for each market.
+
+### Does Tick Ticker track Omega prices?
 
 Omega is on the list of brands followed by Tick Ticker's list-price tracker, which launches in January 2027 with official prices in Switzerland, France, the United Kingdom and the United States. Omega sets its list prices centrally in Biel/Bienne and adjusts them for each market, so the Speedmaster Moonwatch and the Seamaster Diver 300M rarely cost the same in every country. Each tracked reference gets its own price page with the list price in each market, a regional comparison in Swiss francs and a dated history of price changes.
 
@@ -1732,17 +1844,27 @@ Palazzo Watches & Gems is a watch brand founded in 2024 and based in Jersey City
 - keywords: panerai, luminor, radiomir, submersible, luminor due, italian navy, florence, neuchâtel
 - status: reviewed
 
+### When was Panerai founded?
+
 Panerai was founded in Florence in 1860, when Giovanni Panerai opened a watch shop and workshop on the Ponte alle Grazie. The shop later moved to the Piazza San Giovanni, where it still trades, and the business became a supplier of precision instruments to the Regia Marina, the Italian Royal Navy.
+
+### What are the Panerai Radiomir and Luminor?
 
 In 1916 Guido Panerai, Giovanni's grandson, patented Radiomir, a radium-based paste that made dials and instruments luminous underwater. In 1936 the firm produced the first prototype Radiomir watches for the navy's frogmen, with large cushion-shaped cases, wire lugs and sandwich dials designed for legibility in murky water. The movements came from Rolex, which supplied Panerai for several decades.
 
 The Luminor followed in the late 1940s, named after a safer tritium-based luminous material. Its most recognisable feature, the lever-operated bridge that locks and protects the crown, was patented in 1956. Panerai watches were classified as military equipment for many years and were largely unknown outside Italy until the 1990s.
 
+### Who owns Panerai?
+
 In 1993 the brand presented its first civilian collection, and in 1997 it was bought by the Vendôme group, now Richemont. Its rediscovery owed much to collectors and to Sylvester Stallone, who wore and gave away Panerai watches. The modern brand is based in Neuchâtel, where it opened its manufacture in 2002 and started making its own movements in 2005.
+
+### What are Panerai's main collections?
 
 Today's main lines are the Luminor, the Luminor Due, the Radiomir and the Submersible dive range. Panerai has also built a reputation for case materials, from bronze that develops a patina to recycled steel and its own composite and ceramic alloys. Its enthusiasts, the Paneristi, form one of the most active collector communities in watchmaking, and limited editions are often released with them in mind.
 
-Panerai's list prices vary widely with case material, from steel Luminor models to bronze and composite limited editions. Tick Ticker's list-price tracker launches in January 2027 with daily official prices for 24 brands, including Cartier, Grand Seiko, Breitling and Longines, in Switzerland, France, the United Kingdom and the United States. Panerai is not tracked yet; brands are added once their official prices can be checked reliably, and tracked references then appear on this page with links to their price history.
+### Does Tick Ticker track Panerai prices?
+
+Not yet. Tick Ticker's list-price tracker launches in January 2027 with daily official prices for 24 brands, including Cartier, Grand Seiko, Breitling and Longines, in Switzerland, France, the United Kingdom and the United States. Brands are added once their official prices can be checked reliably, and tracked references then appear on this page with links to their price history. Panerai's list prices vary widely with case material, from steel Luminor models to bronze and composite limited editions.
 
 ## parmigiani-fleurier
 
@@ -1762,17 +1884,27 @@ Parmigiani Fleurier is a Swiss haute horlogerie brand based in Fleurier and buil
 - keywords: patek philippe, nautilus, calatrava, aquanaut, grand complications, patek philippe seal, stern family, geneva
 - status: reviewed
 
+### When was Patek Philippe founded?
+
 Patek Philippe dates its history to 1839, when the Polish emigrant Antoni Patek set up a watchmaking business in Geneva with his compatriot Franciszek Czapek. In 1845 Patek was joined by the French watchmaker Adrien Philippe, inventor of a keyless winding system that let a watch be wound and set through the crown. The firm took the name Patek Philippe & Co. in 1851.
 
 The company built its reputation on precision and complications. It is credited with one of the first Swiss wristwatches, begun in 1868 for a Hungarian countess, and some of the most complicated watches of the twentieth century. The Henry Graves Supercomplication, finished in 1933 for an American banker, held the record as the most complicated watch for more than fifty years.
 
+### Who owns Patek Philippe, and what are its key models?
+
 Since 1932 Patek Philippe has been owned by the Stern family, who bought it during the Depression. That year also saw the launch of the Calatrava, reference 96, still the model of the classic round dress watch. In 1976 the company introduced the Nautilus, a steel sports watch designed by Gérald Genta with a porthole-shaped case, which became one of the most sought-after watches in the world. The Aquanaut followed in 1997, and the Cubitus, a square sports watch, in 2024.
+
+### What is the Patek Philippe Seal?
 
 All Patek Philippe watches carry the Patek Philippe Seal, the company's own quality standard since 2009, which covers the whole watch rather than the movement alone. Production takes place mainly at Plan-les-Ouates near Geneva, and the Patek Philippe Museum in Geneva holds one of the finest collections of watches anywhere.
 
+### Why are Patek Philippe watches hard to buy?
+
 The brand makes a limited number of watches each year and rarely discontinues references publicly, so waiting lists and secondary-market prices often sit well above list prices. Its advertising line, about never really owning a Patek Philippe but looking after it for the next generation, sums up the way the company presents itself.
 
-Patek Philippe raises its list prices regularly, and for steel sports models such as the Nautilus and the Aquanaut, prices on the secondary market have often been far above list. Tick Ticker's list-price tracker launches in January 2027 with daily official prices for 24 brands, including Cartier, Grand Seiko, Breitling and Longines, in Switzerland, France, the United Kingdom and the United States. Patek Philippe is not tracked yet; brands are added once their official prices can be checked reliably, and tracked references then appear on this page with links to their price history.
+### Does Tick Ticker track Patek Philippe prices?
+
+Not yet. Tick Ticker's list-price tracker launches in January 2027 with daily official prices for 24 brands, including Cartier, Grand Seiko, Breitling and Longines, in Switzerland, France, the United Kingdom and the United States. Brands are added once their official prices can be checked reliably, and tracked references then appear on this page with links to their price history. Patek Philippe raises its list prices regularly, and for steel sports models such as the Nautilus and the Aquanaut, prices on the secondary market have often been far above list.
 
 ## piaget
 
@@ -1832,17 +1964,27 @@ Rexhep Rexhepi is a Geneva watchmaker, born in Kosovo and the founder of Akrivia
 - keywords: richard mille, rm 001, rm 011, rm 027, tonneau watch, ntpt carbon, rafael nadal, les breuleux
 - status: reviewed
 
+### Who founded Richard Mille?
+
 Richard Mille is the brand of the French businessman of the same name, who spent most of his career in watch and jewellery management before deciding to create the watch he wanted to wear. In 1999 he began the project with his friend Dominique Guenat, whose family owned the watch company Montres Valgine in Les Breuleux, in the Jura. The first watch, the RM 001 tourbillon, was presented in 2001.
+
+### Why are Richard Mille watches so light?
 
 The brand applied the logic of motor racing and aerospace engineering to watchmaking. Its watches use tonneau-shaped, curved cases, skeletonised movements built on baseplates of titanium or carbon, and materials such as Carbon TPT, ceramic composites and sapphire. The aim is to make complicated watches light and shock-resistant enough to wear during sport.
 
 That idea was tested in 2010 with the RM 027 for Rafael Nadal. It weighed less than 20 grams and was worn in matches, including on the clay at Roland-Garros. The brand has since worked with athletes from many sports, including the sprinter Yohan Blake, the golfer Bubba Watson and the Formula 1 driver Charles Leclerc, and it has partnered with the Ferrari Formula 1 team since 2021.
 
+### What are Richard Mille's best-known models?
+
 Richard Mille's models are numbered rather than named. The RM 011 flyback chronograph, the RM 035 for Nadal, the RM 07 ladies' watches and the ultra-thin RM UP-01, made with Ferrari, are among its best known. Production runs at a few thousand watches a year across several companies in the Jura, including Horométrie and the case maker ProArt. Audemars Piguet owns a minority stake.
+
+### How much does a Richard Mille cost?
 
 Prices usually run to six figures, and auction results often exceed them. Because the brand makes so few watches and adds new references often, a single model's list price can vary from year to year more than at most of its rivals.
 
-Richard Mille does not usually publish its prices, which makes list-price comparisons harder than for most brands. Tick Ticker's list-price tracker launches in January 2027 with daily official prices for 24 brands, including Cartier, Grand Seiko, Breitling and Longines, in Switzerland, France, the United Kingdom and the United States. Richard Mille is not tracked yet; brands are added once their official prices can be checked reliably, and tracked references then appear on this page with links to their price history.
+### Does Tick Ticker track Richard Mille prices?
+
+Not yet. Tick Ticker's list-price tracker launches in January 2027 with daily official prices for 24 brands, including Cartier, Grand Seiko, Breitling and Longines, in Switzerland, France, the United Kingdom and the United States. Brands are added once their official prices can be checked reliably, and tracked references then appear on this page with links to their price history. Richard Mille does not usually publish its prices, which makes list-price comparisons harder than for most brands.
 
 ## roger-dubuis
 
@@ -1862,19 +2004,31 @@ Roger Dubuis is a Geneva watchmaker founded in 1995 by Roger Dubuis and Carlos D
 - keywords: rolex prices, rolex list price, rolex, oyster perpetual, submariner, datejust, daytona, gmt-master ii, day-date, hans wilsdorf
 - status: reviewed
 
+### When was Rolex founded?
+
 Rolex began in London in 1905, when Hans Wilsdorf and his brother-in-law Alfred Davis set up a business importing Swiss movements and casing them for sale in Britain. Wilsdorf registered the Rolex name in 1908, and the company moved to Geneva in 1919, partly to escape heavy British duties on imported goods.
+
+### What did Rolex invent?
 
 Two inventions shaped the modern wristwatch. The Oyster case of 1926 was one of the first truly waterproof cases, and Wilsdorf proved it in 1927 when Mercedes Gleitze wore one while swimming the English Channel. In 1931 Rolex introduced the Perpetual, a self-winding mechanism with a rotor free to turn through 360 degrees. Almost every automatic watch made today follows the same principle.
 
+### What are Rolex's best-known models?
+
 The catalogue grew from those foundations. The Datejust of 1945 was the first self-winding chronometer wristwatch to show the date in a window on the dial. The Submariner and the Explorer followed in 1953, the GMT-Master in 1955, the Day-Date in 1956 and the Cosmograph Daytona in 1963. Each is still in the collection, updated in small steps rather than redesigned, which is one reason older references hold their value so well.
+
+### Where are Rolex watches made?
 
 Rolex makes its own movements, cases, bracelets and even its gold alloys, across sites in Geneva and Biel/Bienne. Since 2015 its watches carry the Superlative Chronometer certification, an in-house test that goes beyond the official COSC chronometer standard.
 
+### Who owns Rolex?
+
 The company has no shareholders to answer to. It is owned by the Hans Wilsdorf Foundation, which Wilsdorf set up in 1945 and which inherited the company when he died in 1960. In 2023 Rolex announced the purchase of Bucherer, one of its largest retailers, a move that took it directly into watch retail for the first time.
+
+### How much does a Rolex watch cost?
 
 Rolex list prices are set by market and usually revised at the start of each year, which makes them a useful benchmark for the whole Swiss industry.
 
-How much does a Rolex watch cost? From January 2027, Tick Ticker publishes the official Swiss list prices of 4 Rolex references, checked every day, with a dated history of every price change. Rolex usually revises its list prices at the start of each year, and those changes set the tone for the rest of the Swiss industry. Each reference has its own price page, so you can follow what a new Rolex costs in Swiss francs and spot each increase as soon as the brand makes it.
+From January 2027, Tick Ticker publishes the official Swiss list prices of 4 Rolex references, checked every day, with a dated history of every price change. Each reference has its own price page, so you can follow what a new Rolex costs in Swiss francs and spot each increase as soon as the brand makes it.
 
 ## ronda
 
@@ -1984,17 +2138,27 @@ Sylvi is a watch brand founded in 2015 and based in Surat, India.
 - keywords: tag heuer, heuer, carrera, monaco, autavia, aquaracer, formula 1, chronograph, lvmh
 - status: reviewed
 
+### When was TAG Heuer founded?
+
 TAG Heuer began in 1860, when Edouard Heuer opened a watchmaking workshop in Saint-Imier, in the Bernese Jura. The firm soon moved to Biel/Bienne and specialised in timing. In 1887 Heuer patented the oscillating pinion, a part still used in many mechanical chronographs, and in 1916 it produced the Mikrograph, the first stopwatch accurate to one hundredth of a second.
+
+### What are TAG Heuer's best-known watches?
 
 Motor sport defined the brand in the 1960s. Jack Heuer, great-grandson of the founder, launched the Carrera in 1963, named after the Carrera Panamericana road race in Mexico, with a clean dial designed for legibility. The Autavia followed, and in 1969 Heuer, Breitling and partners introduced Calibre 11, one of the first automatic chronograph movements. It powered the square, water-resistant Monaco, which Steve McQueen wore in the film Le Mans in 1971.
 
+### Why is it called TAG Heuer?
+
 The quartz crisis hit the company hard. In 1985 it was bought by the investment group Techniques d'Avant Garde, and the name became TAG Heuer. The 1980s and 1990s brought sports models such as the Formula 1, the 2000 series and the Aquaracer diver, along with successful advertising with racing drivers and athletes.
+
+### Who owns TAG Heuer?
 
 TAG Heuer has belonged to LVMH since 1999 and is based in La Chaux-de-Fonds. It produces its own Heuer 02 chronograph movement and has developed the Connected smartwatch alongside its mechanical range. In 2025 TAG Heuer returned as official timekeeper of Formula 1 under a long-term agreement between LVMH and the championship, taking the role back from Rolex.
 
 The brand's core lines today are the Carrera, the Monaco, the Aquaracer, the Formula 1 and the Link. Its prices sit at the accessible end of Swiss luxury, below Omega and Breitling for most steel models, which makes it a common first luxury watch.
 
-TAG Heuer's Carrera and Aquaracer sit at the accessible end of Swiss luxury, where differences in list price between countries matter most to buyers. Tick Ticker's list-price tracker launches in January 2027 with daily official prices for 24 brands, including Cartier, Grand Seiko, Breitling and Longines, in Switzerland, France, the United Kingdom and the United States. TAG Heuer is not tracked yet; brands are added once their official prices can be checked reliably, and tracked references then appear on this page with links to their price history.
+### Does Tick Ticker track TAG Heuer prices?
+
+Not yet. Tick Ticker's list-price tracker launches in January 2027 with daily official prices for 24 brands, including Cartier, Grand Seiko, Breitling and Longines, in Switzerland, France, the United Kingdom and the United States. Brands are added once their official prices can be checked reliably, and tracked references then appear on this page with links to their price history. TAG Heuer's Carrera and Aquaracer sit at the accessible end of Swiss luxury, where differences in list price between countries matter most to buyers.
 
 ## the-school-of-watchmaking
 
@@ -2034,17 +2198,27 @@ Time Watch Investments Limited is a watch brand from China.
 - keywords: tissot prices, tissot list price, tissot, prx, seastar, t-touch, gentleman, powermatic 80, le locle, swatch group, sports timekeeping
 - status: reviewed
 
+### When was Tissot founded?
+
 Tissot was founded in Le Locle in 1853 by Charles-Félicien Tissot and his son Charles-Émile. The firm began by assembling pocket watches and soon found an unusual market: Charles-Émile travelled to Russia, where he sold Tissot watches for decades. That early export business made Tissot one of the first international Swiss watch brands.
 
 The company was an early innovator. It made one of the first mass-produced pocket watches with two time zones in 1853, produced an early anti-magnetic wristwatch in 1930, and launched the Navigator, among the first automatic world-time watches, in 1953. In 1930 it merged with Omega to form SSIH, the group that later became part of SMH, now the Swatch Group, in 1983.
 
+### Who owns Tissot?
+
 In the Swatch Group, Tissot is the main entry-level Swiss mechanical brand and one of the largest Swiss brands by volume. It has a record of trying new materials. The Rock Watch of 1985 was cut from Alpine granite, followed by models in wood, mother-of-pearl and plastic. The T-Touch of 1999 was one of the first tactile-screen watches, with a compass, altimeter and barometer.
+
+### What is the Tissot PRX?
 
 Today's best seller is the PRX, a relaunch in 2021 of a 1978 model with an integrated bracelet. Its integrated design gave many buyers an affordable way into the style made popular by more expensive sports watches. Other key lines include the Seastar dive range, the Gentleman, the Le Locle and the Chemin des Tourelles. Many models use the Powermatic 80 automatic movement, with an 80-hour power reserve, made by the group's movement maker ETA.
 
+### Is Tissot a sports timekeeper?
+
 Tissot is a major sports timekeeper, working with the NBA, the Tour de France, MotoGP and international cycling, fencing and ice hockey. Its list prices make it a common first Swiss watch.
 
-How much does a Tissot watch cost? From January 2027, Tick Ticker publishes the official list prices of 19 Tissot references in Switzerland, France, the United Kingdom and the United States, checked every day. Each reference has its own price page with the current list price in each market, a regional comparison converted into Swiss francs and a dated history of every price change. Tissot is often the first Swiss watch people buy, which makes its entry-level list prices a useful benchmark for the whole market. It is the quickest way to see where a new PRX or Seastar costs least and how much Tissot has raised its prices over time.
+### How much does a Tissot watch cost?
+
+From January 2027, Tick Ticker publishes the official list prices of 19 Tissot references in Switzerland, France, the United Kingdom and the United States, checked every day. Each reference has its own price page with the current list price in each market, a regional comparison converted into Swiss francs and a dated history of every price change. Tissot is often the first Swiss watch people buy, which makes its entry-level list prices a useful benchmark for the whole market. It is the quickest way to see where a new PRX or Seastar costs least and how much Tissot has raised its prices over time.
 
 ## traser
 
@@ -2064,17 +2238,27 @@ Traser is a watch brand from Switzerland.
 - keywords: tudor, tudor watches, black bay, black bay 58, pelagos, ranger, royal, hans wilsdorf, kenissi
 - status: reviewed
 
+### Who founded Tudor?
+
 Tudor was created by Hans Wilsdorf, the founder of Rolex. In 1926 the name The Tudor was registered on his behalf by the Geneva watch firm Veuve de Philippe Hüther. Wilsdorf took over the trademark in 1936 and set up Montres Tudor SA in 1946. His idea was a watch with Rolex's reliability, sold at a lower price, made possible by using movements bought from outside suppliers in Rolex-made cases.
 
 The Tudor Oyster, launched in 1946 with a waterproof Rolex Oyster case, set the pattern. The Oyster Prince of 1952 added self-winding, and Tudor proved its toughness with expeditions such as the British North Greenland Expedition of 1952 to 1954. In 1954 the brand introduced its first dive watch, the Oyster Prince Submariner, and its divers were later supplied to navies, including the French Marine Nationale and the United States Navy.
 
+### What is the Tudor Black Bay?
+
 For years Tudor was seen as the cheaper sibling of Rolex. That changed in 2012 with the Black Bay, a diver that drew on vintage Tudor Submariners, with its snowflake hands and domed crystal. Variants such as the Black Bay 58 of 2018, the GMT and the Chrono turned it into the brand's main line. The Pelagos, a titanium professional diver, followed, along with the Ranger and the Royal.
+
+### Does Tudor make its own movements?
 
 In 2015 Tudor introduced its first in-house movement, the MT5621, and it now uses its own calibres across most of the range. They are made by Kenissi, a movement maker set up by Tudor that also supplies other brands, including Chanel and Breitling. Many of its movements are now certified Master Chronometer by METAS.
 
+### Who owns Tudor?
+
 Tudor remains part of the Rolex organisation, owned by the Hans Wilsdorf Foundation, and the name passed its centenary in 2026. Its prices are usually a fraction of those of comparable Rolex models.
 
-Tudor's list prices are a useful comparison with Rolex, since the two brands share an owner and often a design vocabulary. Tick Ticker's list-price tracker launches in January 2027 with daily official prices for 24 brands, including Cartier, Grand Seiko, Breitling and Longines, in Switzerland, France, the United Kingdom and the United States. Tudor is not tracked yet; brands are added once their official prices can be checked reliably, and tracked references then appear on this page with links to their price history.
+### Does Tick Ticker track Tudor prices?
+
+Not yet. Tick Ticker's list-price tracker launches in January 2027 with daily official prices for 24 brands, including Cartier, Grand Seiko, Breitling and Longines, in Switzerland, France, the United Kingdom and the United States. Brands are added once their official prices can be checked reliably, and tracked references then appear on this page with links to their price history. Tudor's list prices are a useful comparison with Rolex, since the two brands share an owner and often a design vocabulary.
 
 ## ulysse-nardin
 
@@ -2114,17 +2298,27 @@ Urwerk is a Geneva watchmaker founded in 1997 by Felix Baumgartner and Martin Fr
 - keywords: vacheron constantin, overseas, patrimony, traditionnelle, historiques, les cabinotiers, berkley grand complication, geneva
 - status: reviewed
 
+### When was Vacheron Constantin founded?
+
 Vacheron Constantin was founded in Geneva in 1755, when the 24-year-old master watchmaker Jean-Marc Vacheron took on his first apprentice. The house has never stopped production since, and it describes itself as the oldest watch manufacture in continuous operation. Its oldest known signed watch dates from the same year.
 
 The name took its present form in 1819, when François Constantin joined the Vacheron family as a partner. Constantin travelled widely to sell the firm's watches, and his motto, roughly to do better if possible, which is always possible, is still used by the house. In 1839 the company hired Georges-Auguste Leschot, whose machines for making interchangeable parts were an early step towards industrial watchmaking.
 
+### What are Vacheron Constantin's main collections?
+
 The Maltese cross, inspired by a component of the early winding mechanism, has been the brand's emblem since 1880. The modern collection rests on a few lines. Patrimony is the minimalist dress range; Traditionnelle carries classic complications; Overseas, launched in 1996, is the house's luxury sports watch with an integrated bracelet; and Historiques revives designs from the archives, such as the 222 of 1977.
+
+### What is the most complicated Vacheron Constantin watch?
 
 Vacheron Constantin is also known for extreme complications. Its Les Cabinotiers department makes unique pieces to order. The Berkley Grand Complication, unveiled in 2024 after eleven years of development, is a pocket watch with 63 complications, including a perpetual Chinese calendar. It took the record for the most complicated watch from the house's own reference 57260 of 2015.
 
+### Who owns Vacheron Constantin?
+
 The company has belonged to Richemont since 1996 and is based in Plan-les-Ouates, on the outskirts of Geneva. Most of its watches carry the Hallmark of Geneva, a quality and origin standard for movements assembled and regulated in the canton. Prices sit at the top of the market, alongside Patek Philippe and Audemars Piguet, the three houses often grouped as the holy trinity of Swiss watchmaking.
 
-Vacheron Constantin's list prices sit at the top of the market, with the Overseas as the usual entry point to its sports watches. Tick Ticker's list-price tracker launches in January 2027 with daily official prices for 24 brands, including Cartier, Grand Seiko, Breitling and Longines, in Switzerland, France, the United Kingdom and the United States. Vacheron Constantin is not tracked yet; brands are added once their official prices can be checked reliably, and tracked references then appear on this page with links to their price history.
+### Does Tick Ticker track Vacheron Constantin prices?
+
+Not yet. Tick Ticker's list-price tracker launches in January 2027 with daily official prices for 24 brands, including Cartier, Grand Seiko, Breitling and Longines, in Switzerland, France, the United Kingdom and the United States. Brands are added once their official prices can be checked reliably, and tracked references then appear on this page with links to their price history. Vacheron Constantin's list prices sit at the top of the market, with the Overseas as the usual entry point to its sports watches.
 
 ## van-cleef-arpels
 
@@ -2224,17 +2418,25 @@ WeWOOD is a watch brand founded in 2009 and based in Lamporecchio, Italy.
 - keywords: zenith, el primero, defy, chronomaster, pilot, high-frequency chronograph, le locle, lvmh
 - status: reviewed
 
+### When was Zenith founded?
+
 Zenith was founded in 1865 in Le Locle, in the Neuchâtel mountains, by the 22-year-old Georges Favre-Jacot. He was among the first to bring every stage of watchmaking into a single factory, an approach that later earned Zenith its description as a manufacture. The name comes from a pocket-watch calibre of 1897 that became so successful it was adopted for the whole company in 1911.
 
 Precision was the brand's focus. Zenith won more than 2,300 prizes in chronometry competitions, a record for the industry, and supplied pocket watches, marine chronometers and aviation instruments. Louis Blériot wore a Zenith on the first flight across the English Channel in 1909.
 
+### What is the Zenith El Primero?
+
 In 1969 Zenith introduced the El Primero, one of the first automatic chronograph movements and the first to beat at 36,000 vibrations an hour. That high frequency allows it to measure tenths of a second. The quartz crisis nearly ended it. In the 1970s the American owners ordered production stopped, but a technician, Charles Vermot, hid the tools and plans in an attic. They allowed production to resume in the 1980s. The El Primero later powered Rolex's Daytona for more than a decade.
+
+### Who owns Zenith?
 
 Zenith has belonged to LVMH since 1999. In recent years it has pushed the high-frequency idea further. The Defy El Primero 21 of 2017 measures hundredths of a second, and the Defy Lab introduced a monolithic silicon oscillator. The Chronomaster collection carries on the original El Primero design with its tricolour subdials, and the Pilot line nods to Zenith's aviation history.
 
 The manufacture still operates from its historic site in Le Locle, a town listed by UNESCO for its watchmaking heritage. Zenith's prices sit between TAG Heuer and the top manufactures, and the El Primero gives it a strong reputation among chronograph collectors.
 
-Zenith's Chronomaster and Defy collections sit between TAG Heuer and the top manufactures on price. Tick Ticker's list-price tracker launches in January 2027 with daily official prices for 24 brands, including Cartier, Grand Seiko, Breitling and Longines, in Switzerland, France, the United Kingdom and the United States. Zenith is not tracked yet; brands are added once their official prices can be checked reliably, and tracked references then appear on this page with links to their price history.
+### Does Tick Ticker track Zenith prices?
+
+Not yet. Tick Ticker's list-price tracker launches in January 2027 with daily official prices for 24 brands, including Cartier, Grand Seiko, Breitling and Longines, in Switzerland, France, the United Kingdom and the United States. Brands are added once their official prices can be checked reliably, and tracked references then appear on this page with links to their price history. Zenith's Chronomaster and Defy collections sit between TAG Heuer and the top manufactures on price.
 
 ## zeno-basel
 

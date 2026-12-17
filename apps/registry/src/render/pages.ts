@@ -27,7 +27,7 @@ import {
 } from "@baromontres/shared/registry";
 import { crumbs, escapeHtml, layout } from "./html.ts";
 import { brandPriceSection } from "./price-hub.ts";
-import { brandSeoFor } from "../content/brand-seo.ts";
+import { brandFaqLd, brandSeoFor, brandSeoHtml } from "../content/brand-seo.ts";
 
 export const GPHG_ORIGIN = "https://gphg.tick-ticker.com";
 export const ONLYWATCH_ORIGIN = "https://onlywatch.tick-ticker.com";
@@ -313,7 +313,9 @@ export async function brandPage(
   const priceSection = opts.prices ? await brandPriceSection(db, brand) : "";
 
   const main = `${lead ? `<p class="lead">${escapeHtml(lead)}</p>` : ""}${
-    seo ? `<div class="prose brand-about">${seo.html}</div>` : ""
+    seo
+      ? `<div class="prose brand-about">${brandSeoHtml(seo, priceSection ? { pricesHref: "#prices" } : {})}</div>`
+      : ""
   }${
     sparse && !seo
       ? `<p class="note">The registry holds only the name of this brand so far. Founding, ownership and status are added as they are verified.</p>`
@@ -354,6 +356,7 @@ export async function brandPage(
               ? { description: seo.description, ...(seo.keywords.length ? { keywords: seo.keywords.join(", ") } : {}) }
               : {}),
           },
+          ...(seo && brandFaqLd(seo) ? [brandFaqLd(seo)!] : []),
         ],
       },
       body,
