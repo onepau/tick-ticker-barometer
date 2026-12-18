@@ -69,6 +69,14 @@ function ttCardListing(doc, add) {
   for (var p = 0; p < prices.length; p++) {
     for (var a = prices[p]; a && a.nodeType === 1; a = a.parentNode) a.__ttPrices = (a.__ttPrices || 0) + 1;
   }
+  var amountRe = /^(?:[A-Za-z]{1,4}\.?\s)?\d{1,3}(?:[.,'’ ]?\d{3})*(?:[.,]\d{1,2})?$/;
+  /* A shop app that converts prices for the visitor (Code Black Belt, Doubly, …):
+     the figure shown is an exchange-rate conversion, not a list price in that market. */
+  function converted(e) {
+    if (!e || !e.querySelector) return false;
+    var sel = '[class*="currency-converter"],[class*="cbb-price"],[data-cbb-price-processed],[class*="doubly"],[class*="money-converter"]';
+    return !!(e.matches && e.matches(sel)) || !!e.querySelector(sel) || inside(e, sel);
+  }
   function refOk(tok) {
     return refRe.test(tok) && (/[A-Z]/.test(tok) || (/[.\-\/]/.test(tok) && tok.length >= 6));
   }
@@ -98,8 +106,13 @@ function ttCardListing(doc, add) {
         if (/^data-.*(ref|sku|mpn)/i.test(at[h].name) && refOk(String(at[h].value).trim().toUpperCase())) { ref = String(at[h].value).trim().toUpperCase(); break; }
       }
     }
-    var bits = pieces(card, []), words = bits.join(" ").replace(priceText, " ").split(" "), cands = [];
-    for (var w = 0; w < words.length; w++) { var tok = words[w].replace(/^[(\[]+|[)\],;:]+$/g, ""); if (refOk(tok)) cands.push(tok); }
+    /* The price element's own pieces never give the reference: its text can be split
+       into symbol and digits (CHF / 641.44), so a plain replace of the price text
+       misses them. Pieces that are just an amount (Dhs. 2,749.00) are left out too. */
+    var priceWords = pieces(pe, []).join(" ").split(" ");
+    var bits = pieces(card, []).filter(function (b) { return !amountRe.test(b); });
+    var words = bits.join(" ").replace(priceText, " ").split(" "), cands = [];
+    for (var w = 0; w < words.length; w++) { var tok = words[w].replace(/^[(\[]+|[)\],;:]+$/g, ""); if (priceWords.indexOf(words[w]) < 0 && refOk(tok)) cands.push(tok); }
     var flatUrl = href.toUpperCase().replace(/[^A-Z0-9]/g, "");
     for (var x = 0; x < cands.length && !ref; x++) {
       if (flatUrl.indexOf(cands[x].replace(/[^A-Z0-9]/g, "")) >= 0) ref = cands[x];
@@ -107,8 +120,8 @@ function ttCardListing(doc, add) {
     if (!ref) ref = urlTail(href);
     if (!ref && cands.length) ref = cands.sort(function (m, n) { return n.length - m.length; })[0];
     if (!ref) continue;
-    var name = bits.join(" ").replace(priceText, " ").split(" ").filter(function (wd) { return wd !== ref; }).join(" ").replace(/\s+/g, " ").trim();
-    add(ref, priceText, name.slice(0, 120), href, inside(pe, "del,s,strike"));
+    var name = bits.join(" ").replace(priceText, " ").split(" ").filter(function (wd) { return wd !== ref && priceWords.indexOf(wd) < 0; }).join(" ").replace(/\s+/g, " ").trim();
+    add(ref, priceText, name.slice(0, 120), href, inside(pe, "del,s,strike"), converted(pe) || converted(card));
   }
 }
 function ttExtractListing(doc) {
@@ -116,12 +129,13 @@ function ttExtractListing(doc) {
   function clean(s) {
     return String(s == null ? "" : s).replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
   }
-  function add(ref, price, name, url, sale) {
+  function add(ref, price, name, url, sale, conv) {
     ref = clean(ref);
     if (!ref || seen[ref]) return;
     seen[ref] = 1;
     var it = { ref: ref, price_text: clean(price), name: clean(name), product_url: String(url || "") };
     if (sale) it.on_sale = true;
+    if (conv) it.converted = true;
     items.push(it);
   }
   var body = doc.body;

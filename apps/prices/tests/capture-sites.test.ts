@@ -716,3 +716,37 @@ describe("general card reader: card text in separate pieces (IWC, Junghans)", ()
     expect([r.market, r.currency]).toEqual(["", "EUR"]);
   });
 });
+
+describe("general card reader: a currency-converter widget (Magana, run 65/66)", () => {
+  const extract = new Function(`${LISTING_EXTRACT_SRC}; return ttExtractListing;`)() as (doc: unknown) => {
+    is_listing: boolean;
+    items: { ref: string; price_text: string; name: string; product_url: string; converted?: boolean }[];
+  };
+  /* Trimmed from the evidence of run 66: the shop's own price (Dhs.) is hidden and a
+     third-party widget shows a conversion to CHF, split into symbol and digits. */
+  const card = (slug: string, title: string, dhs: string, chf: string) =>
+    `<li><div class="resource-card"><a class="resource-card__link" href="/products/${slug}"><span class="visually-hidden">${title}</span></a>` +
+    `<div class="resource-card__content"><p class="resource-card__title">${title}</p><div><span class="price">` +
+    `<bdi data-cbb-price-processed="true" style="display: none;">${dhs}</bdi>` +
+    `<span class="currency-converter-wrapper-amount-box"><span class="currency-converter-amount-box"><span class="currency-converter-amount cbb-price-currency-CHF">` +
+    `<span class="cbb-price-symbol">CHF</span><span class="cbb-price-digits">${chf}</span></span></span></span></span></div></div></div></li>`;
+  const doc = () =>
+    parseHTML(`<html><head></head><body><ul>${card("tanja-tigers-eye", "TANJA: Tiger's Eye", "Dhs. 2,749.00", "641.44")}${card("tanja-meteorite", "TANJA: Meteorite", "Dhs. 3,949.00", "921.44")}</ul></body></html>`).document;
+
+  it("never takes the price digits as the reference: cards with no reference give no rows", () => {
+    const r = extract(doc());
+    expect(r.items).toEqual([]);
+    expect(r.is_listing).toBe(false);
+  });
+
+  it("marks converted prices so they start unticked, and keeps prices out of the name", () => {
+    const withRef = () =>
+      parseHTML(`<html><head></head><body><ul>${card("tanja-tigers-eye", "TANJA: Tiger's Eye MG1001", "Dhs. 2,749.00", "641.44")}${card("tanja-meteorite", "TANJA: Meteorite MG1002", "Dhs. 3,949.00", "921.44")}</ul></body></html>`).document;
+    const r = extract(withRef());
+    expect(r.items.map((i) => i.ref)).toEqual(["MG1001", "MG1002"]);
+    for (const it of r.items) {
+      expect(it.converted).toBe(true);
+      expect(it.name).not.toMatch(/Dhs|CHF|\d,\d{3}/);
+    }
+  });
+});
