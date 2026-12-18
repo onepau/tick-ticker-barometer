@@ -213,9 +213,9 @@ Use it only on a brand's own site, on a page you have opened yourself, never on 
       .then(function(r){return r.json().then(function(j){return [r.status,j]})});
   }
   function render(states){
-    var was=lrows.map(function(r,i){var e=$('c'+i);return e?e.checked:!r.on_sale}); var tb=document.querySelector('#lt tbody'); tb.innerHTML='';
+    var was=lrows.map(function(r,i){var e=$('c'+i);return e?e.checked:!(r.on_sale||r.converted)}); var tb=document.querySelector('#lt tbody'); tb.innerHTML='';
     lrows.forEach(function(r,i){ var st=states&&states[i]; var label=st?(st.ok?(st.new||r.isNew?'new':'ok'):'<span class="bad">'+esc(st.error||'error')+'</span>'):'';
-      var tr=document.createElement('tr'); tr.innerHTML='<td><input id="c'+i+'" type="checkbox"'+(was[i]?' checked':'')+' style="width:auto"></td><td>'+esc(r.ref)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.price_text)+'</td><td>'+label+(r.on_sale?' <span class="bad">sale – check</span>':'')+'</td>'; tb.appendChild(tr); });
+      var tr=document.createElement('tr'); tr.innerHTML='<td><input id="c'+i+'" type="checkbox"'+(was[i]?' checked':'')+' style="width:auto"></td><td>'+esc(r.ref)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.price_text)+'</td><td>'+label+(r.on_sale?' <span class="bad">sale – check</span>':'')+(r.converted?' <span class="bad">converted by a currency app – not a list price</span>':'')+'</td>'; tb.appendChild(tr); });
   }
   function check(){
     if(!payload||payload.kind!=='listing'||!tokenOf()) return Promise.resolve();
@@ -225,7 +225,7 @@ Use it only on a brand's own site, on a page you have opened yourself, never on 
       render(lrows.map(function(r){return map[r.ref]})); $('out').textContent=''; })
       .catch(function(e){ $('out').textContent='Check failed: '+e; throw e; });
   }
-  function fillListing(p){ payload=p; checked=false; lrows=p.items.map(function(it){return {ref:it.ref,name:it.name,price_text:it.price_text,product_url:it.product_url,on_sale:!!it.on_sale,isNew:false}});
+  function fillListing(p){ payload=p; checked=false; lrows=p.items.map(function(it){return {ref:it.ref,name:it.name,price_text:it.price_text,product_url:it.product_url,on_sale:!!it.on_sale,converted:!!it.converted,isNew:false}});
     $('f').hidden=true; $('listing').hidden=false; $('lurl').textContent=p.url; $('lmarket').value=p.market||''; $('ltoken').value=$('token').value;
     $('lsize').textContent=lrows.length+' watches, page copy '+Math.round((p.html||'').length/1024)+' KB'; render(null); check().catch(function(){}); }
   $('lall').addEventListener('change',function(){ lrows.forEach(function(r,i){ $('c'+i).checked=$('lall').checked }) });
