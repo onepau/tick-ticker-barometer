@@ -131,6 +131,39 @@ export async function resolveCaptureBrand(db: D1Database, rawHost: string): Prom
 export interface ConfirmSite {
   brand?: string;
   official?: boolean;
+  /** Second confirmation, needed when the host does not look like the brand's name. */
+  unlike_name?: boolean;
+}
+
+/** True when the host carries the brand's slug or a word of 4+ letters from its name. */
+export function hostLooksLikeBrand(host: string, slug: string, name: string): boolean {
+  const flat = (t: string) => t.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]/g, "");
+  const h = flat(normaliseHost(host).split(".").slice(0, -1).join("") || host);
+  if (flat(slug).length >= 3 && h.includes(flat(slug))) return true;
+  const words = `${name} ${slug.replace(/-/g, " ")}`.toLowerCase().normalize("NFKD").split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
+  return words.some((w) => h.includes(w));
+}
+
+/**
+ * Prices the shop converted for the visitor, read from the page copy: Shopify
+ * Markets (Shopify.currency rate other than 1) or the WooCommerce currency switcher
+ * WOOCS (current currency other than the shop's default). "" when none is found.
+ */
+export function pageConversion(html: string): string {
+  const sh = /Shopify\.currency\s*=\s*(\{[^}]*\})/.exec(html);
+  if (sh?.[1]) {
+    try {
+      const c = JSON.parse(sh[1]) as { active?: string; rate?: string | number };
+      const r = Number(c.rate);
+      if (r > 0 && Math.abs(r - 1) > 1e-6) return `Shopify converts this shop's prices into ${c.active ?? "another currency"} (rate ${r})`;
+    } catch {
+      /* not JSON: ignore */
+    }
+  }
+  const cur = /woocs_current_currency\s*=\s*\{"name":"([A-Z]{3})"/.exec(html);
+  const def = /woocs_default_currency\s*=\s*\{"name":"([A-Z]{3})"/.exec(html);
+  if (cur && def && cur[1] !== def[1]) return `the shop's currency switcher converts its ${def[1]} prices into ${cur[1]}`;
+  return "";
 }
 
 type SiteResult =
@@ -164,11 +197,16 @@ async function resolveSite(
     return { ok: false, status: 400, error: "confirm_site needs a brand and official: true" };
   }
   const brand = await db
-    .prepare(`SELECT id, slug FROM brands WHERE slug = ? AND hidden_reason IS NULL AND merged_into_id IS NULL`)
+    .prepare(`SELECT id, slug, name FROM brands WHERE slug = ? AND hidden_reason IS NULL AND merged_into_id IS NULL`)
     .bind(c.brand)
-    .first<{ id: number; slug: string }>()
+    .first<{ id: number; slug: string; name: string }>()
     .catch(() => null);
   if (!brand) return { ok: false, status: 422, error: `brand ${c.brand} is not a listed brand` };
+  // A retailer confirmed by mistake (longislandwatch.com for Squale) would be stored as
+  // the brand's own site: a host unlike the brand's name needs a second, explicit yes.
+  if (!hostLooksLikeBrand(host, brand.slug, brand.name) && c.unlike_name !== true) {
+    return { ok: false, status: 409, error: "confirm_unlike_name", host, brand_hint: brand.name };
+  }
   if (persist) {
     try {
       await db
@@ -420,6 +458,8 @@ export interface BatchRow {
   product_url?: string | null;
   /** "1" or true: add the reference if it is not registered (brand comes from the host). */
   create?: string | number | boolean | null;
+  /** The reader saw a price converted for the visitor (currency app or shop). Refused. */
+  converted?: boolean | null;
 }
 
 export interface BatchPayload {
@@ -433,6 +473,8 @@ export interface BatchPayload {
   dry_run?: string | number | boolean | null;
   brand_name?: string | null;
   confirm_site?: ConfirmSite | null;
+  /** Paul's word that the brand sets these prices for the market itself (no conversion). */
+  not_converted?: string | number | boolean | null;
 }
 
 export interface BatchRowResult {
@@ -459,6 +501,8 @@ export type BatchResult =
       saved: number;
       failed: number;
       rows: BatchRowResult[];
+      /** The same watches at the same prices were saved from this site in this run lately. */
+      repeat_of_run?: number | null;
     }
   | { ok: false; status: number; error: string; host?: string; brand_hint?: string | null };
 
@@ -505,27 +549,42 @@ export async function handleCaptureBatch(
     .first<{ id: number; slug: string }>();
   if (!brand) return fail(422, `brand ${brandSlug} is not in the registry`);
 
-  const byVariant = new Map<string, RefRow>();
+  const byVariant = new Map<string, RefRow[]>();
   const loadRefs = async () => {
+    byVariant.clear();
     const { results } = await db
       .prepare(`SELECT id, slug, ref_code, brand_id, active FROM watch_references WHERE brand_id = ?`)
       .bind(brand.id)
       .all<RefRow>();
-    for (const r of results) for (const v of refCodeVariants(r.ref_code)) byVariant.set(v, r);
+    for (const r of results)
+      for (const v of refCodeVariants(r.ref_code)) {
+        const l = byVariant.get(v);
+        if (l) l.push(r);
+        else byVariant.set(v, [r]);
+      }
   };
   await loadRefs();
+  // A four-digit ending is often the strap or bracelet (Hanhart 712.200-6428 and
+  // 712.200-9228): two different endings are two watches, never one reference.
+  const ending = (code: string) => /-(\d{4})$/.exec(refCodeVariants(code)[0] ?? "")?.[1] ?? null;
   const lookup = (code: string): RefRow | null => {
+    const mine = ending(code);
     for (const v of refCodeVariants(code)) {
-      const hit = byVariant.get(v);
-      if (hit) return hit;
+      for (const hit of byVariant.get(v) ?? []) {
+        const theirs = ending(hit.ref_code);
+        if (mine && theirs && mine !== theirs) continue;
+        return hit;
+      }
     }
     return null;
   };
+  const conversion = truthy(p.not_converted) ? "" : pageConversion(p.html);
 
   const out: BatchRowResult[] = [];
   type Good = { out: BatchRowResult; code: string; row: BatchRow; status: PriceStatus; amountMinor: number | null; existing: RefRow | null };
   const good: Good[] = [];
   const seenCodes = new Set<string>();
+  const seenRefs = new Set<number>();
   for (const row of p.rows) {
     const code = typeof row?.ref === "string" ? row.ref.trim() : "";
     const res: BatchRowResult = { ref: code, ok: false };
@@ -535,6 +594,8 @@ export async function handleCaptureBatch(
     const dupKey = refCodeVariants(code)[0] ?? code;
     if (seenCodes.has(dupKey)) { res.error = "listed twice on the page; only the first is kept"; continue; }
     seenCodes.add(dupKey);
+    if (conversion) { res.error = `converted price, not a list price: ${conversion}`; continue; }
+    if (row.converted === true && !truthy(p.not_converted)) { res.error = "converted by a currency app, not a list price"; continue; }
     const parsed = parsePrice(row.price_text, currency);
     if (!parsed) { res.error = `no price found in "${row.price_text}"`; continue; }
     if (parsed.kind === "price" && parsed.currency && parsed.currency !== currency) {
@@ -542,6 +603,8 @@ export async function handleCaptureBatch(
       continue;
     }
     const existing = lookup(code);
+    if (existing && seenRefs.has(existing.id)) { res.error = `listed twice on the page (same reference as ${existing.ref_code}); only the first is kept`; continue; }
+    if (existing) seenRefs.add(existing.id);
     if (existing && existing.active === 0) {
       res.error = "left out of the tracker (inactive reference)";
       res.left_out = true;
@@ -559,6 +622,28 @@ export async function handleCaptureBatch(
     good.push({ out: res, code, row, status: res.status, amountMinor: res.amount_minor, existing });
   }
 
+  const source = sourceKey("brand", host);
+  // Same watches, same prices, same site and market within three days: usually a
+  // second page that did not load (Yema ?page=2 gave page 1 again).
+  let repeatOf: number | null = null;
+  const known = good.filter((g) => g.existing && g.amountMinor != null);
+  if (known.length >= 5) {
+    const since = new Date(now.getTime() - 3 * 86400_000).toISOString();
+    type Prev = { run_id: number; reference_id: number; amount_minor: number | null };
+    const { results } = await db
+      .prepare(
+        `SELECT run_id, reference_id, amount_minor FROM price_snapshots
+          WHERE source = ? AND market_code = ? AND captured_at >= ? AND run_id IS NOT NULL`,
+      )
+      .bind(source, market, since)
+      .all<Prev>()
+      .catch(() => ({ results: [] as Prev[] }));
+    const want = new Set(known.map((g) => `${g.existing!.id}:${g.amountMinor}`));
+    const per = new Map<number, number>();
+    for (const r of results) if (want.has(`${r.reference_id}:${r.amount_minor}`)) per.set(r.run_id, (per.get(r.run_id) ?? 0) + 1);
+    for (const [run, n] of per) if (n >= known.length * 0.9 && (repeatOf == null || run > repeatOf)) repeatOf = run;
+  }
+
   const summary = (runId: number | null, key: string | null): BatchResult => ({
     ok: true,
     dry_run: dry,
@@ -569,6 +654,7 @@ export async function handleCaptureBatch(
     saved: dry ? 0 : good.filter((g) => g.out.ok).length,
     failed: out.filter((r) => !r.ok).length,
     rows: out,
+    repeat_of_run: repeatOf,
   });
   if (dry || good.length === 0) return summary(null, null);
 
@@ -590,7 +676,6 @@ export async function handleCaptureBatch(
     for (const g of missing) g.existing = lookup(g.code);
   }
 
-  const source = sourceKey("brand", host);
   const runId = await startCaptureRun(db, "manual", now.toISOString());
   const rowLines = good.map((g) => `${g.code}\t${g.row.price_text.trim()}\t${g.row.product_url ?? ""}`).join("\n");
   const header = [

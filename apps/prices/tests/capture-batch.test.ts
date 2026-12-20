@@ -587,11 +587,11 @@ describe("capture page script", () => {
     return document;
   }
   const items = [
-    { ref: "A", name: "a", price_text: "CHF 1.00", product_url: "" },
+    { ref: "A", name: "a", price_text: "CHF 1000.00", product_url: "" },
     {
       ref: "S",
       name: "s",
-      price_text: "CHF 2.00",
+      price_text: "CHF 2000.00",
       product_url: "",
       on_sale: true,
     },

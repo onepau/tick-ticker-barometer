@@ -42,15 +42,17 @@ function ttBrandName(doc) {
    automatically (rate other than 1): such rows are marked converted. Rows without
    a usable SKU are left out. Returns the shop country (Shopify.country). */
 function ttShopifyListing(doc, add) {
-  var refRe = /^(?=[^\s]*\d)[A-Z0-9][A-Z0-9.\-\/]{3,40}$/;
+  /* The SKU is the shop's own code for the watch: digits are not required
+     (Farer: LANDER-GMT-BLUE) and "+" is allowed. Pure words of under 4 letters are not. */
+  var refRe = /^[A-Z0-9][A-Z0-9.\-\/+]{3,40}$/;
   var holder = doc.querySelector("[data-events]"), evs;
-  if (!holder) return { found: 0, country: "" };
-  try { evs = JSON.parse(holder.getAttribute("data-events") || "[]"); } catch (e) { return { found: 0, country: "" }; }
+  if (!holder) return { found: 0, country: "", listed: 0 };
+  try { evs = JSON.parse(holder.getAttribute("data-events") || "[]"); } catch (e) { return { found: 0, country: "", listed: 0 }; }
   var list = null;
   for (var i = 0; i < evs.length && !list; i++) {
     if (evs[i] && evs[i][0] === "collection_viewed" && evs[i][1] && evs[i][1].collection) list = evs[i][1].collection.productVariants || null;
   }
-  if (!list) return { found: 0, country: "" };
+  if (!list) return { found: 0, country: "", listed: 0 };
   var rate = 1, country = "";
   var sc = doc.querySelectorAll("script");
   for (var k = 0; k < sc.length; k++) {
@@ -101,14 +103,28 @@ function ttShopifyListing(doc, add) {
     add(sku, price.currencyCode + " " + price.amount, name, url, onSale(url, price.amount), conv);
     found++;
   }
-  return { found: found, country: country };
+  return { found: found, country: country, listed: list.length };
+}
+/* Prices converted for the visitor by the shop itself: Shopify Markets
+   (Shopify.currency rate other than 1) or the WooCommerce currency switcher WOOCS
+   (current currency other than the shop's default). Returns "" or a short reason. */
+function ttPageConversion(doc) {
+  var sc = doc.querySelectorAll("script");
+  for (var k = 0; k < sc.length; k++) {
+    var t = String(sc[k].textContent || "");
+    var cm = t.match(/Shopify\.currency\s*=\s*(\{[^}]*\})/);
+    if (cm) { try { var c = JSON.parse(cm[1]), r = parseFloat(c.rate); if (r > 0 && Math.abs(r - 1) > 0.000001) return "Shopify converts this shop's prices into " + c.active + " (rate " + r + ")"; } catch (e) {} }
+    var cur = t.match(/woocs_current_currency\s*=\s*\{"name":"([A-Z]{3})"/), def = t.match(/woocs_default_currency\s*=\s*\{"name":"([A-Z]{3})"/);
+    if (cur && def && cur[1] !== def[1]) return "the shop's currency switcher converts its " + def[1] + " prices into " + cur[1];
+  }
+  return "";
 }
 /* General reader for collection pages that carry no product data: find the
    prices shown on screen, take for each the largest block around it that holds
    no other price (the card), and read a reference from that card. Paul checks
    every row on the capture page before anything is saved. */
 function ttCardListing(doc, add) {
-  var priceRe = /^(?:[^\d]{0,12})?(?:CHF|EUR|GBP|USD|€|£|\$)\s?\d[\d\s  ’'.,]*(?:[.,][-–])?$|^\d[\d\s  ’'.,]*\s?(?:CHF|EUR|€|£)$/;
+  var priceRe = /^(?:[^\d]{0,12})?(?:CHF|EUR|GBP|USD|€|£|\$)\s?\d[\d\s  ’'.,]*(?:[.,][-–])?$|^\d[\d\s  ’'.,]*\s?(?:CHF|EUR|GBP|USD|€|£)$/;
   var refRe = /^(?=[^\s]*\d)[A-Z0-9][A-Z0-9.\-\/]{3,30}$/;
   function txt(e) { return String(e.textContent || "").replace(/\s+/g, " ").trim(); }
   function hidden(e) { return typeof e.offsetParent !== "undefined" && e.offsetParent === null && e.tagName !== "BODY"; }
@@ -142,7 +158,7 @@ function ttCardListing(doc, add) {
      the figure shown is an exchange-rate conversion, not a list price in that market. */
   function converted(e) {
     if (!e || !e.querySelector) return false;
-    var sel = '[class*="currency-converter"],[class*="cbb-price"],[data-cbb-price-processed],[class*="doubly"],[class*="money-converter"]';
+    var sel = '[class*="currency-converter"],[class*="cbb-price"],[data-cbb-price-processed],[class*="doubly"],[class*="money-converter"],[class*="woocs"]';
     return !!(e.matches && e.matches(sel)) || !!e.querySelector(sel) || inside(e, sel);
   }
   function refOk(tok) {
@@ -154,6 +170,8 @@ function ttCardListing(doc, add) {
     var parts = seg.split("-"), out = [];
     for (var k = parts.length - 1; k >= 0 && /\d/.test(parts[k]); k--) out.unshift(parts[k]);
     var tail = out.join("-").toUpperCase();
+    /* A size in the address (…-30-34mm, …-42mm) is not a reference. */
+    if (/\d(?:MM|CM)$/.test(tail)) return "";
     return tail.length >= 4 && refOk(tail) ? tail : "";
   }
   var done = [];
@@ -183,8 +201,20 @@ function ttCardListing(doc, add) {
     for (var w = 0; w < words.length; w++) { var tok = words[w].replace(/^[(\[]+|[)\],;:]+$/g, ""); if (priceWords.indexOf(words[w]) < 0 && refOk(tok)) cands.push(tok); }
     /* A reference the card labels as such (Ref. MDS300T, Article no.: 27/4243.46)
        comes first: the link's tail can be a shop code (Marnaut: …-zt7pd). */
-    var labelled = bits.join(" ").match(/\b(?:ref(?:erence)?|art(?:icle)?\.?\s?(?:no|nr|n°)|model\s?no)\.?\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9.\-\/]{3,30})/i);
-    if (labelled && !ref) { var lt = labelled[1].replace(/[.,;:]+$/, "").toUpperCase(); if (refOk(lt) && priceWords.indexOf(labelled[1]) < 0) ref = lt; }
+    var labelled = bits.join(" ").match(/\b(?:ref(?:erence)?|art(?:icle)?\.?\s?(?:no|nr|n°)|model\s?no)\.?\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9.\-\/]{2,30})((?:\s*\/\s*[A-Za-z0-9][A-Za-z0-9.\-]{2,30})*)/i);
+    if (labelled && !ref) {
+      /* NOMOS: "Ref. 122 / 123" (two versions on one card): the one in the link wins.
+         A labelled reference may be just three digits. */
+      var lts = [labelled[1]].concat(String(labelled[2] || "").split("/")), pick = "";
+      for (var lx = 0; lx < lts.length; lx++) {
+        var lt = String(lts[lx]).replace(/[.,;:]+$/, "").trim().toUpperCase();
+        if (!lt || !(refOk(lt) || /^\d{3,}$/.test(lt)) || priceWords.indexOf(lts[lx].trim()) >= 0) continue;
+        var inUrl = new RegExp("(^|[^0-9A-Z])" + lt.replace(/[.\-\/]/g, "[^0-9A-Z]?") + "($|[^0-9A-Z])").test(href.toUpperCase());
+        if (!pick || inUrl) pick = lt;
+        if (inUrl) break;
+      }
+      if (pick) ref = pick;
+    }
     var flatUrl = href.toUpperCase().replace(/[^A-Z0-9]/g, "");
     for (var x = 0; x < cands.length && !ref; x++) {
       if (flatUrl.indexOf(cands[x].replace(/[^A-Z0-9]/g, "")) >= 0) ref = cands[x];
@@ -201,13 +231,14 @@ function ttExtractListing(doc) {
   function clean(s) {
     return String(s == null ? "" : s).replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
   }
+  var pageConv = ttPageConversion(doc), unreferenced = 0;
   function add(ref, price, name, url, sale, conv) {
     ref = clean(ref);
     if (!ref || seen[ref]) return;
     seen[ref] = 1;
     var it = { ref: ref, price_text: clean(price), name: clean(name), product_url: String(url || "") };
     if (sale) it.on_sale = true;
-    if (conv) it.converted = true;
+    if (conv || pageConv) it.converted = true;
     items.push(it);
   }
   var body = doc.body;
@@ -230,7 +261,8 @@ function ttExtractListing(doc) {
     var wsku = String(d.sku == null ? "" : d.sku).trim();
     var internal = !wsku || wsku === String(d.internal_id) || (/^\d+$/.test(wsku) && (wsku === String(d.id) || wsku === String(d.item_id)));
     var shown = pe ? clean(pe.textContent) : "";
-    if (internal || !/\d/.test(shown)) continue;
+    if (!/\d/.test(shown)) continue;
+    if (internal) { unreferenced++; continue; }
     add(wsku, shown, d.item_name, d.productlink || (link && link.getAttribute("href")), !!del);
   }
   function walk(n) {
@@ -250,7 +282,7 @@ function ttExtractListing(doc) {
       }
     }
   }
-  var shop = { found: 0, country: "" };
+  var shop = { found: 0, country: "", listed: 0 };
   if (items.length < 2 && !isProductPage) shop = ttShopifyListing(doc, add);
   if (items.length < 2) {
     var ld = doc.querySelectorAll('script[type="application/ld+json"]');
@@ -289,7 +321,9 @@ function ttExtractListing(doc) {
   }
   /* A product list with no prices at all (e.g. a brand that never shows prices
      online): the bookmarklet says so instead of asking for a single reference. */
-  var unpriced = items.length < 2 && !isProductPage && listed >= 2;
-  return { is_listing: items.length >= 2 && !isProductPage, unpriced_list: unpriced, listed: listed, items: items, market: market, currency: currency, brand_name: ttBrandName(doc) };
+  var unpriced = items.length < 2 && !isProductPage && listed >= 2 && unreferenced === 0;
+  /* Prices shown but no references (WooCommerce gives only its internal ids). */
+  var unref = items.length < 2 && !isProductPage && unreferenced >= 2;
+  return { is_listing: items.length >= 2 && !isProductPage, unpriced_list: unpriced, unreferenced_list: unref, listed: listed, shop_variants: shop.listed, items: items, market: market, currency: currency, converted_page: pageConv, brand_name: ttBrandName(doc) };
 }
 `;
