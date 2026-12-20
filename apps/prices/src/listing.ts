@@ -35,6 +35,74 @@ function ttBrandName(doc) {
   }
   return String(found).replace(/\s+/g, " ").trim().slice(0, 100);
 }
+/* Shopify collection pages: the web pixels block (an element with data-events)
+   carries Shopify's own list of the watches on the page, with SKU, price,
+   currency and product link, so the visible cards are not needed. Shopify.currency
+   gives the exchange rate when Shopify Markets converts the shop's prices
+   automatically (rate other than 1): such rows are marked converted. Rows without
+   a usable SKU are left out. Returns the shop country (Shopify.country). */
+function ttShopifyListing(doc, add) {
+  var refRe = /^(?=[^\s]*\d)[A-Z0-9][A-Z0-9.\-\/]{3,40}$/;
+  var holder = doc.querySelector("[data-events]"), evs;
+  if (!holder) return { found: 0, country: "" };
+  try { evs = JSON.parse(holder.getAttribute("data-events") || "[]"); } catch (e) { return { found: 0, country: "" }; }
+  var list = null;
+  for (var i = 0; i < evs.length && !list; i++) {
+    if (evs[i] && evs[i][0] === "collection_viewed" && evs[i][1] && evs[i][1].collection) list = evs[i][1].collection.productVariants || null;
+  }
+  if (!list) return { found: 0, country: "" };
+  var rate = 1, country = "";
+  var sc = doc.querySelectorAll("script");
+  for (var k = 0; k < sc.length; k++) {
+    var t = String(sc[k].textContent || "");
+    if (t.indexOf("Shopify.") < 0) continue;
+    var cm = t.match(/Shopify\.currency\s*=\s*(\{[^}]*\})/);
+    if (cm) { try { var r = parseFloat(JSON.parse(cm[1]).rate); if (r > 0) rate = r; } catch (e) {} }
+    var co = t.match(/Shopify\.country\s*=\s*"([A-Z]{2})"/);
+    if (co) country = co[1];
+  }
+  var conv = Math.abs(rate - 1) > 0.000001;
+  /* A sale needs a struck-through price higher than the current one, inside this
+     watch's own card (the climb stops at a block that links to another product).
+     Themes often keep empty or equal struck prices on every card. */
+  function cents(t) {
+    var d = String(t || "").replace(/[^\d.,]/g, "");
+    if (!/\d/.test(d)) return 0;
+    var dec = /[.,]\d{2}$/.test(d);
+    var n = parseInt(d.replace(/[^\d]/g, ""), 10);
+    return dec ? n : n * 100;
+  }
+  function onSale(url, amount) {
+    if (!url) return false;
+    var now = Math.round(parseFloat(amount) * 100), as = doc.querySelectorAll("a[href]");
+    function path(h) { return String(h || "").split(/[?#]/)[0].replace(/^https?:\/\/[^\/]+/, ""); }
+    for (var a = 0; a < as.length; a++) {
+      if (path(as[a].getAttribute("href")) !== url) continue;
+      var n = as[a];
+      for (var up = 0; up < 6 && n && n.querySelectorAll; up++, n = n.parentNode) {
+        var other = false, ls = n.querySelectorAll("a[href]");
+        for (var l = 0; l < ls.length; l++) { var pth = path(ls[l].getAttribute("href")); if (pth.indexOf("/products/") >= 0 && pth !== url) { other = true; break; } }
+        if (other) break;
+        var st = n.querySelectorAll("s, del, strike, [class*='compare-at'], [class*='compare_at']");
+        for (var z = 0; z < st.length; z++) if (cents(st[z].textContent) > now) return true;
+      }
+      return false;
+    }
+    return false;
+  }
+  var found = 0;
+  for (var j = 0; j < list.length; j++) {
+    var v = list[j] || {}, pr = v.product || {}, price = v.price || {};
+    var sku = String(v.sku || "").replace(/\s+/g, "").toUpperCase();
+    if (!refRe.test(sku) || price.amount == null || !price.currencyCode) continue;
+    var vt = String(v.title || "");
+    var name = String(pr.title || "") + (vt && vt !== "Default Title" && vt !== pr.title ? " – " + vt : "");
+    var url = String(pr.url || "");
+    add(sku, price.currencyCode + " " + price.amount, name, url, onSale(url, price.amount), conv);
+    found++;
+  }
+  return { found: found, country: country };
+}
 /* General reader for collection pages that carry no product data: find the
    prices shown on screen, take for each the largest block around it that holds
    no other price (the card), and read a reference from that card. Paul checks
@@ -113,6 +181,10 @@ function ttCardListing(doc, add) {
     var bits = pieces(card, []).filter(function (b) { return !amountRe.test(b); });
     var words = bits.join(" ").replace(priceText, " ").split(" "), cands = [];
     for (var w = 0; w < words.length; w++) { var tok = words[w].replace(/^[(\[]+|[)\],;:]+$/g, ""); if (priceWords.indexOf(words[w]) < 0 && refOk(tok)) cands.push(tok); }
+    /* A reference the card labels as such (Ref. MDS300T, Article no.: 27/4243.46)
+       comes first: the link's tail can be a shop code (Marnaut: …-zt7pd). */
+    var labelled = bits.join(" ").match(/\b(?:ref(?:erence)?|art(?:icle)?\.?\s?(?:no|nr|n°)|model\s?no)\.?\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9.\-\/]{3,30})/i);
+    if (labelled && !ref) { var lt = labelled[1].replace(/[.,;:]+$/, "").toUpperCase(); if (refOk(lt) && priceWords.indexOf(labelled[1]) < 0) ref = lt; }
     var flatUrl = href.toUpperCase().replace(/[^A-Z0-9]/g, "");
     for (var x = 0; x < cands.length && !ref; x++) {
       if (flatUrl.indexOf(cands[x].replace(/[^A-Z0-9]/g, "")) >= 0) ref = cands[x];
@@ -152,7 +224,14 @@ function ttExtractListing(doc) {
     var del = card && card.querySelector(".price del .amount");
     var pe = del || (card && (card.querySelector(".price .amount") || card.querySelector(".price")));
     var link = card && card.querySelector("a[href]");
-    add(d.sku || d.id || d.item_id, pe ? pe.textContent : "", d.item_name, d.productlink || (link && link.getAttribute("href")), !!del);
+    listed++;
+    /* WooCommerce gives the internal post id as sku when the shop has none: that is
+       no reference. A card that shows no price gives no row either. */
+    var wsku = String(d.sku == null ? "" : d.sku).trim();
+    var internal = !wsku || wsku === String(d.internal_id) || (/^\d+$/.test(wsku) && (wsku === String(d.id) || wsku === String(d.item_id)));
+    var shown = pe ? clean(pe.textContent) : "";
+    if (internal || !/\d/.test(shown)) continue;
+    add(wsku, shown, d.item_name, d.productlink || (link && link.getAttribute("href")), !!del);
   }
   function walk(n) {
     if (!n || typeof n !== "object") return;
@@ -171,6 +250,8 @@ function ttExtractListing(doc) {
       }
     }
   }
+  var shop = { found: 0, country: "" };
+  if (items.length < 2 && !isProductPage) shop = ttShopifyListing(doc, add);
   if (items.length < 2) {
     var ld = doc.querySelectorAll('script[type="application/ld+json"]');
     for (var j = 0; j < ld.length; j++) {
@@ -196,6 +277,12 @@ function ttExtractListing(doc) {
     }
   }
   var currency = "";
+  /* Shopify: the shop country is the market only when the prices are in its currency. */
+  if (!market && shop.found && shop.country) {
+    var cur0 = (items[0].price_text.match(/^([A-Z]{3})\b/) || [])[1] || "";
+    var want = { CH: "CHF", FR: "EUR", GB: "GBP", US: "USD" }[shop.country];
+    if (want && want === cur0) market = shop.country === "GB" ? "UK" : shop.country;
+  }
   for (var q = 0; q < items.length && !currency; q++) {
     var cm = items[q].price_text.match(/\b(CHF|EUR|GBP|USD)\b/) || items[q].price_text.match(/([€£$])/);
     if (cm) currency = { "€": "EUR", "£": "GBP", "$": "USD" }[cm[1]] || cm[1];
