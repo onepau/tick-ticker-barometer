@@ -750,3 +750,86 @@ describe("general card reader: a currency-converter widget (Magana, run 65/66)",
     }
   });
 });
+
+describe("Shopify collection pages: the web pixels list (Norqain, Farer, Atowak, D1 Milano, 16–20 Dec)", () => {
+  const extract = new Function(`${LISTING_EXTRACT_SRC}; return ttExtractListing;`)() as (doc: unknown) => {
+    is_listing: boolean;
+    items: { ref: string; price_text: string; name: string; product_url: string; on_sale?: boolean; converted?: boolean }[];
+    market: string;
+    currency: string;
+  };
+  type V = { sku: string; title: string; product: string; url: string; amount: number };
+  const page = (vs: V[], o: { country?: string; cur?: string; rate?: string; cards?: string } = {}) => {
+    const cur = o.cur ?? "CHF";
+    const ev = [["page_viewed", {}], ["collection_viewed", { collection: { id: "", title: "All", productVariants: vs.map((v) => ({
+      price: { amount: v.amount, currencyCode: cur }, product: { title: v.product, vendor: "X", id: "1", url: v.url, type: "Watch" }, id: "2", sku: v.sku, title: v.title,
+    })) } }]];
+    const attr = JSON.stringify(ev).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+    return parseHTML(
+      `<html><head><script>Shopify.shop = "x.myshopify.com"; Shopify.country = "${o.country ?? "CH"}"; Shopify.currency = {"active":"${cur}","rate":"${o.rate ?? "1.0"}"};</script></head>` +
+      `<body><script id="web-pixels-manager-setup" data-events="${attr}"></script><main>${o.cards ?? ""}</main></body></html>`,
+    ).document;
+  };
+  const norqain: V[] = [
+    { sku: "N3000.07Q27.B07.R01", title: "Turquoise Mesh Rubber / Pin buckle", product: "Wild ONE Skeleton", url: "/products/wild-one-skeleton-42mm-turquoise", amount: 5250.0 },
+    { sku: "N1300.08S01.G01.R01", title: "Default Title", product: "Adventure Steel", url: "/products/adventure-40mm-grey", amount: 3200.0 },
+    { sku: "", title: "Regular / Grey Suede", product: "Alert Navy - 36mm", url: "/products/alert-navy-36mm", amount: 1335.0 },
+  ];
+
+  it("reads SKU, price, currency, name and link from Shopify's own list, and leaves out rows with no SKU", () => {
+    const r = extract(page(norqain));
+    expect(r.is_listing).toBe(true);
+    expect(r.items.map((i) => [i.ref, i.price_text, i.name, i.product_url])).toEqual([
+      ["N3000.07Q27.B07.R01", "CHF 5250", "Wild ONE Skeleton – Turquoise Mesh Rubber / Pin buckle", "/products/wild-one-skeleton-42mm-turquoise"],
+      ["N1300.08S01.G01.R01", "CHF 3200", "Adventure Steel", "/products/adventure-40mm-grey"],
+    ]);
+    expect([r.market, r.currency]).toEqual(["CH", "CHF"]);
+    expect(r.items.some((i) => i.converted || i.on_sale)).toBe(false);
+  });
+
+  it("takes the shop country as market only when the prices are in its currency", () => {
+    expect(extract(page(norqain, { country: "CH", cur: "EUR" })).market).toBe("");
+    expect(extract(page(norqain, { country: "FR", cur: "EUR" })).market).toBe("FR");
+    expect(extract(page(norqain, { country: "GB", cur: "GBP" })).market).toBe("UK");
+    expect(extract(page(norqain, { country: "BM", cur: "USD" })).market).toBe("");
+  });
+
+  it("marks prices Shopify Markets converts automatically (rate other than 1)", () => {
+    const r = extract(page(norqain, { rate: "0.88768" }));
+    expect(r.items.map((i) => i.converted)).toEqual([true, true]);
+  });
+
+  it("calls a row a sale only when its own card strikes through a higher price", () => {
+    const card = (url: string, struck: string) => `<div class="card"><a href="${url}">x</a><dd class="price"><s>${struck}</s> <span>now</span></dd></div>`;
+    const r = extract(page(norqain, {
+      cards: card("/products/wild-one-skeleton-42mm-turquoise", "CHF 5,900.00") + card("/products/adventure-40mm-grey", "CHF 3,200.00"),
+    }));
+    expect(r.items.map((i) => !!i.on_sale)).toEqual([true, false]);
+  });
+});
+
+describe("card reader and WooCommerce fixes from the 16–20 Dec page copies", () => {
+  const extract = new Function(`${LISTING_EXTRACT_SRC}; return ttExtractListing;`)() as (doc: unknown) => {
+    is_listing: boolean;
+    unpriced_list: boolean;
+    items: { ref: string; price_text: string; product_url: string }[];
+  };
+
+  it("prefers a reference the card labels (Ref. MDS300T) to a shop code in the link (Marnaut)", () => {
+    const card = (ref: string, code: string, price: string) =>
+      `<div class="item"><a href="https://www.marnaut.com/watches/p/marnaut-dark-surge-300-${code}"><img alt=""></a>` +
+      `<div class="meta">Ref. ${ref}</div><div class="title">The Dark Surge 300</div><div class="price">${price}</div></div>`;
+    const r = extract(parseHTML(`<html><body>${card("MDS300T", "zt7pd", "€1,099")}${card("MDS300B", "qk2mx", "€999")}</body></html>`).document);
+    expect(r.items.map((i) => [i.ref, i.price_text])).toEqual([["MDS300T", "€1,099"], ["MDS300B", "€999"]]);
+  });
+
+  it("gives no rows for WooCommerce cards with only an internal id and no price on screen (Emile Chouriet)", () => {
+    const card = (id: number, slug: string) =>
+      `<div class="product-card"><a href="https://www.emilechouriet.com/product/${slug}/"><h3>${slug}</h3></a><a href="?show_popin=1"><span>Sold out</span></a></div>` +
+      `<span class="gtm4wp_productdata" data-gtm4wp_product_data="${JSON.stringify({ internal_id: id, item_id: String(id), item_name: slug, sku: String(id), price: 750, id: String(id), productlink: `https://www.emilechouriet.com/product/${slug}/` }).replace(/"/g, "&quot;")}"></span>`;
+    const r = extract(parseHTML(`<html><body><div class="loop">${card(820, "odyssee-blue")}${card(1614, "odyssee-green")}</div></body></html>`).document);
+    expect(r.items).toEqual([]);
+    expect(r.is_listing).toBe(false);
+    expect(r.unpriced_list).toBe(true);
+  });
+});
