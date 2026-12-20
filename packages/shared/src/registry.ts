@@ -48,6 +48,8 @@ export interface BrandRow {
   /** Migration 0018. NULL = listed; any text = hidden (not a watch brand, or merged). */
   hidden_reason?: string | null;
   merged_into_id?: number | null;
+  /** Migration 0020. Bare Instagram handle, lower-case, no '@'. NULL = not known. */
+  instagram?: string | null;
   hidden_at?: string | null;
   created_at: string;
   updated_at: string;
