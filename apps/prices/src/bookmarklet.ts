@@ -141,6 +141,9 @@ body{background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif;max
 label{display:block;margin:.6rem 0 .2rem;color:var(--muted)}input,select,textarea{width:100%;box-sizing:border-box;padding:.4rem;font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px}
 textarea{height:5rem}button{margin-top:1rem;padding:.5rem 1rem;font:inherit}.row{display:flex;gap:1rem}.row>div{flex:1}
 #out{white-space:pre-wrap;margin-top:1rem}.ok{color:var(--accent)}.bad{color:var(--bad)}a.bm{display:inline-block;padding:.3rem .7rem;border:1px dashed var(--muted);border-radius:4px}
+.picks{border:1px solid var(--line);border-radius:4px;max-height:12rem;overflow:auto}.picks:empty{display:none}
+.picks button{display:block;width:100%;margin:0;padding:.4rem .6rem;text-align:left;border:0;border-bottom:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.picks button:last-child{border-bottom:0}.picks button:hover,.picks button:focus{background:rgba(0,187,85,.12);outline:none}.picks button[aria-selected=true]{background:rgba(0,187,85,.25);font-weight:600}.chosen{margin:.4rem 0}
 </style></head><body>
 <h1>Price capture</h1>
 <p>Drag this to the bookmarks bar: <a class="bm" href="${esc(href)}">tick-ticker capture</a>.
@@ -152,7 +155,8 @@ Use it only on a brand's own site, on a page you have opened yourself, never on 
 <h2>New site</h2>
 <p>This page is on <b id="shost"></b>, which is not a known brand site yet. Nothing has been saved.</p>
 <label for="sq">Brand</label><input id="sq" autocomplete="off" placeholder="search by name">
-<select id="spick" size="5"></select>
+<div id="spick" class="picks" role="listbox" aria-label="Matching brands"></div>
+<p id="schosen" class="chosen"></p>
 <label style="color:var(--fg)"><input id="sok" type="checkbox" style="width:auto"> This is the brand's own official site, not a retailer</label>
 <button id="sgo" type="button">Confirm and save</button>
 </div>
@@ -197,12 +201,21 @@ Use it only on a brand's own site, on a page you have opened yourself, never on 
   var lrows=[], checked=false, saving=false, confirm=null;
   function esc(t){ return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]}) }
   function tokenOf(){ return ($('ltoken').value||$('token').value).trim() }
-  function brandSearch(q){ return fetch('/api/brands?q='+encodeURIComponent(q),{headers:{authorization:'Bearer '+tokenOf()}}).then(function(r){return r.json()}).then(function(j){ var sel=$('spick'); sel.innerHTML=''; (j.brands||[]).forEach(function(b){ var o=document.createElement('option'); o.value=b.slug; o.textContent=b.name+(b.website?' ('+b.website+')':''); sel.appendChild(o); }); if(sel.options.length) sel.selectedIndex=0; }); }
-  function unknownSite(j,again){ $('site').hidden=false; $('shost').textContent=j.host||''; $('sq').value=j.brand_hint||$('sq').value||''; $('sok').checked=false; $('sgo').disabled=false; $('out').textContent=''; pendingRetry=again; if(tokenOf()&&$('sq').value) brandSearch($('sq').value).catch(function(){}); }
+  /* Brand picker for a new site: each match is a button, so one click picks it. Only the
+     answer to the latest search is shown, so a slow answer cannot replace the list (and
+     the choice) after a click. */
+  var picked='', seq=0, searchTimer=null;
+  function choose(b){ picked=b.slug; $('sq').value=b.name; $('schosen').innerHTML='Brand: <b>'+esc(b.name)+'</b>'+(b.website?' ('+esc(b.website)+')':'');
+    Array.prototype.forEach.call($('spick').children,function(x){ x.setAttribute('aria-selected',x.getAttribute('data-slug')===b.slug?'true':'false') }); $('sok').focus(); }
+  function brandSearch(q){ var my=++seq; return fetch('/api/brands?q='+encodeURIComponent(q),{headers:{authorization:'Bearer '+tokenOf()}}).then(function(r){return r.json()}).then(function(j){ if(my!==seq) return; var box=$('spick'); box.innerHTML='';
+    (j.brands||[]).forEach(function(b){ var el=document.createElement('button'); el.type='button'; el.setAttribute('role','option'); el.setAttribute('data-slug',b.slug); el.setAttribute('aria-selected',b.slug===picked?'true':'false'); el.textContent=b.name+(b.website?' ('+b.website+')':''); el.addEventListener('click',function(){ choose(b) }); box.appendChild(el); }); }); }
+  function unknownSite(j,again){ $('site').hidden=false; $('shost').textContent=j.host||''; $('sq').value=j.brand_hint||$('sq').value||''; picked=''; $('schosen').textContent=''; $('spick').innerHTML=''; $('sok').checked=false; $('sgo').disabled=false; $('out').textContent=''; pendingRetry=again; if(tokenOf()&&$('sq').value) brandSearch($('sq').value).catch(function(){}); }
   var pendingRetry=null;
-  $('sq').addEventListener('input',function(){ if(tokenOf()) brandSearch($('sq').value).catch(function(){}); });
+  $('sq').addEventListener('input',function(){ picked=''; $('schosen').textContent=''; clearTimeout(searchTimer); searchTimer=setTimeout(function(){ if(tokenOf()) brandSearch($('sq').value).catch(function(){}); },150); });
+  $('sq').addEventListener('keydown',function(ev){ var first=$('spick').querySelector('button'); if(ev.key==='Enter'&&first){ ev.preventDefault(); first.click(); } else if(ev.key==='ArrowDown'&&first){ ev.preventDefault(); first.focus(); } });
+  $('spick').addEventListener('keydown',function(ev){ var t=ev.target; if(ev.key==='ArrowDown'&&t.nextSibling){ ev.preventDefault(); t.nextSibling.focus(); } else if(ev.key==='ArrowUp'){ ev.preventDefault(); (t.previousSibling||$('sq')).focus(); } });
   $('sgo').addEventListener('click',function(){
-    var slug=$('spick').value; if(!slug){ $('out').innerHTML='<span class="bad">Pick the brand first.</span>'; return; }
+    var slug=picked; if(!slug){ $('out').innerHTML='<span class="bad">Pick the brand first.</span>'; return; }
     if(!$('sok').checked){ $('out').innerHTML='<span class="bad">Tick that this is the brand\\'s own official site.</span>'; return; }
     confirm={brand:slug,official:true}; if(!$('brand').value) $('brand').value=slug; $('site').hidden=true; var go=pendingRetry; pendingRetry=null; if(go) go(); });
   function post(extra){

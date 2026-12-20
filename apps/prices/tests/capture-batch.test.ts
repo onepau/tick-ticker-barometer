@@ -635,3 +635,77 @@ describe("capture page script", () => {
     expect(btn.textContent).toContain("reload the brand page");
   });
 });
+
+describe("capture page: brand picker for a new site", () => {
+  type B = { slug: string; name: string; website: string };
+  const BR: B[] = [
+    { slug: "norqain", name: "NORQAIN", website: "norqain.com" },
+    { slug: "nomos", name: "NOMOS Glashütte", website: "nomos-glashuette.com" },
+    { slug: "nodus", name: "Nodus", website: "noduswatches.com" },
+  ];
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  function page() {
+    const html = capturePage("https://prices.example.com");
+    const script = html.match(/<script>([\s\S]*)<\/script>/)![1]!;
+    const { document } = parseHTML(html.replace(/<script>[\s\S]*<\/script>/, ""));
+    const proto = Object.getPrototypeOf(document.createElement("input"));
+    Object.defineProperty(proto, "checked", {
+      configurable: true,
+      get(this: Element) { return this.hasAttribute("checked"); },
+      set(this: Element, v: boolean) { if (v) this.setAttribute("checked", ""); else this.removeAttribute("checked"); },
+    });
+    const elProto = Object.getPrototypeOf(Object.getPrototypeOf(proto));
+    if (!elProto.focus) elProto.focus = function () {};
+    /* A short query answers slowly, a longer one fast: the slow answer arrives last. */
+    const fetchImpl = (u: string) => {
+      const q = decodeURIComponent(String(u).split("q=")[1] ?? "").toLowerCase();
+      const brands = BR.filter((b) => b.name.toLowerCase().includes(q));
+      return sleep(q.length < 2 ? 120 : 10).then(() => ({ json: () => Promise.resolve({ ok: true, brands }) }));
+    };
+    new Function("document", "window", "localStorage", "fetch", script)(
+      document,
+      { opener: null, addEventListener() {} },
+      { getItem: () => "tok", setItem() {} },
+      fetchImpl,
+    );
+    const $ = (id: string) => document.getElementById(id)!;
+    const type = (v: string) => { ($("sq") as HTMLInputElement).value = v; $("sq").dispatchEvent(new document.defaultView!.Event("input")); };
+    const rows = () => [...$("spick").querySelectorAll("button")] as unknown as HTMLElement[];
+    return { document, $, type, rows };
+  }
+
+  it("lists matches as buttons; one click picks the brand, and a slower earlier answer does not undo it", async () => {
+    const { document, $, type, rows } = page();
+    type("n");
+    await sleep(60);
+    type("no");
+    await sleep(220);
+    expect(rows().map((r) => r.textContent)).toEqual([
+      "NORQAIN (norqain.com)",
+      "NOMOS Glashütte (nomos-glashuette.com)",
+      "Nodus (noduswatches.com)",
+    ]);
+    rows()[1]!.dispatchEvent(new document.defaultView!.Event("click"));
+    expect($("schosen").textContent).toBe("Brand: NOMOS Glashütte (nomos-glashuette.com)");
+    expect(rows()[1]!.getAttribute("aria-selected")).toBe("true");
+    await sleep(200);
+    expect($("schosen").textContent).toContain("NOMOS");
+    ($("sok") as HTMLInputElement).checked = true;
+    $("sgo").dispatchEvent(new document.defaultView!.Event("click"));
+    expect(($("brand") as HTMLInputElement).value).toBe("nomos");
+    expect(($("site") as HTMLElement).hasAttribute("hidden")).toBe(true);
+  });
+
+  it("asks for a pick when none was clicked, and typing again clears the pick", async () => {
+    const { document, $, type, rows } = page();
+    type("nod");
+    await sleep(200);
+    ($("sok") as HTMLInputElement).checked = true;
+    $("sgo").dispatchEvent(new document.defaultView!.Event("click"));
+    expect($("out").textContent).toContain("Pick the brand first");
+    rows()[0]!.dispatchEvent(new document.defaultView!.Event("click"));
+    expect($("schosen").textContent).toContain("Nodus");
+    type("nor");
+    expect($("schosen").textContent).toBe("");
+  });
+});
