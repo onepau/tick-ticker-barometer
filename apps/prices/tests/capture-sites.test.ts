@@ -256,7 +256,7 @@ describe("handleCapture on unknown and confirmed sites", () => {
   it("confirm_site stores the host and saves; the next capture needs no confirmation", async () => {
     const t = db();
     brand(t, "acme", null);
-    const confirm_site = { brand: "acme", official: true };
+    const confirm_site = { brand: "acme", official: true, unlike_name: true };
     const r = await handleCapture(
       t.d1,
       fakeR2().bucket,
@@ -288,7 +288,7 @@ describe("handleCapture on unknown and confirmed sites", () => {
     for (const confirm_site of [
       { brand: "acme" },
       { brand: "acme", official: false },
-      { official: true },
+      { official: true, unlike_name: true },
     ]) {
       expect(
         await handleCapture(
@@ -304,7 +304,7 @@ describe("handleCapture on unknown and confirmed sites", () => {
         await handleCapture(
           t.d1,
           fakeR2().bucket,
-          page("n.com", { confirm_site: { brand: b, official: true } }),
+          page("n.com", { confirm_site: { brand: b, official: true, unlike_name: true } }),
           NOW,
         ),
       ).toMatchObject({ ok: false, status: 422 });
@@ -320,7 +320,7 @@ describe("handleCapture on unknown and confirmed sites", () => {
       t.d1,
       fakeR2().bucket,
       page("www.bucherer.com", {
-        confirm_site: { brand: "acme", official: true },
+        confirm_site: { brand: "acme", official: true, unlike_name: true },
       }),
       NOW,
     );
@@ -340,7 +340,7 @@ describe("handleCapture on unknown and confirmed sites", () => {
     const r = await handleCapture(
       t.d1,
       fakeR2().bucket,
-      page("shared.com", { confirm_site: { brand: "acme", official: true } }),
+      page("shared.com", { confirm_site: { brand: "acme", official: true, unlike_name: true } }),
       NOW,
     );
     expect(r).toMatchObject({ ok: true });
@@ -355,7 +355,7 @@ describe("handleCapture on unknown and confirmed sites", () => {
     const r = await handleCapture(
       t.d1,
       fakeR2().bucket,
-      page("n.com", { confirm_site: { brand: "acme", official: true } }),
+      page("n.com", { confirm_site: { brand: "acme", official: true, unlike_name: true } }),
       NOW,
     );
     expect(r).toMatchObject({ ok: false, status: 503 });
@@ -430,7 +430,7 @@ describe("handleCaptureBatch uses the same resolver", () => {
   it("dry run with confirm_site checks but writes no host; the real save remembers it", async () => {
     const t = db();
     brand(t, "acme", null);
-    const confirm_site = { brand: "acme", official: true };
+    const confirm_site = { brand: "acme", official: true, unlike_name: true };
     const dry = await handleCaptureBatch(
       t.d1,
       fakeR2().bucket,
@@ -461,7 +461,7 @@ describe("handleCaptureBatch uses the same resolver", () => {
         t.d1,
         fakeR2().bucket,
         batch("www.bucherer.com", {
-          confirm_site: { brand: "acme", official: true },
+          confirm_site: { brand: "acme", official: true, unlike_name: true },
         }),
         NOW,
       ),
@@ -550,7 +550,7 @@ describe("brand defaults to the resolved site", () => {
   it("creates a new reference on a confirmed host with no brand typed", async () => {
     const t = db();
     brand(t, "acme", null);
-    const confirm_site = { brand: "acme", official: true };
+    const confirm_site = { brand: "acme", official: true, unlike_name: true };
     const r = await handleCapture(t.d1, fakeR2().bucket, page("n.com", { confirm_site, brand: undefined }), NOW);
     expect(r).toMatchObject({ ok: true, reference: "acme/x-1", created: true });
     const again = await handleCapture(t.d1, fakeR2().bucket, page("n.com", { ref: "X-2", brand: undefined }), NOW);
@@ -664,7 +664,7 @@ describe("general card reader: a collection page with no product data (Grand Sei
         html: "<html>gs</html>",
         market: r.market,
         rows: r.items.map((i) => ({ ...i, create: 1 })),
-        confirm_site: { brand: "gs-test", official: true },
+        confirm_site: { brand: "gs-test", official: true, unlike_name: true },
       },
       NOW,
     );

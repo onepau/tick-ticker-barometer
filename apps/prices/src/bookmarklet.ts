@@ -45,8 +45,13 @@ const CLIENT = String.raw`
   if (L.is_listing) {
     handOver({
       kind: "listing", url: u, html: document.documentElement.outerHTML, items: L.items, market: L.market,
-      currency: L.currency, brand_name: L.brand_name, title: document.title, captured_at: new Date().toISOString()
+      currency: L.currency, brand_name: L.brand_name, title: document.title, captured_at: new Date().toISOString(),
+      converted_page: L.converted_page || "", shop_variants: L.shop_variants || 0
     });
+    return;
+  }
+  if (L.unreferenced_list) {
+    alert("tick-ticker capture: this page shows prices but no references (the shop gives only its own internal numbers), so the watches cannot be matched. Send the page for review from a product page, or capture product pages one by one. Nothing was sent.");
     return;
   }
   if (L.unpriced_list) {
@@ -158,6 +163,7 @@ Use it only on a brand's own site, on a page you have opened yourself, never on 
 <div id="spick" class="picks" role="listbox" aria-label="Matching brands"></div>
 <p id="schosen" class="chosen"></p>
 <label style="color:var(--fg)"><input id="sok" type="checkbox" style="width:auto"> This is the brand's own official site, not a retailer</label>
+<p id="sunlike" class="bad" hidden></p>
 <button id="sgo" type="button">Confirm and save</button>
 </div>
 <div id="listing" hidden>
@@ -168,6 +174,9 @@ Use it only on a brand's own site, on a page you have opened yourself, never on 
 <div><label for="ltoken">Capture token (kept in this browser only)</label><input id="ltoken" type="password" autocomplete="off"></div></div>
 <label for="ltax">Tax wording (optional)</label><input id="ltax">
 <p id="lsize"></p>
+<div id="lconv" hidden><p class="bad" id="lconvwhy"></p>
+<label style="color:var(--fg)"><input id="lnotconv" type="checkbox" style="width:auto"> The brand sets these prices for this market itself (not a conversion)</label></div>
+<p id="lnote" class="bad"></p>
 <table id="lt" style="width:100%;border-collapse:collapse"><thead><tr><th><input id="lall" type="checkbox" checked style="width:auto"></th><th align="left">Reference</th><th align="left">Name</th><th align="left">Price</th><th align="left">State</th></tr></thead><tbody></tbody></table>
 <button id="lsave" type="button">Save selected</button> <button id="lwrong" type="button">Rows look wrong: send page for review</button>
 </div>
@@ -209,38 +218,52 @@ Use it only on a brand's own site, on a page you have opened yourself, never on 
     Array.prototype.forEach.call($('spick').children,function(x){ x.setAttribute('aria-selected',x.getAttribute('data-slug')===b.slug?'true':'false') }); $('sok').focus(); }
   function brandSearch(q){ var my=++seq; return fetch('/api/brands?q='+encodeURIComponent(q),{headers:{authorization:'Bearer '+tokenOf()}}).then(function(r){return r.json()}).then(function(j){ if(my!==seq) return; var box=$('spick'); box.innerHTML='';
     (j.brands||[]).forEach(function(b){ var el=document.createElement('button'); el.type='button'; el.setAttribute('role','option'); el.setAttribute('data-slug',b.slug); el.setAttribute('aria-selected',b.slug===picked?'true':'false'); el.textContent=b.name+(b.website?' ('+b.website+')':''); el.addEventListener('click',function(){ choose(b) }); box.appendChild(el); }); }); }
-  function unknownSite(j,again){ $('site').hidden=false; $('shost').textContent=j.host||''; $('sq').value=j.brand_hint||$('sq').value||''; picked=''; $('schosen').textContent=''; $('spick').innerHTML=''; $('sok').checked=false; $('sgo').disabled=false; $('out').textContent=''; pendingRetry=again; if(tokenOf()&&$('sq').value) brandSearch($('sq').value).catch(function(){}); }
-  var pendingRetry=null;
+  function unknownSite(j,again){ $('site').hidden=false; $('sunlike').hidden=true; $('shost').textContent=j.host||''; $('sq').value=j.brand_hint||$('sq').value||''; picked=''; $('schosen').textContent=''; $('spick').innerHTML=''; $('sok').checked=false; $('sgo').disabled=false; $('out').textContent=''; pendingRetry=again; if(tokenOf()&&$('sq').value) brandSearch($('sq').value).catch(function(){}); }
+  var pendingRetry=null, unlikeOk='';
+  /* The site does not look like the brand's name (a retailer?): one more explicit yes. */
+  function unlikeSite(j,again){ unknownSite(j,again); $('sq').value=j.brand_hint||$('sq').value; $('sunlike').hidden=false;
+    $('sunlike').textContent=(j.host||'This site')+' does not look like '+(j.brand_hint||'the brand')+'\\'s own site. Retailers are not captured here. Only if you are sure it is the brand\\'s own shop, pick the brand again, tick the box and confirm.';
+    unlikeOk=confirm&&confirm.brand||''; picked=''; }
   $('sq').addEventListener('input',function(){ picked=''; $('schosen').textContent=''; clearTimeout(searchTimer); searchTimer=setTimeout(function(){ if(tokenOf()) brandSearch($('sq').value).catch(function(){}); },150); });
   $('sq').addEventListener('keydown',function(ev){ var first=$('spick').querySelector('button'); if(ev.key==='Enter'&&first){ ev.preventDefault(); first.click(); } else if(ev.key==='ArrowDown'&&first){ ev.preventDefault(); first.focus(); } });
   $('spick').addEventListener('keydown',function(ev){ var t=ev.target; if(ev.key==='ArrowDown'&&t.nextSibling){ ev.preventDefault(); t.nextSibling.focus(); } else if(ev.key==='ArrowUp'){ ev.preventDefault(); (t.previousSibling||$('sq')).focus(); } });
   $('sgo').addEventListener('click',function(){
     var slug=picked; if(!slug){ $('out').innerHTML='<span class="bad">Pick the brand first.</span>'; return; }
     if(!$('sok').checked){ $('out').innerHTML='<span class="bad">Tick that this is the brand\\'s own official site.</span>'; return; }
-    confirm={brand:slug,official:true}; if(!$('brand').value) $('brand').value=slug; $('site').hidden=true; var go=pendingRetry; pendingRetry=null; if(go) go(); });
+    confirm={brand:slug,official:true}; if(unlikeOk===slug) confirm.unlike_name=true; if(!$('brand').value) $('brand').value=slug; $('site').hidden=true; var go=pendingRetry; pendingRetry=null; if(go) go(); });
   function post(extra){
-    var rows=[]; lrows.forEach(function(r,i){ if(!(extra&&extra.dry)&&!$('c'+i).checked) return; rows.push({ref:r.ref,price_text:r.price_text,name:r.name,product_url:r.product_url,create:r.isNew?1:0}); });
-    var body={url:payload.url,html:payload.html,title:payload.title,market:$('lmarket').value||null,tax_text:$('ltax').value,rows:rows,dry_run:extra&&extra.dry?1:0,brand_name:payload.brand_name||null,confirm_site:confirm};
+    var rows=[]; lrows.forEach(function(r,i){ if(!(extra&&extra.dry)&&!$('c'+i).checked) return; rows.push({ref:r.ref,price_text:r.price_text,name:r.name,product_url:r.product_url,create:r.isNew?1:0,converted:r.converted&&!$('lnotconv').checked}); });
+    var body={url:payload.url,html:payload.html,title:payload.title,market:$('lmarket').value||null,tax_text:$('ltax').value,rows:rows,dry_run:extra&&extra.dry?1:0,brand_name:payload.brand_name||null,confirm_site:confirm,not_converted:$('lnotconv').checked?1:0};
     var token=tokenOf(); try{ localStorage.setItem('tt-capture-token',token) }catch(e){}
     return fetch('/api/capture/batch',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(body)})
       .then(function(r){return r.json().then(function(j){return [r.status,j]})});
   }
   function render(states){
-    var was=lrows.map(function(r,i){var e=$('c'+i);return e?e.checked:!(r.on_sale||r.converted)}); var tb=document.querySelector('#lt tbody'); tb.innerHTML='';
+    var was=lrows.map(function(r,i){var e=$('c'+i);return e?e.checked:!(r.on_sale||r.converted||r.odd)}); var tb=document.querySelector('#lt tbody'); tb.innerHTML='';
     lrows.forEach(function(r,i){ var st=states&&states[i]; var label=st?(st.ok?(st.new||r.isNew?'new':'ok'):'<span class="bad">'+esc(st.error||'error')+'</span>'):'';
-      var tr=document.createElement('tr'); tr.innerHTML='<td><input id="c'+i+'" type="checkbox"'+(was[i]?' checked':'')+' style="width:auto"></td><td>'+esc(r.ref)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.price_text)+'</td><td>'+label+(r.on_sale?' <span class="bad">sale – check</span>':'')+(r.converted?' <span class="bad">converted by a currency app – not a list price</span>':'')+'</td>'; tb.appendChild(tr); });
+      var tr=document.createElement('tr'); tr.innerHTML='<td><input id="c'+i+'" type="checkbox"'+(was[i]?' checked':'')+' style="width:auto"></td><td>'+esc(r.ref)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.price_text)+'</td><td>'+label+(r.on_sale?' <span class="bad">sale – check</span>':'')+(r.converted&&!$('lnotconv').checked?' <span class="bad">converted by a currency app – not a list price</span>':'')+(r.odd?' <span class="bad">'+esc(r.odd)+'</span>':'')+'</td>'; tb.appendChild(tr); });
   }
   function check(){
     if(!payload||payload.kind!=='listing'||!tokenOf()) return Promise.resolve();
-    return post({dry:1}).then(function(x){ var j=x[1]; if(x[0]===409&&j.error==='unknown_site'){ unknownSite(j,function(){ check().catch(function(){}) }); return; } if(!j.ok||!j.rows){ $('out').textContent='Check failed: '+(j.error||x[0]); return; }
+    return post({dry:1}).then(function(x){ var j=x[1]; if(x[0]===409&&j.error==='unknown_site'){ unknownSite(j,function(){ check().catch(function(){}) }); return; }
+      if(x[0]===409&&j.error==='confirm_unlike_name'){ unlikeSite(j,function(){ check().catch(function(){}) }); return; } if(!j.ok||!j.rows){ $('out').textContent='Check failed: '+(j.error||x[0]); return; }
       var map={}; j.rows.forEach(function(s){ map[s.ref]=s });
       lrows.forEach(function(r,i){ var s=map[r.ref]; r.isNew=!!(s&&s.new); if(s&&s.left_out){ var e=$('c'+i); if(e) e.checked=false; } }); checked=true;
-      render(lrows.map(function(r){return map[r.ref]})); $('out').textContent=''; })
+      render(lrows.map(function(r){return map[r.ref]})); $('out').textContent='';
+      $('lnote').textContent=j.repeat_of_run?'These are the same watches at the same prices as capture run '+j.repeat_of_run+': the next page may not have loaded. Check before saving.':''; })
       .catch(function(e){ $('out').textContent='Check failed: '+e; throw e; });
   }
-  function fillListing(p){ payload=p; checked=false; lrows=p.items.map(function(it){return {ref:it.ref,name:it.name,price_text:it.price_text,product_url:it.product_url,on_sale:!!it.on_sale,converted:!!it.converted,isNew:false}});
+  function fillListing(p){ payload=p; checked=false; lrows=p.items.map(function(it){return {ref:it.ref,name:it.name,price_text:it.price_text,product_url:it.product_url,on_sale:!!it.on_sale,converted:!!it.converted||!!p.converted_page,odd:oddRow(it),isNew:false}});
+    $('lnotconv').checked=false; $('lconv').hidden=!p.converted_page; $('lconvwhy').textContent=p.converted_page?'Converted prices: '+p.converted_page+'. These are not list prices. Switch the shop to the country whose currency it really uses, or tick below if the brand sets these prices itself.':'';
     $('f').hidden=true; $('listing').hidden=false; $('lurl').textContent=p.url; $('lmarket').value=p.market||''; $('ltoken').value=$('token').value;
-    $('lsize').textContent=lrows.length+' watches, page copy '+Math.round((p.html||'').length/1024)+' KB'; render(null); check().catch(function(){}); }
+    $('lsize').textContent=lrows.length+' watches'+(p.shop_variants&&p.shop_variants>lrows.length?' (of '+p.shop_variants+' listed by the shop; the others have no usable code)':'')+', page copy '+Math.round((p.html||'').length/1024)+' KB'; render(null); check().catch(function(){}); }
+  /* Clocks, accessories and very low prices are often not watches: start unticked. */
+  function oddRow(it){ var n=String(it.name||'');
+    if(/\\b(?:clocks?|table clock|horloge|pendule|wanduhr|tischuhr|magnet-uhr|wecker|caps?|hats?|books?|pouch|watch (?:box|roll)|(?:leather|travel|watch) case|key ?rings?|cufflinks?|t-shirt|hoodie|mugs?|gift card|winder)\\b/i.test(n)) return 'not a watch? check';
+    var d=String(it.price_text||'').replace(/[^\\d.,'’]/g,'').replace(/[.,]\\d{1,2}$/,'').replace(/[^\\d]/g,'');
+    if(d&&parseInt(d,10)<100) return 'price under 100 – not a watch?';
+    return ''; }
+  $('lnotconv').addEventListener('change',function(){ lrows.forEach(function(r,i){ var e=$('c'+i); if(e&&r.converted) e.checked=$('lnotconv').checked; }); render(null); check().catch(function(){}); });
   $('lall').addEventListener('change',function(){ lrows.forEach(function(r,i){ $('c'+i).checked=$('lall').checked }) });
   $('ltoken').addEventListener('change',function(){ check().catch(function(){}) }); $('lmarket').addEventListener('change',function(){ check().catch(function(){}) });
   $('lsave').addEventListener('click',function(){
@@ -251,6 +274,7 @@ Use it only on a brand's own site, on a page you have opened yourself, never on 
     $('out').textContent='Sending…';
     (checked?Promise.resolve():check()).then(function(){ if(!checked&&!confirm) return [0,{unknownPending:1}]; return post(); }).then(function(x){ var j=x[1]; if(j.unknownPending){ saving=false; $('lsave').disabled=false; return; }
       if(x[0]===409&&j.error==='unknown_site'){ saving=false; $('lsave').disabled=false; unknownSite(j,function(){ $('lsave').click() }); return; }
+      if(x[0]===409&&j.error==='confirm_unlike_name'){ saving=false; $('lsave').disabled=false; unlikeSite(j,function(){ $('lsave').click() }); return; }
       if(!j.ok||!j.rows){ saving=false; $('lsave').disabled=false; $('out').innerHTML='<span class="bad">Not saved: '+esc(j.error||x[0])+'</span>'; return; }
       if(!j.saved){ saving=false; $('lsave').disabled=false; } else { $('lsave').textContent='Saved – reload the brand page to capture again'; }
       var map={}; j.rows.forEach(function(s){ map[s.ref]=s });
