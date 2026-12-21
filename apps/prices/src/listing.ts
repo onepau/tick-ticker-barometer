@@ -161,7 +161,9 @@ function ttCardListing(doc, add) {
     var sel = '[class*="currency-converter"],[class*="cbb-price"],[data-cbb-price-processed],[class*="doubly"],[class*="money-converter"],[class*="woocs"]';
     return !!(e.matches && e.matches(sel)) || !!e.querySelector(sel) || inside(e, sel);
   }
+  /* Steel and material grades (904L, TR90) and ordinals (100TH ANNIVERSARY) are not references. */
   function refOk(tok) {
+    if (/^(?:316L|904L|TR-?90|\d+(?:ST|ND|RD|TH))$/.test(tok)) return false;
     return refRe.test(tok) && (/[A-Z]/.test(tok) || (/[.\-\/]/.test(tok) && tok.length >= 6));
   }
   function urlTail(href) {
@@ -169,6 +171,9 @@ function ttCardListing(doc, add) {
     seg = seg.replace(/\.html?$/i, "");
     var parts = seg.split("-"), out = [];
     for (var k = parts.length - 1; k >= 0 && /\d/.test(parts[k]); k--) out.unshift(parts[k]);
+    /* A long trailing number is the shop's SKU on its own (Movado bold-evolution-2.0-3601165):
+       the model's numbers before it (2.0, 1917) are part of the name. */
+    if (out.length > 1 && /^\d{7,}$/.test(out[out.length - 1])) return out[out.length - 1];
     var tail = out.join("-").toUpperCase();
     /* A size in the address (…-30-34mm, …-42mm) is not a reference. */
     if (/\d(?:MM|CM)$/.test(tail)) return "";
@@ -225,6 +230,25 @@ function ttCardListing(doc, add) {
     var name = bits.join(" ").replace(priceText, " ").split(" ").filter(function (wd) { return wd !== ref && priceWords.indexOf(wd) < 0; }).join(" ").replace(/\s+/g, " ").trim();
     add(ref, priceText, name.slice(0, 120), href, inside(pe, "del,s,strike"), converted(pe) || converted(card));
   }
+}
+/* How many watches the page says it holds: "Shop All Watches (322 Items)",
+   "Showing 1–24 of 322", "48 produits". 0 when it does not say. Only short texts
+   count, so a number in running copy is not taken. */
+function ttPageCount(doc) {
+  var body = doc.body, best = 0;
+  if (!body) return 0;
+  var all = body.querySelectorAll("*");
+  var words = /(?:^|[^\d])(\d{1,4})\s+(?:items?|products?|results?|watches|timepieces|models?|produits|articles|r\u00e9sultats|montres|mod\u00e8les|produkte|artikel|ergebnisse|uhren|modelle)\b/i;
+  var of = /\b\d{1,4}\s?[\-\u2013]\s?\d{1,4}\s+(?:of|de|sur|von)\s+(\d{1,4})\b/i;
+  for (var i = 0; i < all.length; i++) {
+    var e = all[i];
+    if (/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|OPTION|SELECT)$/i.test(e.tagName)) continue;
+    var t = String(e.textContent || "").replace(/\s+/g, " ").trim();
+    if (!t || t.length > 60) continue;
+    var m = t.match(of) || t.match(words);
+    if (m) { var n = parseInt(m[1], 10); if (n > best && n < 5000) best = n; }
+  }
+  return best;
 }
 function ttExtractListing(doc) {
   var items = [], seen = {}, listed = 0;
@@ -302,6 +326,9 @@ function ttExtractListing(doc) {
     var path = (doc.location && doc.location.pathname) || "";
     if (!path) { var canon = doc.querySelector('link[rel="canonical"]'); path = canon ? String(canon.getAttribute("href") || "").replace(/^https?:\/\/[^\/]+/, "") : ""; }
     var lm = path.toLowerCase().match(/^\/([a-z]{2})-([a-z]{2})(?:\/|$)/);
+    /* /us/en/… (Movado, Panerai): country first, then language. */
+    var cl = path.toLowerCase().match(/^\/([a-z]{2})\/([a-z]{2})(?:\/|$)/);
+    if (!lm && cl && /^(en|fr|de|it|es|pt|nl|ja|zh|ko|ru|ar)$/.test(cl[2])) market = { ch: "CH", fr: "FR", gb: "UK", uk: "UK", us: "US" }[cl[1]] || "";
     if (lm) {
       var mk = { ch: "CH", fr: "FR", gb: "UK", uk: "UK", us: "US" };
       var lang = /^(en|fr|de|it|es|pt|nl|ja|zh|ko|ru|ar)$/;
@@ -315,15 +342,24 @@ function ttExtractListing(doc) {
     var want = { CH: "CHF", FR: "EUR", GB: "GBP", US: "USD" }[shop.country];
     if (want && want === cur0) market = shop.country === "GB" ? "UK" : shop.country;
   }
-  for (var q = 0; q < items.length && !currency; q++) {
-    var cm = items[q].price_text.match(/\b(CHF|EUR|GBP|USD)\b/) || items[q].price_text.match(/([€£$])/);
-    if (cm) currency = { "€": "EUR", "£": "GBP", "$": "USD" }[cm[1]] || cm[1];
+  var curs = [];
+  for (var q = 0; q < items.length; q++) {
+    var cm = items[q].price_text.match(/(?:^|[^A-Z])(CHF|EUR|GBP|USD)(?![A-Z])/) || items[q].price_text.match(/([€£$])/);
+    var cc = cm ? ({ "€": "EUR", "£": "GBP", "$": "USD" }[cm[1]] || cm[1]) : "";
+    if (cc && curs.indexOf(cc) < 0) curs.push(cc);
+  }
+  currency = curs[0] || "";
+  /* One page, two currencies: a currency app is converting the prices as the page
+     loads (Movado: the first card still in $, the rest in CHF). */
+  if (curs.length > 1 && !pageConv) {
+    pageConv = "the page shows prices in " + curs.join(" and ") + ", so a currency app is converting them";
+    for (var z = 0; z < items.length; z++) items[z].converted = true;
   }
   /* A product list with no prices at all (e.g. a brand that never shows prices
      online): the bookmarklet says so instead of asking for a single reference. */
   var unpriced = items.length < 2 && !isProductPage && listed >= 2 && unreferenced === 0;
   /* Prices shown but no references (WooCommerce gives only its internal ids). */
   var unref = items.length < 2 && !isProductPage && unreferenced >= 2;
-  return { is_listing: items.length >= 2 && !isProductPage, unpriced_list: unpriced, unreferenced_list: unref, listed: listed, shop_variants: shop.listed, items: items, market: market, currency: currency, converted_page: pageConv, brand_name: ttBrandName(doc) };
+  return { is_listing: items.length >= 2 && !isProductPage, unpriced_list: unpriced, unreferenced_list: unref, listed: listed, shop_variants: shop.listed, items: items, market: market, currency: currency, converted_page: pageConv, page_count: ttPageCount(doc), brand_name: ttBrandName(doc) };
 }
 `;
