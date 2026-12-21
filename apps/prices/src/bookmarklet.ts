@@ -46,7 +46,7 @@ const CLIENT = String.raw`
     handOver({
       kind: "listing", url: u, html: document.documentElement.outerHTML, items: L.items, market: L.market,
       currency: L.currency, brand_name: L.brand_name, title: document.title, captured_at: new Date().toISOString(),
-      converted_page: L.converted_page || "", shop_variants: L.shop_variants || 0
+      converted_page: L.converted_page || "", shop_variants: L.shop_variants || 0, page_count: L.page_count || 0
     });
     return;
   }
@@ -177,6 +177,7 @@ Use it only on a brand's own site, on a page you have opened yourself, never on 
 <div id="lconv" hidden><p class="bad" id="lconvwhy"></p>
 <label style="color:var(--fg)"><input id="lnotconv" type="checkbox" style="width:auto"> The brand sets these prices for this market itself (not a conversion)</label></div>
 <p id="lnote" class="bad"></p>
+<p id="lfew" class="bad"></p>
 <table id="lt" style="width:100%;border-collapse:collapse"><thead><tr><th><input id="lall" type="checkbox" checked style="width:auto"></th><th align="left">Reference</th><th align="left">Name</th><th align="left">Price</th><th align="left">State</th></tr></thead><tbody></tbody></table>
 <button id="lsave" type="button">Save selected</button> <button id="lwrong" type="button">Rows look wrong: send page for review</button>
 </div>
@@ -249,19 +250,26 @@ Use it only on a brand's own site, on a page you have opened yourself, never on 
       if(x[0]===409&&j.error==='confirm_unlike_name'){ unlikeSite(j,function(){ check().catch(function(){}) }); return; } if(!j.ok||!j.rows){ $('out').textContent='Check failed: '+(j.error||x[0]); return; }
       var map={}; j.rows.forEach(function(s){ map[s.ref]=s });
       lrows.forEach(function(r,i){ var s=map[r.ref]; r.isNew=!!(s&&s.new); if(s&&s.left_out){ var e=$('c'+i); if(e) e.checked=false; } }); checked=true;
+      if(j.conversion){ convWhy(j.conversion); lrows.forEach(function(r,i){ if(!r.converted){ r.converted=true; var e=$('c'+i); if(e) e.checked=false; } }); }
       render(lrows.map(function(r){return map[r.ref]})); $('out').textContent='';
       $('lnote').textContent=j.repeat_of_run?'These are the same watches at the same prices as capture run '+j.repeat_of_run+': the next page may not have loaded. Check before saving.':''; })
       .catch(function(e){ $('out').textContent='Check failed: '+e; throw e; });
   }
   function fillListing(p){ payload=p; checked=false; lrows=p.items.map(function(it){return {ref:it.ref,name:it.name,price_text:it.price_text,product_url:it.product_url,on_sale:!!it.on_sale,converted:!!it.converted||!!p.converted_page,odd:oddRow(it),isNew:false}});
-    $('lnotconv').checked=false; $('lconv').hidden=!p.converted_page; $('lconvwhy').textContent=p.converted_page?'Converted prices: '+p.converted_page+'. These are not list prices. Switch the shop to the country whose currency it really uses, or tick below if the brand sets these prices itself.':'';
+    $('lnotconv').checked=false; $('lconv').hidden=true; if(p.converted_page) convWhy(p.converted_page);
     $('f').hidden=true; $('listing').hidden=false; $('lurl').textContent=p.url; $('lmarket').value=p.market||''; $('ltoken').value=$('token').value;
-    $('lsize').textContent=lrows.length+' watches'+(p.shop_variants&&p.shop_variants>lrows.length?' (of '+p.shop_variants+' listed by the shop; the others have no usable code)':'')+', page copy '+Math.round((p.html||'').length/1024)+' KB'; render(null); check().catch(function(){}); }
+    $('lsize').textContent=lrows.length+' watches'+(p.shop_variants&&p.shop_variants>lrows.length?' (of '+p.shop_variants+' listed by the shop; the others have no usable code)':'')+', page copy '+Math.round((p.html||'').length/1024)+' KB';
+    $('lfew').textContent=p.page_count&&lrows.length<p.page_count/2?'Only '+lrows.length+' of the '+p.page_count+' watches this page says it holds were read. Load them all first (scroll down or press "view more"), then capture again; or save these and capture the rest later.':'';
+    render(null); check().catch(function(){}); }
+  function convWhy(why){ $('lconv').hidden=false; $('lconvwhy').textContent='Converted prices: '+why+'. These are not list prices. Switch the shop to the country whose currency it really uses (and choose that market), or tick below if the brand sets these prices itself.'; }
   /* Clocks, accessories and very low prices are often not watches: start unticked. */
   function oddRow(it){ var n=String(it.name||'');
     if(/\\b(?:clocks?|table clock|horloge|pendule|wanduhr|tischuhr|magnet-uhr|wecker|caps?|hats?|books?|pouch|watch (?:box|roll)|(?:leather|travel|watch) case|key ?rings?|cufflinks?|t-shirt|hoodie|mugs?|gift card|winder)\\b/i.test(n)) return 'not a watch? check';
     var d=String(it.price_text||'').replace(/[^\\d.,'’]/g,'').replace(/[.,]\\d{1,2}$/,'').replace(/[^\\d]/g,'');
     if(d&&parseInt(d,10)<100) return 'price under 100 – not a watch?';
+    /* List prices are round: odd cents (3784.86) are usually an exchange-rate conversion. */
+    var c=String(it.price_text||'').replace(/[^\\d.,]+$/,'').match(/\\d[.,](\\d{2})$/);
+    if(c&&c[1]!=='00') return 'odd cents – converted price? check';
     return ''; }
   $('lnotconv').addEventListener('change',function(){ lrows.forEach(function(r,i){ var e=$('c'+i); if(e&&r.converted) e.checked=$('lnotconv').checked; }); render(null); check().catch(function(){}); });
   $('lall').addEventListener('change',function(){ lrows.forEach(function(r,i){ $('c'+i).checked=$('lall').checked }) });

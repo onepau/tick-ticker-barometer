@@ -166,6 +166,16 @@ export function pageConversion(html: string): string {
   return "";
 }
 
+/**
+ * The address names one country's store but Paul chose another market (Movado run
+ * 87: /us/en/ saved as CH): the shop converts its prices for the visitor. A page that
+ * shows two currencies at once is caught by the reader, row by row.
+ */
+export function marketConflict(url: string, market: MarketCode, chosen: boolean): string {
+  const fromUrl = marketFromUrl(url);
+  return chosen && fromUrl && fromUrl !== market ? `the address is the shop for ${fromUrl}, but the market chosen is ${market}` : "";
+}
+
 type SiteResult =
   | { ok: true; slug: string }
   | { ok: false; status: number; error: string; host?: string; brand_hint?: string | null };
@@ -305,8 +315,11 @@ export function marketFromUrl(url: string): MarketCode | null {
     return null;
   }
   const [a, b] = segs;
-  const lc = a?.match(/^[a-z]{2}-([a-z]{2})$/);
-  if (lc) return COUNTRY_TO_MARKET[lc[1]!] ?? null;
+  // /en-ch/ is language-country; /ch-fr/ (Grand Seiko) and /us/en/ (Movado) are
+  // country-language: when the second half is a language, the first is the country.
+  const lang = /^(en|fr|de|it|es|pt|nl|ja|zh|ko|ru|ar)$/;
+  const lc = a?.match(/^([a-z]{2})-([a-z]{2})$/);
+  if (lc) return (lang.test(lc[2]!) && COUNTRY_TO_MARKET[lc[1]!]) || COUNTRY_TO_MARKET[lc[2]!] || null;
   if (a && b && /^[a-z]{2}$/.test(a) && /^[a-z]{2}$/.test(b)) return COUNTRY_TO_MARKET[a] ?? null;
   return null;
 }
@@ -503,6 +516,8 @@ export type BatchResult =
       rows: BatchRowResult[];
       /** The same watches at the same prices were saved from this site in this run lately. */
       repeat_of_run?: number | null;
+      /** Why every row is refused as converted ("" when none): shown to Paul on the dry run. */
+      conversion?: string;
     }
   | { ok: false; status: number; error: string; host?: string; brand_hint?: string | null };
 
@@ -578,7 +593,10 @@ export async function handleCaptureBatch(
     }
     return null;
   };
-  const conversion = truthy(p.not_converted) ? "" : pageConversion(p.html);
+  const conversion = truthy(p.not_converted)
+    ? ""
+    : pageConversion(p.html) ||
+      marketConflict(p.url, market, !!p.market);
 
   const out: BatchRowResult[] = [];
   type Good = { out: BatchRowResult; code: string; row: BatchRow; status: PriceStatus; amountMinor: number | null; existing: RefRow | null };
@@ -655,6 +673,7 @@ export async function handleCaptureBatch(
     failed: out.filter((r) => !r.ok).length,
     rows: out,
     repeat_of_run: repeatOf,
+    conversion,
   });
   if (dry || good.length === 0) return summary(null, null);
 
