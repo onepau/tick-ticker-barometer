@@ -143,3 +143,5 @@ Surveyed on 7 December 2026 with the usual etiquette (user agent `tick-ticker-pr
 - **Retailers.** I did not check Bucherer or Watches of Switzerland for these four brands (Alpina and Arnold & Son publish their own prices; Armin Strom and Anonimo not checked).
 
 Follow-up: with a quiet IP and one request per minute, save one Alpina product page per market and one Anonimo product page, then write the two adapters.
+
+Decisions (21 December 2026): Armin Strom stays CH-only from the Worker; FR, UK and US go through the bookmarklet. Alpina and Anonimo are deferred and will be retried later with the follow-up above.
