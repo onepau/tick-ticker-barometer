@@ -103,11 +103,12 @@ All SQL queries live in `packages/shared/src/queries.ts`. All Hono API route def
 
 ### Cron worker pipeline (`apps/cron/src/`)
 
-- `index.ts` — `scheduled` handler (daily 04:17 UTC) + HTTP endpoints:
+- `index.ts` — `scheduled` handler (daily 04:17 UTC) + HTTP endpoints. All except the health check (`GET /`) need `Authorization: Bearer <RUN_TOKEN>`:
   - `POST /run` — full scrape+enrich pipeline with budget management
   - `POST /enrich` — self-chaining enrichment drain (calls itself until all articles are enriched)
   - `POST /scrape` — single article scrape + optional enrichment
   - `GET /probe` — read-only archive page inspection
+  - `GET /query?term=` — count of articles containing a term
 - `scrape.ts` — fetches and parses article HTML; discovers URLs from archives, sitemap, homepage
 - `enrich.ts` — text enrichment (Claude Haiku via Anthropic API) + image enrichment (Google Vision WEB_DETECTION → Claude Haiku fallback); `enrichArticle()` is the entry point
 - `adapters.ts` — per-source RSS/HTML adapters for multi-publication discovery

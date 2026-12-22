@@ -1,4 +1,5 @@
 import type { Env } from "@baromontres/shared/schema";
+import { tokenOk } from "@baromontres/shared/auth";
 import {
   listUnenriched,
   upsertArticle,
@@ -18,6 +19,10 @@ import { enrichArticle } from "./enrich.ts";
 import { runSourceDiscovery } from "./adapters.ts";
 
 // How to backfill (operator recipe):
+//   Every <CRON> endpoint except GET / needs the RUN_TOKEN secret. Put it in the shell
+//   first (`read -rs RUN_TOKEN`), so it stays out of the shell history:
+//   AUTH="Authorization: Bearer $RUN_TOKEN"
+//
 //   <WEB>  = the site host (also serves /api/*), e.g. baromontres.<acc>.workers.dev
 //   <CRON> = the cron worker host, e.g. baromontres-cron.<acc>.workers.dev
 //
@@ -25,33 +30,35 @@ import { runSourceDiscovery } from "./adapters.ts";
 //   curl https://<WEB>/api/diag/articles_by_month | jq
 //
 //   # 2. See what's actually on archive page N (read-only, no DB write):
-//   curl https://<CRON>/probe?page=12 | jq
+//   curl -H "$AUTH" 'https://<CRON>/probe?page=12' | jq
 //
 //   # 2b. Scrape (and optionally enrich) a single article URL:
-//   curl -X POST 'https://<CRON>/scrape?url=https://businessmontres.com/article/...&enrich=1' | jq
+//   curl -H "$AUTH" -X POST 'https://<CRON>/scrape?url=https://businessmontres.com/article/...&enrich=1' | jq
 //
 //   # 3. Fill a date range from the /archives pages. Only articles whose published_at is in
 //   #    [from_date, to_date] are inserted; the page walk stops once
 //   #    the oldest scraped article drops below from_date. Re-run the
 //   #    same call until {scraped:0} — dedupe handles overlap.
-//   curl -X POST 'https://<CRON>/run?start_page=1&pages=50&from_date=2025-05-01&to_date=2026-03-31&enrich_limit=0&scrape_max=50'
+//   curl -H "$AUTH" -X POST 'https://<CRON>/run?start_page=1&pages=50&from_date=2025-05-01&to_date=2026-03-31&enrich_limit=0&scrape_max=50'
 //
 //   # 4. Backfill articles missing from /archives that appear on homepage pagination (?page=N).
 //   #    Walk pages 1..100 in batches; re-run until {scraped:0}.
-//   curl -X POST 'https://<CRON>/run?use_homepage=1&start_page=1&pages=20&enrich_limit=0&scrape_max=50'
-//   curl -X POST 'https://<CRON>/run?use_homepage=1&start_page=21&pages=20&enrich_limit=0&scrape_max=50'
+//   curl -H "$AUTH" -X POST 'https://<CRON>/run?use_homepage=1&start_page=1&pages=20&enrich_limit=0&scrape_max=50'
+//   curl -H "$AUTH" -X POST 'https://<CRON>/run?use_homepage=1&start_page=21&pages=20&enrich_limit=0&scrape_max=50'
 //   # ... continue until no new articles are found
 //
 //   # 5. Drain enrichment afterwards (single bounded run):
-//   curl -X POST 'https://<CRON>/run?enrich_limit=20'
+//   curl -H "$AUTH" -X POST 'https://<CRON>/run?enrich_limit=20'
 //
 //   # 6. Drain ALL outstanding enrichment without hitting Cloudflare time limits.
 //   #    Fire once — the worker self-chains across fresh invocations until done.
 //   #    Each invocation enriches one batch, then re-invokes itself; stops when
 //   #    listUnenriched() returns 0 or a full batch produces no progress.
-//   curl -X POST 'https://<CRON>/enrich?batch=5'
+//   curl -H "$AUTH" -X POST 'https://<CRON>/enrich?batch=5'
 
 interface CronEnv extends Env {
+  /** Secret: bearer token for every HTTP endpoint except the health check. */
+  RUN_TOKEN?: string;
   SCRAPE_LIMIT: string;
   ENRICH_LIMIT: string;
   LISTING_PAGES: string;
@@ -73,6 +80,13 @@ export default {
     ctx: ExecutionContext,
   ): Promise<Response> {
     const url = new URL(req.url);
+    // This Worker is public on workers.dev. Only the health check is open; an unset
+    // or short RUN_TOKEN refuses everything else. The daily cron does not come
+    // through here, so it runs with or without the token.
+    if (url.pathname === "/")
+      return new Response("baromontres cron worker", { status: 200 });
+    if (!tokenOk(req.headers.get("authorization") ?? undefined, env.RUN_TOKEN))
+      return Response.json({ error: "unauthorised" }, { status: 401 });
     if (url.pathname === "/probe" && req.method === "GET") {
       const pageParam = url.searchParams.get("page");
       const page = pageParam ? clampInt(pageParam, 1, 1000) : 1;
@@ -196,7 +210,7 @@ export default {
         .first<{ n: number }>();
       return Response.json({ term, count: row?.n ?? 0 });
     }
-    return new Response("baromontres cron worker", { status: 200 });
+    return Response.json({ error: "not found" }, { status: 404 });
   },
 };
 
@@ -446,7 +460,11 @@ async function drainEnrichment(
   // Continue only if we made progress — prevents an infinite loop when a
   // batch of articles consistently fails enrichment.
   if (enriched > 0) {
-    await fetch(selfUrl, { method: "POST" });
+    const res = await fetch(selfUrl, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.RUN_TOKEN}` },
+    });
+    if (!res.ok) console.error(`enrich drain: next batch refused (${res.status})`);
   }
 }
 

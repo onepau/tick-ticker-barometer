@@ -19,6 +19,8 @@ database_id = "40793010-0c4d-4a80-a1af-963a50273fc5"
 
 # Set with: wrangler secret put ANTHROPIC_API_KEY
 # Set with: wrangler secret put GOOGLE_VISION_API_KEY
+# Set with: wrangler secret put RUN_TOKEN   (16+ characters; guards every HTTP
+#   endpoint except GET /. Until it is set, those endpoints answer 401.)
 # vars are not used; secrets only.
 
 [vars]

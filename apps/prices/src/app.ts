@@ -1,21 +1,13 @@
 import { Hono } from "hono";
 import { getRunReport, listOpenReviewFlags, listUnconfirmedRetailerPrices, type MarketCode } from "@baromontres/shared";
+import { tokenOk } from "@baromontres/shared/auth";
 import { bookmarkletHref, capturePage } from "./bookmarklet.ts";
 import { handleDiagnose, type DiagnosePayload } from "./diagnose.ts";
 import { handleCapture, handleCaptureBatch, searchBrands, type BatchPayload, type CapturePayload } from "./capture.ts";
 import { numVar, type PricesEnv } from "./env.ts";
 import { runCapture } from "./run.ts";
 
-/** Constant-time comparison of a bearer token with the configured secret. */
-export function tokenOk(header: string | undefined, secret: string | undefined): boolean {
-  if (!secret || secret.length < 16) return false; // unset or too weak: refuse everything
-  const given = header?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() ?? "";
-  const a = new TextEncoder().encode(given);
-  const b = new TextEncoder().encode(secret);
-  let diff = a.length ^ b.length;
-  for (let i = 0; i < b.length; i++) diff |= (a[i] ?? 0) ^ b[i]!;
-  return diff === 0;
-}
+export { tokenOk };
 
 const list = (v: string | undefined) => (v ? v.split(",").map((s) => s.trim()).filter(Boolean) : undefined);
 
