@@ -29,9 +29,26 @@ describe("hub home page", () => {
     expect(cue).toMatch(/<button type="button" class="mv-scroll">\s*Scroll down/);
     expect(cue).toContain('href="#sections"');
   });
-  it("loads the 3D code only after the page, and only without reduced motion", () => {
+  it("loads the 3D code only after the page", () => {
     expect(html).not.toMatch(/<script[^>]+src="\/movement/);
-    expect(html.indexOf("prefers-reduced-motion")).toBeLessThan(html.indexOf('classList.add("mv")'));
+  });
+  for (const [name, reduce, saveData, webgl, classes] of [
+    ["starts by itself for most visitors", false, false, true, ["mv"]],
+    ["waits for the Play button with reduced motion", true, false, true, ["mv-can"]],
+    ["waits for the Play button with data saving", false, true, true, ["mv-can"]],
+    ["offers nothing without WebGL 2", true, false, false, []],
+  ]) {
+    it(name, () => {
+      const script = between("(function (d) {\n        try {", "</script>"), added = [];
+      new Function("document", "matchMedia", "navigator", script)(
+        { documentElement: { classList: { add: (c) => added.push(c) } }, createElement: () => ({ getContext: () => (webgl ? { getExtension: () => null } : null) }) },
+        () => ({ matches: reduce }), { connection: { saveData } });
+      expect(added).toEqual(classes);
+    });
+  }
+  it("has a real Play button that is hidden unless it can be used", () => {
+    expect(html).toMatch(/<button type="button" class="mv-play">[\s\S]*?Play animation\s*<\/button>/);
+    expect(html).toContain("html.mv-can .mv-play {");
   });
 });
 
