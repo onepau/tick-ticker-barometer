@@ -159,3 +159,44 @@ describe('Workers Free plan: one domain per cron invocation', () => {
     expect(second).toMatchObject({ runId: first.runId, finished: true, remaining: 0 });
   });
 });
+
+describe('a run survives temporary trouble', () => {
+  const now = () => new Date('2026-12-29T04:00:00Z');
+  const setup = () => {
+    const t = seededDb();
+    return { t, filter: { brandSlugs: ['cartier'], markets: ['CH' as const], referenceIds: refIds(t, ['CRWSSA0029', 'CRWGTA0011']) } };
+  };
+
+  it('robots.txt failing leaves the pages for a later firing, logged once', async () => {
+    const { t, filter } = setup();
+    const good = fixtureNet({ [URLS.cartierCH]: fixture('cartier-CRWSSA0029-ch.html') });
+    const down = { ...good.opts, fetch: (async () => new Response('', { status: 503 })) as typeof fetch };
+    const first = await runCapture(t.d1, fakeR2().bucket, { trigger: 'cron', filter, now, fetcher: down });
+    expect(first).toMatchObject({ finished: false, attempted: 1, remaining: 2, requests: 1, counts: {} });
+    await runCapture(t.d1, fakeR2().bucket, { trigger: 'cron', filter, now, fetcher: down });
+    expect(JSON.parse((await getCaptureRun(t.d1, first.runId))!.errors!)).toHaveLength(1);
+    const later = await runCapture(t.d1, fakeR2().bucket, { trigger: 'cron', filter, now, fetcher: good.opts });
+    expect(later).toMatchObject({ runId: first.runId, finished: true, counts: { ok: 1, unavailable: 1 } });
+  });
+
+  it('a cron run whose report fails stays open and stores it on the next firing', async () => {
+    const { t, filter } = setup();
+    const net = fixtureNet({ [URLS.cartierCH]: fixture('cartier-CRWSSA0029-ch.html') });
+    const broken = { ...t.d1, batch: async () => { throw new Error('D1 unavailable'); } } as unknown as D1Database;
+    await expect(runCapture(broken, fakeR2().bucket, { trigger: 'cron', filter, now, fetcher: net.opts })).rejects.toThrow('D1 unavailable');
+    const run = t.raw.prepare(`SELECT id, finished_at FROM capture_runs`).get() as { id: number; finished_at: string | null };
+    expect(run.finished_at).toBeNull();
+    const again = await runCapture(t.d1, fakeR2().bucket, { trigger: 'cron', filter, now, fetcher: net.opts });
+    expect(again).toMatchObject({ runId: run.id, finished: true, attempted: 0, requests: 0 });
+    expect((await getRunReport(t.d1, run.id))!.coverage).toMatchObject({ cells: 2, ok: 1 });
+  });
+
+  it('scheduled runs leave Omega out; a manual run still tries it', async () => {
+    const t = seededDb();
+    const filter = { brandSlugs: ['omega'], limit: 1 };
+    const net = fixtureNet({});
+    expect(await runCapture(t.d1, fakeR2().bucket, { trigger: 'cron', filter, now, fetcher: net.opts })).toMatchObject({ attempted: 0, finished: true });
+    expect(net.calls).toEqual([]);
+    expect(await runCapture(t.d1, fakeR2().bucket, { trigger: 'manual', filter, fetcher: net.opts })).toMatchObject({ attempted: 1 });
+  });
+});

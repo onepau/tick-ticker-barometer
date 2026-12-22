@@ -6,7 +6,12 @@
 // - one request at a time per domain, at least MIN_DELAY_MS apart;
 // - back-off on 429 and 5xx (honouring Retry-After), a bounded number of times;
 // - a 403 is never retried: the domain is treated as blocked for the rest of the
-//   invocation.
+//   invocation;
+// - robots.txt failing with 429, 5xx or a network error closes the domain for this
+//   invocation only (RFC 9309: assume disallowed, look again later);
+// - redirects are followed one request at a time, so each hop is paced and counted
+//   (Workers counts every hop too), at most MAX_REDIRECTS. A redirect to another
+//   market's page (/en-ch/ to /en-gb/) is neither followed nor worked around.
 
 import {
   ALLOW_ALL,
@@ -23,6 +28,7 @@ export type FetchOutcome =
   | { status: "not_found"; httpStatus: number; finalUrl: string }
   | { status: "blocked"; httpStatus?: number; message: string }
   | { status: "disallowed"; message: string }
+  | { status: "robots_unavailable"; message: string }
   | { status: "rate_limited"; httpStatus: number; message: string }
   | { status: "error"; httpStatus?: number; message: string }
   | { status: "budget"; message: string };
@@ -42,6 +48,18 @@ export interface PoliteFetcherOptions {
   /** Absolute time (ms, same clock as now()) after which no request starts. */
   deadline?: number;
 }
+
+/** With robots.txt (1 request) a chain of 3 still fits the 6 requests of a firing. */
+export const MAX_REDIRECTS = 3;
+
+/** The locale a path starts with ("/en-ch/watch…" gives "en-ch"), or null. */
+const pathLocale = (u: URL): string | null =>
+  u.pathname.match(/^\/([a-z]{2}-[a-z]{2})(?=\/|$)/i)?.[1]?.toLowerCase() ?? null;
+
+type Followed =
+  | { kind: "response"; res: Response; url: URL }
+  | { kind: "refused"; message: string }
+  | { kind: "budget"; message: string };
 
 interface DomainState {
   robots: Promise<RobotsRules> | null;
@@ -123,7 +141,7 @@ export class PoliteFetcher {
     try {
       const res = await this.f(url.toString(), {
         headers: { "User-Agent": this.userAgent, Accept: accept },
-        redirect: "follow",
+        redirect: "manual",
       });
       this.log.push({
         url: url.toString(),
@@ -137,22 +155,66 @@ export class PoliteFetcher {
     }
   }
 
+  /** A request and its redirects, one hop at a time. Caller holds the domain's queue. */
+  private async follow(start: URL, accept: string): Promise<Followed> {
+    const seen = new Set([start.href]);
+    let url = start;
+    for (let hop = 0; ; hop++) {
+      const budget = this.budgetLeft();
+      if (budget) return { kind: "budget", message: budget };
+      const res = await this.request(url, accept);
+      const location = [301, 302, 303, 307, 308].includes(res.status)
+        ? res.headers.get("location")
+        : null;
+      if (!location) return { kind: "response", res, url };
+      await res.body?.cancel();
+      let next: URL;
+      try {
+        next = new URL(location, url);
+      } catch {
+        return { kind: "refused", message: "redirect to an invalid address" };
+      }
+      const [from, to] = [pathLocale(start), pathLocale(next)];
+      if (from && to && from !== to)
+        return {
+          kind: "refused",
+          message: `redirected to another market (/${from}/ to /${to}/); not followed`,
+        };
+      if (next.protocol !== "https:")
+        return { kind: "refused", message: "redirect to a non-https address" };
+      if (seen.has(next.href))
+        return { kind: "refused", message: `redirect loop at ${next.pathname}` };
+      if (hop >= MAX_REDIRECTS)
+        return { kind: "refused", message: `more than ${MAX_REDIRECTS} redirects` };
+      seen.add(next.href);
+      url = next;
+    }
+  }
+
   /** robots.txt for a host, fetched once per invocation. */
   robots(host: string): Promise<RobotsRules> {
     const s = this.state(host);
     if (!s.robots) {
       s.robots = this.serial(host, async () => {
-        const budget = this.budgetLeft();
-        if (budget) return { ...ALLOW_ALL, blockedReason: budget };
         let res: Response;
         try {
-          res = await this.request(
+          const f = await this.follow(
             new URL(`https://${host}/robots.txt`),
             "text/plain",
           );
+          if (f.kind === "budget")
+            return { ...ALLOW_ALL, blockedReason: f.message };
+          if (f.kind === "refused")
+            return {
+              ...ALLOW_ALL,
+              temporary: true,
+              blockedReason: `robots.txt unreachable: ${f.message}`,
+            };
+          res = f.res;
         } catch (e) {
           return {
             ...ALLOW_ALL,
+            temporary: true,
             blockedReason: `robots.txt unreachable: ${(e as Error).message}`,
           };
         }
@@ -163,6 +225,7 @@ export class PoliteFetcher {
         if (res.status >= 500 || res.status === 429) {
           return {
             ...ALLOW_ALL,
+            temporary: true,
             blockedReason: `robots.txt returned ${res.status}`,
           };
         }
@@ -188,6 +251,8 @@ export class PoliteFetcher {
     const rules = await this.robots(url.host);
     const s = this.state(url.host);
     if (s.blocked) return { status: "blocked", message: s.blocked };
+    if (rules.temporary)
+      return { status: "robots_unavailable", message: rules.blockedReason! };
     if (rules.blockedReason) {
       return rules.blockedReason.includes("budget")
         ? { status: "budget", message: rules.blockedReason }
@@ -202,11 +267,16 @@ export class PoliteFetcher {
     return this.serial(url.host, async () => {
       for (let attempt = 0; ; attempt++) {
         if (s.blocked) return { status: "blocked", message: s.blocked };
-        const budget = this.budgetLeft();
-        if (budget) return { status: "budget", message: budget };
         let res: Response;
+        let landed: URL;
         try {
-          res = await this.request(url, "text/html,application/xhtml+xml");
+          const f = await this.follow(url, "text/html,application/xhtml+xml");
+          if (f.kind === "budget")
+            return { status: "budget", message: f.message };
+          if (f.kind === "refused")
+            return { status: "error", message: f.message };
+          res = f.res;
+          landed = f.url;
         } catch (e) {
           if (attempt >= this.maxRetries)
             return { status: "error", message: (e as Error).message };
@@ -218,7 +288,7 @@ export class PoliteFetcher {
             status: "ok",
             html: await res.text(),
             httpStatus: res.status,
-            finalUrl: res.url || url.toString(),
+            finalUrl: landed.toString(),
           };
         if (res.status === 403 || res.status === 401) {
           s.blocked = `HTTP ${res.status} on ${url.pathname}; not retried`;
@@ -232,7 +302,7 @@ export class PoliteFetcher {
           return {
             status: "not_found",
             httpStatus: res.status,
-            finalUrl: res.url || url.toString(),
+            finalUrl: landed.toString(),
           };
         }
         if (res.status === 429 || res.status >= 500) {
