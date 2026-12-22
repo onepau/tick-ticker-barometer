@@ -27,17 +27,19 @@
       })(window, document, "clarity", "script", "yocs1krkr4");
     </script>
     <meta charset="utf-8" />
-    <!-- 3D movement: only with WebGL 2, and never against a request for less motion or data. -->
+    <!-- 3D movement: only with WebGL 2. Visitors who ask for less motion or data get the still
+         picture and a Play animation button (`mv-can`); nothing moves or loads until they press it. -->
     <script>
       (function (d) {
         try {
-          if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-          if (navigator.connection && navigator.connection.saveData) return;
+          var ask =
+            matchMedia("(prefers-reduced-motion: reduce)").matches ||
+            (navigator.connection && navigator.connection.saveData);
           var gl = document.createElement("canvas").getContext("webgl2");
           if (!gl) return;
           var lose = gl.getExtension("WEBGL_lose_context");
           if (lose) lose.loseContext();
-          d.classList.add("mv");
+          d.classList.add(ask ? "mv-can" : "mv");
         } catch (e) {}
       })(document.documentElement);
     </script>
@@ -331,8 +333,35 @@
         display: contents;
       }
       .mv-pin > canvas,
-      .mv-hint {
+      .mv-hint,
+      .mv-play {
         display: none;
+      }
+      html.mv-can .mv-play {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 44px;
+        margin: 0 0 28px;
+        padding: 0 18px;
+        border: 1px solid var(--accent-fill);
+        border-radius: 4px;
+        background: none;
+        color: var(--accent);
+        font: 500 14px/1 var(--label);
+        cursor: pointer;
+      }
+      .mv-play svg {
+        width: 11px;
+        height: 12px;
+      }
+      .mv-play:hover {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      .mv-play:focus-visible {
+        outline: 2px solid var(--accent-fill);
+        outline-offset: 3px;
       }
       .mv-still {
         display: block;
@@ -552,6 +581,9 @@
           margin-bottom: 0;
           font-size: 18px;
         }
+        html.mv-can .mv-play {
+          margin: 24px 0 0;
+        }
         /* Still version: hero, watch and links on the left, cards on the right. */
         main {
           row-gap: 28px;
@@ -694,6 +726,10 @@
           every Only Watch auction result, and long-form writing on the wider
           watch world.
         </p>
+        <button type="button" class="mv-play">
+          <svg viewBox="0 0 11 12" fill="currentColor" aria-hidden="true"><path d="M0 0v12l11-6z" /></svg>
+          Play animation
+        </button>
       </div>
       <canvas aria-hidden="true"></canvas>
       <img
@@ -882,7 +918,6 @@
     <script>
       // Fetch the movement once the page itself is done; until then the still picture shows.
       (function (d) {
-        if (!d.classList.contains("mv")) return;
         function load() {
           import("/movement/movement.js")
             .then(function (m) {
@@ -895,7 +930,16 @@
         function idle() {
           window.requestIdleCallback ? requestIdleCallback(load, { timeout: 1500 }) : setTimeout(load, 200);
         }
-        document.readyState === "complete" ? idle() : addEventListener("load", idle);
+        if (d.classList.contains("mv")) {
+          document.readyState === "complete" ? idle() : addEventListener("load", idle);
+        } else if (d.classList.contains("mv-can")) {
+          document.querySelector(".mv-play").addEventListener("click", function () {
+            d.classList.replace("mv-can", "mv");
+            scrollTo(0, 0);
+            document.querySelector(".mv-scroll").focus({ preventScroll: true });
+            load();
+          });
+        }
       })(document.documentElement);
     </script>
   </body>

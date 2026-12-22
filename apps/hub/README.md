@@ -25,7 +25,8 @@ pnpm --filter @baromontres/hub build:movement
 `pnpm --filter @baromontres/hub build` fails if the bundle is out of date.
 
 The bundle loads after the page has finished. Visitors without JavaScript or WebGL 2, or who ask
-for reduced motion or less data, get `still.webp` and the ordinary page. If you change the look
+for reduced motion or less data, get `still.webp` and the ordinary page. If the browser has WebGL 2, those who ask for less motion
+or data also get a Play animation button, which starts the 3D version for that visit only. If you change the look
 of the watch, replace the still as well (10:08:30, 912 px, yaw -0.14, pitch 0.17).
 
 The social video is `promo/movement.html`; see `tools/promo-video/README.md`.
