@@ -46,6 +46,14 @@ describe("going train", () => {
     }
     expect(ESCAPE_RADIUS).toBeGreaterThan(0);
   });
+  it("carries the balance's ruby pin and the lever's fork the same way across", () => {
+    // The pin sits on the side of the staff that faces the lever, so the two turn in opposite senses.
+    for (const n of [80, 81]) {
+      const before = anglesAt((n - 0.05) / BEATS_PER_SECOND), after = anglesAt((n + 0.15) / BEATS_PER_SECOND);
+      const fork = Math.sin(after.lever) - Math.sin(before.lever), pin = -(Math.sin(after.balance) - Math.sin(before.balance));
+      expect(Math.sign(fork)).toBe(Math.sign(pin));
+    }
+  });
 });
 
 describe("hands", () => {
