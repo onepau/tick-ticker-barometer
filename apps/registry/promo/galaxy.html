@@ -138,7 +138,7 @@
     sounds.push({ t: s.from - 0.1, type: "bell", hz: [523.3, 659.3, 784, 987.8, 1318.5][k] ?? 880, gain: 0.42 });
     if (k) sounds.push({ t: stops[k - 1].to + 0.5, type: "whoosh", length: 1.5, gain: 0.4 });
   });
-  sounds.push({ t: BACK_AT + 0.2, type: "whoosh", length: 1.6, gain: 0.8 }, { t: 0, type: "low", length: 11, hz: 55, gain: 0.3 }, { t: 10, type: "low", length: 11, hz: 65.4, gain: 0.3 }, { t: 20, type: "low", length: 11, hz: 73.4, gain: 0.3 }, { t: 30, type: "low", length: 10, hz: 55, gain: 0.3 });
+  sounds.push({ t: BACK_AT + 0.2, type: "whoosh", length: 1.6, gain: 0.8 }, { t: 0, type: "low", length: 11, hz: 55, gain: 0.07 }, { t: 10, type: "low", length: 11, hz: 65.4, gain: 0.07 }, { t: 20, type: "low", length: 11, hz: 73.4, gain: 0.07 }, { t: 30, type: "low", length: 10, hz: 55, gain: 0.07 });
 
   await Promise.all(["500 40px Fraunces", "400 40px 'IBM Plex Sans'"].map((f) => document.fonts.load(f)));
   seek(0);
