@@ -14,6 +14,18 @@ const VOICES = {
   // One beat of a lever escapement is three quick knocks: unlock, impulse, drop.
   tick: { len: 0.14, make: (r, e) => ringing(r, [[0, 0.35], [0.0042, 0.6], [0.0098, 1]], [[3150, 260], [5200, 340], [1480, 150], [7900, 520]], e.pitch ?? 1) },
   tock: { len: 0.14, make: (r, e) => ringing(r, [[0, 0.3], [0.0048, 0.55], [0.0106, 0.95]], [[2650, 240], [4450, 320], [1230, 140], [6900, 500]], e.pitch ?? 1) },
+  // A beat heard through a closed case: the same pallets and fork every time, so one sound with
+  // only a hair of variation. Three knocks within 7 ms, bright, and damped almost at once.
+  beat: { len: 0.05, make: (r, e) => {
+    const vary = 1 + 0.006 * r(), hit = 1 + 0.05 * r(), grit = noise(4242), hiss = Array.from({ length: 200 }, grit);
+    const knocks = [[0, 0.3], [0.0031, 0.5], [0.0068, 1]], modes = [[4750, 560, 1], [7600, 760, 0.62], [10400, 1000, 0.3], [2900, 480, 0.26]];
+    return (t) => knocks.reduce((s, [at, gain]) => {
+      const u = t - at;
+      if (u < 0) return s;
+      const ring = modes.reduce((m, [hz, decay, a]) => m + a * Math.exp(-u * decay) * Math.sin(2 * Math.PI * hz * vary * u), 0);
+      return s + gain * hit * (ring * 0.5 + (hiss[Math.floor(u * RATE)] ?? 0) * Math.exp(-u * 2200) * 0.35);
+    }, 0);
+  } },
   whoosh: { len: 1.6, make: (r, e) => { let lo = 0, hi = 0; const d = e.length ?? 1.4; return (t) => { const p = t / d; if (p > 1) return 0; const x = r(); const f = 0.015 + 0.09 * Math.sin(Math.PI * p); lo += f * (x - lo); hi += 0.004 * (lo - hi); return (lo - hi) * Math.sin(Math.PI * p) ** 2 * 1.6; }; } },
   // A small bell for a figure or a new leader.
   bell: { len: 2.6, make: (r, e) => (t) => [[1, 1, 2.2], [2.01, 0.5, 3.2], [2.98, 0.28, 4.6], [4.21, 0.16, 7]].reduce((s, [m, a, d]) => s + a * Math.exp(-t * d) * Math.sin(2 * Math.PI * (e.hz ?? 880) * m * t), 0) * 0.35 * Math.min(1, t / 0.002) },
@@ -37,8 +49,11 @@ function ringing(r, knocks, modes, pitch) {
   };
 }
 
-/** events: [{ t, type, gain = 1, pan = 0 (-1 left to 1 right), …voice options }] */
-export function soundtrack(path, duration, events) {
+/**
+ * events: [{ t, type, gain = 1, pan = 0 (-1 left to 1 right), …voice options }]
+ * room: how much the space answers (0 is dry). drive: how hard the limiter pushes quiet detail up.
+ */
+export function soundtrack(path, duration, events, { room = 1, drive = 3.2 } = {}) {
   const n = Math.round(duration * RATE), L = new Float32Array(n), R = new Float32Array(n);
   events.forEach((e, i) => {
     const v = VOICES[e.type];
@@ -52,7 +67,7 @@ export function soundtrack(path, duration, events) {
     }
   });
   // A short room: a few echoes at uneven spacings, swapped between the ears.
-  const echo = [[0.0113, 0.22], [0.0197, 0.17], [0.0311, 0.12], [0.0473, 0.08], [0.0709, 0.05]].map(([d, g]) => [Math.round(d * RATE), g]);
+  const echo = [[0.0113, 0.22], [0.0197, 0.17], [0.0311, 0.12], [0.0473, 0.08], [0.0709, 0.05]].map(([d, g]) => [Math.round(d * RATE), g * room]);
   const outL = new Float32Array(n), outR = new Float32Array(n);
   let peak = 0;
   for (let i = 0; i < n; i++) {
@@ -63,7 +78,7 @@ export function soundtrack(path, duration, events) {
     peak = Math.max(peak, Math.abs(outL[i]), Math.abs(outR[i]));
   }
   // Gentle limiting: ticks are all peak, so this makes them loud enough for a phone.
-  const soft = (x) => (0.86 * Math.tanh(3.2 * x)) / Math.tanh(3.2);
+  const soft = (x) => (0.86 * Math.tanh(drive * x)) / Math.tanh(drive);
   const k = peak ? 1 / peak : 0, pcm = Buffer.alloc(44 + n * 4);
   pcm.write("RIFF", 0); pcm.writeUInt32LE(36 + n * 4, 4); pcm.write("WAVEfmt ", 8);
   pcm.writeUInt32LE(16, 16); pcm.writeUInt16LE(1, 20); pcm.writeUInt16LE(2, 22); pcm.writeUInt32LE(RATE, 24);

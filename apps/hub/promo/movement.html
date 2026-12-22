@@ -104,7 +104,7 @@
   for (let n = 0; n < DURATION * BEATS_PER_SECOND; n++) {
     const t = n / BEATS_PER_SECOND; // beats fall on the balance's passes through rest, as in train.js
     const near = key(t, [[0, 1], [T.back[0], 0.95], [T.back[1], 0.55], [T.apart[1], 0.34], [T.home[0], 0.34], [T.home[1], 0.7], [DURATION, 0.75]]);
-    sounds.push({ t, type: n % 2 ? "tock" : "tick", gain: near, pitch: 1.1, pan: n % 2 ? 0.12 : -0.12 });
+    sounds.push({ t, type: "beat", gain: near });
   }
   sounds.push({ t: T.apart[0] + 0.6, type: "whoosh", length: 1.5, gain: 0.55 }, { t: T.links[0] + 0.7, type: "whoosh", length: 1.5, gain: 0.5 }, { t: 25.6, type: "whoosh", length: 1.5, gain: 0.6 },
     { t: T.home[1] - 0.1, type: "bell", hz: 1174.7, gain: 0.3 });
@@ -112,6 +112,6 @@
 
   await Promise.all(["500 40px Fraunces", "600 40px Fraunces", "400 40px 'IBM Plex Sans'"].map((f) => document.fonts.load(f)));
   seek(0);
-  window.promo = { duration: DURATION, fps: FPS, seek, sounds };
+  window.promo = { duration: DURATION, fps: FPS, seek, sounds, acoustics: { room: 0.08, drive: 1.5 } }; // cased up: next to no echo
 </script>
 </html>
