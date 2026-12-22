@@ -230,7 +230,7 @@ export function createMovement(canvas, { dpr = 1, shadow = 2048 } = {}) {
   hand("secondHand", POS.fourth, 17.5, 5.5, 2.35, 0.17, 0.8, 0.1, 0.17);
 
   const byName = Object.fromEntries(parts.map((p) => [p.name, p]));
-  const linkRadius = { barrel: rb, centre: 4.8, third: 4.13, fourth: 4, balance: 4.7 };
+  const linkRadius = { barrel: rb, centre: 4.8, third: 4.13, fourth: 4.2, balance: 4.7 };
   // Middle of each link wheel's own depth, so it turns about itself when it floats free.
   const linkMid = { barrel: 1, centre: 2.4, third: 2.9, fourth: 1.9, balance: 3.5 };
 

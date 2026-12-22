@@ -7,7 +7,7 @@ Static files in `public/`, served by `src/worker.ts`.
 The home page opens with an original 3D watch movement that keeps the visitor's time. Scrolling
 takes it apart and its five largest wheels become links to the sites.
 
-- `movement/train.js`: tooth counts, positions and angles. 18,000 vibrations an hour, a 15-tooth
+- `movement/train.js`: tooth counts, positions and angles. 28,800 vibrations an hour, a 15-tooth
   lever escapement, every wheel at its real rate. The balance swings 140 degrees each way, about
   half the real figure, so that it does not blur on screen.
 - `movement/shapes.js`, `finish.js`, `scene.js`: geometry, metal and light, all made in code.

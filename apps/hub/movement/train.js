@@ -1,32 +1,32 @@
 // The movement on paper: tooth counts, positions and angles. No drawing code, so it can be
 // tested on its own.
 //
-// An original calibre, not a copy of any real one. 18,000 vibrations an hour (five beats a
+// An original calibre, not a copy of any real one. 28,800 vibrations an hour (eight beats a
 // second), a 15-tooth Swiss lever escapement and a classic four-wheel train:
 //
 //   barrel 80 / centre pinion 10    barrel turns once in 8 hours
 //   centre 80 / third pinion 10     centre wheel once an hour
 //   third 75 / fourth pinion 10     third wheel once in 7.5 minutes
-//   fourth 80 / escape pinion 8     fourth wheel once a minute (small seconds)
-//   escape wheel 15 teeth           once in 6 seconds, 30 beats
+//   fourth 112 / escape pinion 7    fourth wheel once a minute (small seconds)
+//   escape wheel 15 teeth           16 turns a minute, 30 beats each
 //
 // Angles are radians, anticlockwise positive, seen from the hand side. Lengths are
 // arbitrary units; the main plate has a radius of 15.
 
-export const BEATS_PER_SECOND = 5;
+export const BEATS_PER_SECOND = 8;
 export const TAU = Math.PI * 2;
 
 export const TEETH = {
   barrel: 80, centrePinion: 10,
   centre: 80, thirdPinion: 10,
   third: 75, fourthPinion: 10,
-  fourth: 80, escapePinion: 8,
+  fourth: 112, escapePinion: 7,
   escape: 15,
   cannonPinion: 12, minuteWheel: 36, minutePinion: 10, hourWheel: 40,
 };
 
 /** Gear module (pitch diameter / teeth) of each mesh. */
-export const MODULE = { barrel: 0.16, centre: 0.12, third: 0.11, fourth: 0.1, cannon: 0.12 };
+export const MODULE = { barrel: 0.16, centre: 0.12, third: 0.11, fourth: 0.074, cannon: 0.12 };
 // Both motion-work pairs share one centre distance, which fixes the second module.
 MODULE.hour = (MODULE.cannon * (12 + 36)) / (10 + 40);
 

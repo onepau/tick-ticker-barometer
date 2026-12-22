@@ -2,8 +2,9 @@
 // journey, and the five floating wheels sit over ordinary HTML links.
 import { createMovement } from "./scene.js";
 import { journey } from "./journey.js";
+import { BEATS_PER_SECOND } from "./train.js";
 
-export { createMovement, journey };
+export { BEATS_PER_SECOND, createMovement, journey };
 
 const secondsToday = () => { const d = new Date(); return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds() + d.getMilliseconds() / 1000; };
 

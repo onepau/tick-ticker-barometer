@@ -25,18 +25,18 @@
   }
 </style>
 <canvas id="film"></canvas>
-<p class="line" id="beat"><i></i>Five beats a second.</p>
+<p class="line" id="beat"><i></i>Eight beats a second.</p>
 <p class="line side" id="title">The watch world, in data and words.</p>
 <div id="labels"></div>
 <p class="line side" id="address">tick-ticker.com</p>
 <p class="line side" id="tag">Prizes, auctions and stories from the watch world</p>
 <script type="module">
-  import { createMovement } from "/movement/movement.js";
+  import { BEATS_PER_SECOND, createMovement } from "/movement/movement.js";
   const W = innerWidth, H = innerHeight, tall = H > W;
   // ?clean leaves out every word and centres the watch, for use on its own.
   const clean = new URLSearchParams(location.search).has("clean");
   if (clean) document.body.classList.add("clean");
-  const DURATION = 32, FPS = 30, BLUR = 5, START = 10 * 3600 + 8 * 60 + 12;
+  const DURATION = 32, FPS = 30, BLUR = 9, START = 10 * 3600 + 8 * 60 + 12;
   const film = document.getElementById("film"), ctx = film.getContext("2d");
   film.width = W; film.height = H;
   const gl = document.createElement("canvas");
@@ -101,10 +101,10 @@
     put("tag", fade(t, 28.9, 29.8, 99, 100), tall ? 0.8 : 0.53, 1);
   }
   const sounds = [];
-  for (let n = 0; n < DURATION * 5; n++) {
-    const t = n / 5; // beats fall on the balance's passes through rest, as in train.js
+  for (let n = 0; n < DURATION * BEATS_PER_SECOND; n++) {
+    const t = n / BEATS_PER_SECOND; // beats fall on the balance's passes through rest, as in train.js
     const near = key(t, [[0, 1], [T.back[0], 0.95], [T.back[1], 0.55], [T.apart[1], 0.34], [T.home[0], 0.34], [T.home[1], 0.7], [DURATION, 0.75]]);
-    sounds.push({ t, type: n % 2 ? "tock" : "tick", gain: near, pan: n % 2 ? 0.12 : -0.12 });
+    sounds.push({ t, type: n % 2 ? "tock" : "tick", gain: near, pitch: 1.1, pan: n % 2 ? 0.12 : -0.12 });
   }
   sounds.push({ t: T.apart[0] + 0.6, type: "whoosh", length: 1.5, gain: 0.55 }, { t: T.links[0] + 0.7, type: "whoosh", length: 1.5, gain: 0.5 }, { t: 25.6, type: "whoosh", length: 1.5, gain: 0.6 },
     { t: T.home[1] - 0.1, type: "bell", hz: 1174.7, gain: 0.3 });
