@@ -212,7 +212,7 @@ export async function pricesIndexPage(
   <header class="page-head"><span class="eyebrow">List-price tracker</span>
     <h1 class="display">Watch list prices by brand and reference</h1>
     <p class="lead">Official list prices of new watches in Switzerland, France, the United Kingdom and the United States, captured from brand websites or named authorised retailers, with dated history. ${brands.length} ${brands.length === 1 ? "brand" : "brands"} and ${rows.length} ${rows.length === 1 ? "reference" : "references"} tracked.</p>
-    <p><a href="/prices/increases-2027">2027 price-increase report →</a> · <a href="${METHODOLOGY_PATH}">How the prices are collected →</a></p>
+    <p><a href="/prices/increases-2027">2027 price-increase report →</a> · <a href="/prices/galaxy">Fly through the price galaxy →</a> · <a href="${METHODOLOGY_PATH}">How the prices are collected →</a></p>
   </header>
   ${filterForm}
   ${blocks ? `${blocks}<script>${PRICES_INDEX_SCRIPT}</script>` : `<p class="note">No prices are published yet.</p>`}`;

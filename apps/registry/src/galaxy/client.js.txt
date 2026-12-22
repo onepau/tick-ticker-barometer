@@ -1,0 +1,292 @@
+// The price galaxy in the browser: plain WebGL 2, no library. Star positions come from the
+// server (/prices/galaxy.json); this file draws them and runs the controls.
+
+const MARKET = { CH: "Switzerland", FR: "France", UK: "the United Kingdom", US: "the United States" };
+const TAX = { CH: "including VAT", FR: "including VAT", UK: "including VAT", US: "excluding sales tax" };
+// Paper, gold, sky, rose and sage: star colours, one per brand in turn.
+const TINTS = [[1, 0.96, 0.86], [1, 0.74, 0.32], [0.42, 0.72, 1], [1, 0.56, 0.46], [0.6, 0.92, 0.66]];
+
+export const money = (minor, currency) => {
+  const whole = minor % 100 === 0;
+  return currency + "\u00a0" + (minor / 100).toLocaleString("en-GB", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 });
+};
+export const day = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+export const where = (p) => `List price in ${MARKET[p.market]}, ${TAX[p.market]}`;
+
+const POINT_VS = `#version 300 es
+uniform mat4 view; uniform vec2 lens; uniform float focus, time, dpr; uniform float chosen, brand;
+layout(location=0) in vec3 at; layout(location=1) in vec4 tint; layout(location=2) in vec2 id;
+out vec4 colour; out float big;
+void main() {
+  vec4 p = view * vec4(at, 1.0);
+  float d = max(-p.z, 0.01);
+  gl_Position = vec4(p.x * lens.x, p.y * lens.y, (d - 1.0) / 500.0 * d, d);
+  bool me = id.x == chosen;
+  float near = exp(-pow((at.z - focus) / 9.0, 2.0));
+  float twinkle = 0.86 + 0.14 * sin(time * 1.7 + tint.w * 40.0);
+  float size = (me ? 5200.0 : 1500.0 + 1500.0 * near + (id.y == brand ? 500.0 : 0.0)) / d;
+  gl_PointSize = clamp(size * lens.y, 5.0, 420.0) * dpr * 0.56;
+  float fade = smoothstep(1.5, 9.0, d) * (1.0 - smoothstep(120.0, 330.0, d));
+  colour = vec4(tint.rgb, fade * twinkle * (me ? 1.0 : 0.55 + 0.45 * near));
+  big = clamp(size / 260.0, 0.0, 1.0);
+}`;
+const POINT_FS = `#version 300 es
+precision mediump float; in vec4 colour; in float big; out vec4 o;
+void main() {
+  vec2 q = gl_PointCoord * 2.0 - 1.0; float r = length(q);
+  float core = smoothstep(0.17, 0.09, r), glow = pow(max(0.0, 1.0 - r), 3.2) * 0.5;
+  // The logo's single hand becomes the glint: four fine rays.
+  float rays = (exp(-abs(q.x) * 46.0) + exp(-abs(q.y) * 46.0)) * pow(max(0.0, 1.0 - r), 2.0) * 0.75 * big;
+  float a = (core + glow + rays) * colour.a;
+  o = vec4(mix(colour.rgb, vec3(1.0), core * 0.3) * a, a * 0.25);
+}`;
+const LINE_VS = `#version 300 es
+uniform mat4 view; uniform vec2 lens; uniform float brand;
+layout(location=0) in vec3 at; layout(location=1) in float id; out float a;
+void main() {
+  vec4 p = view * vec4(at, 1.0); float d = max(-p.z, 0.01);
+  gl_Position = vec4(p.x * lens.x, p.y * lens.y, (d - 1.0) / 500.0 * d, -p.z);
+  a = smoothstep(2.0, 14.0, d) * (1.0 - smoothstep(60.0, 260.0, d)) * (id == brand ? 0.85 : 0.26);
+}`;
+const LINE_FS = `#version 300 es
+precision mediump float; in float a; out vec4 o; void main() { o = vec4(vec3(0.85, 0.76, 0.55) * a, a * 0.2); }`;
+
+/** Draws the galaxy; every frame depends only on the state given to render(). */
+export function createGalaxy(canvas, labels, data) {
+  const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true });
+  if (!gl) return null;
+  const text = labels.getContext("2d");
+  const program = (vs, fs) => {
+    const p = gl.createProgram();
+    for (const [kind, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+      const s = gl.createShader(kind);
+      gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s);
+    }
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    return { p, u: (n) => gl.getUniformLocation(p, n) };
+  };
+  const points = program(POINT_VS, POINT_FS), threads = program(LINE_VS, LINE_FS);
+  const upload = (values, layout) => {
+    const vao = gl.createVertexArray(), stride = layout.reduce((a, b) => a + b, 0) * 4;
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(values), gl.STATIC_DRAW);
+    let o = 0;
+    layout.forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, stride, o); o += n * 4; });
+    return vao;
+  };
+  const { stars, lines, brands } = data;
+  const starVao = upload(stars.flatMap((s, i) => [...s.p, ...TINTS[s.b % TINTS.length], (i * 0.618) % 1, i, s.b]), [3, 4, 2]);
+  const lineVao = upload(lines.flatMap(([a, b]) => [...stars[a].p, stars[a].b, ...stars[b].p, stars[b].b]), [3, 1]);
+
+  let w = 1, h = 1, dpr = 1;
+  const resize = (width, height, ratio) => {
+    w = width; h = height; dpr = ratio;
+    for (const c of [canvas, labels]) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  };
+
+  /** state: x, y and focus (where the traveller looks), chosen (star index), time, back (distance), roll, titles (0–1). */
+  function render(s) {
+    const tall = h > w, f = tall ? 1.05 : 1.35;
+    const lens = [(f * h) / w, f], back = s.back ?? 32;
+    const c = Math.cos(s.roll || 0), n = Math.sin(s.roll || 0);
+    const cx = s.x, cy = s.y, cz = s.focus - back;
+    // The camera looks towards dearer watches: depth increases away from the viewer.
+    const view = [c, n, 0, 0, -n, c, 0, 0, 0, 0, -1, 0, -(c * cx - n * cy), -(n * cx + c * cy), cz, 1];
+    const up = s.lift ?? 0; // share of the height by which the centre is raised, to clear a panel
+    gl.viewport(0, Math.round(canvas.height * up), canvas.width, canvas.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const mine = s.chosen >= 0 ? stars[s.chosen].b : -1;
+    gl.useProgram(threads.p);
+    gl.uniformMatrix4fv(threads.u("view"), false, view);
+    gl.uniform2fv(threads.u("lens"), lens);
+    gl.uniform1f(threads.u("brand"), mine);
+    gl.bindVertexArray(lineVao);
+    gl.drawArrays(gl.LINES, 0, lines.length * 2);
+    gl.useProgram(points.p);
+    gl.uniformMatrix4fv(points.u("view"), false, view);
+    gl.uniform2fv(points.u("lens"), lens);
+    for (const [k, v] of [["focus", s.focus], ["time", s.time], ["dpr", dpr * (h / 900) ** 0.5], ["chosen", s.chosen], ["brand", mine]]) gl.uniform1f(points.u(k), v);
+    gl.bindVertexArray(starVao);
+    gl.drawArrays(gl.POINTS, 0, stars.length);
+    drawLabels(s, { lens, c, n, cx, cy, cz, up, mine });
+  }
+
+  const project = ([x, y, z], v) => {
+    const X = v.c * (x - v.cx) - v.n * (y - v.cy), Y = v.n * (x - v.cx) + v.c * (y - v.cy), d = z - v.cz;
+    return { x: ((X * v.lens[0]) / d + 1) * w * 0.5, y: (1 - (Y * v.lens[1]) / d) * h * 0.5 - h * v.up, d };
+  };
+
+  // Brand names and prices of the stars passing by, skipping any that would overlap.
+  function drawLabels(s, v) {
+    const unit = Math.min(w, h) / 100, size = Math.max(11, unit * (h > w ? 2.5 : 1.75)) * (s.text || 1);
+    text.setTransform(dpr, 0, 0, dpr, 0, 0);
+    text.clearRect(0, 0, w, h);
+    text.textBaseline = "middle";
+    const taken = [...(s.keepClear || [])];
+    const free = (x, y, bw, bh) => {
+      if (x < 6 || y < 6 || x + bw > w - 6 || y + bh > h - 6) return false;
+      for (const t of taken) if (x < t[0] + t[2] && x + bw > t[0] && y < t[1] + t[3] && y + bh > t[1]) return false;
+      taken.push([x, y, bw, bh]);
+      return true;
+    };
+    if (s.chosen >= 0) {
+      const p = project(stars[s.chosen].p, v), r = unit * 4.2;
+      taken.push([p.x - r, p.y - r, r * 2, r * 2]);
+      text.strokeStyle = "rgba(216,207,184,.9)";
+      text.lineWidth = Math.max(1, unit * 0.14);
+      text.beginPath(); text.arc(p.x, p.y, r, 0, 7); text.stroke();
+      // The logo's hand, pointing at one thirty.
+      text.beginPath(); text.moveTo(p.x + r * 0.72, p.y - r * 0.72); text.lineTo(p.x + r * 1.15, p.y - r * 1.15); text.stroke();
+    }
+    const shown = [];
+    for (let i = 0; i < stars.length; i++) {
+      const d = stars[i].p[2] - v.cz;
+      if (d > 9 && d < 95 && i !== s.chosen) shown.push([i, d]);
+    }
+    shown.sort((a, b) => Math.abs(a[1] - 30) - Math.abs(b[1] - 30));
+    const named = new Set();
+    let prices = 0;
+    for (const [i, d] of shown) {
+      const star = stars[i], p = project(star.p, v), a = Math.min(1, (d - 9) / 9) * Math.min(1, (95 - d) / 40);
+      if (!named.has(star.b) && named.size < 9) {
+        const px = size * (star.b === v.mine ? 1.45 : 1.2), name = brands[star.b].name;
+        text.font = `500 ${px}px Fraunces, Georgia, serif`;
+        const bw = text.measureText(name).width;
+        if (free(p.x - bw / 2, p.y - px * 2, bw, px * 1.3)) {
+          named.add(star.b);
+          text.fillStyle = `rgba(240,226,190,${a * (star.b === v.mine ? 1 : 0.82)})`;
+          text.fillText(name, p.x - bw / 2, p.y - px * 1.35);
+        }
+      }
+      if (prices < 14 && d < 70) {
+        const label = money(star.prices[0].amount, star.prices[0].currency);
+        text.font = `400 ${size * 0.92}px "IBM Plex Sans", system-ui, sans-serif`;
+        const bw = text.measureText(label).width;
+        if (free(p.x + size * 0.8, p.y - size * 0.6, bw, size * 1.2)) {
+          prices++;
+          text.fillStyle = `rgba(252,251,248,${a * 0.78})`;
+          text.fillText(label, p.x + size * 0.8, p.y);
+        }
+      }
+    }
+  }
+  const pick = (px, py, s) => {
+    const v = { lens: [((h > w ? 1.05 : 1.35) * h) / w, h > w ? 1.05 : 1.35], c: Math.cos(s.roll || 0), n: Math.sin(s.roll || 0), cx: s.x, cy: s.y, cz: s.focus - (s.back ?? 32), up: s.lift ?? 0 };
+    let best = -1, near = 34;
+    stars.forEach((star, i) => {
+      const p = project(star.p, v);
+      if (p.d < 5 || p.d > 200) return;
+      const d = Math.hypot(p.x - px, p.y - py) + p.d * 0.05;
+      if (d < near) { near = d; best = i; }
+    });
+    return best;
+  };
+  return { render, resize, pick };
+}
+
+/** A smooth way through the stars: at each depth, the middle of those around it. */
+export function route(stars) {
+  const middle = stars.map((_, i) => {
+    const near = stars.slice(Math.max(0, i - 14), i + 15);
+    return [near.reduce((a, s) => a + s.p[0], 0) / near.length, near.reduce((a, s) => a + s.p[1], 0) / near.length];
+  });
+  return (z) => {
+    let lo = 0, hi = stars.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; stars[m].p[2] <= z ? (lo = m) : (hi = m); }
+    const a = stars[lo].p[2], b = stars[hi].p[2], t = b > a ? Math.min(1, Math.max(0, (z - a) / (b - a))) : 0;
+    return [middle[lo][0] + (middle[hi][0] - middle[lo][0]) * t, middle[lo][1] + (middle[hi][1] - middle[lo][1]) * t];
+  };
+}
+
+export async function start(root) {
+  const data = await fetch("/prices/galaxy.json").then((r) => { if (!r.ok) throw new Error(`galaxy data: ${r.status}`); return r.json(); });
+  const { stars, brands } = data;
+  const $ = (s) => root.querySelector(s);
+  const stage = $(".gx-stage"), slider = $("#gx-at"), fly = $("#gx-fly"), choice = $("#gx-brand"), panel = $(".gx-panel");
+  if (!stars.length) return;
+  root.hidden = false; // measured below, so it must have a size
+  const galaxy = createGalaxy($("canvas"), $("canvas + canvas"), data);
+  if (!galaxy) { root.hidden = true; return; }
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  slider.max = stars.length - 1;
+  for (const [i, b] of [...brands.entries()].sort((a, c) => a[1].name.localeCompare(c[1].name, "en"))) choice.add(new Option(`${b.name} (${b.count})`, i));
+  if (still) fly.hidden = true;
+
+  let at = 0, flying = false, w = 1, h = 1, queued = false, onScreen = true, last = 0;
+  const cam = { x: stars[0].p[0] * 0.8, y: stars[0].p[1] * 0.8, focus: stars[0].p[2] };
+  let depth = cam.focus;
+  const state = () => ({ ...cam, chosen: at, time: still ? 0 : performance.now() / 1000, lift: h > w ? 0.12 : 0.06 });
+
+  const show = () => {
+    const s = stars[at], p = s.prices[0], line = (q) => `${money(q.amount, q.currency)} in ${MARKET[q.market]}, ${TAX[q.market]}`;
+    $("#gx-of").textContent = `${brands[s.b].name} · ${at + 1} of ${stars.length}`;
+    $("#gx-name").textContent = s.name;
+    $("#gx-ref").textContent = `Ref. ${s.ref}`;
+    $("#gx-price").textContent = money(p.amount, p.currency);
+    $("#gx-where").textContent = where(p) + (p.currency === "CHF" ? "" : `. Placed at about CHF ${Math.round(s.chf / 100).toLocaleString("en-GB")}, ECB rate of ${day(data.fxDate)}`);
+    $("#gx-more").textContent = s.prices.length > 1 ? `Also ${s.prices.slice(1).map(line).join("; ")}` : "";
+    $("#gx-link").href = `/prices/${s.slug}`;
+    slider.value = at;
+    slider.setAttribute("aria-valuetext", `${brands[s.b].name} ${s.name}, ${line(p)}`);
+  };
+  const choose = (i, keepFlying = false) => {
+    at = Math.min(stars.length - 1, Math.max(0, i));
+    if (!keepFlying) { stop(); depth = stars[at].p[2]; }
+    show();
+    wake();
+  };
+  const stop = () => { flying = false; fly.textContent = at >= stars.length - 1 ? "Fly again from the cheapest" : "Fly to the dearest"; panel.setAttribute("aria-live", "polite"); };
+  const way = route(stars), end = stars.at(-1).p[2];
+
+  const draw = (now) => {
+    queued = false;
+    const dt = Math.min(0.1, (now - last) / 1000 || 0);
+    last = now;
+    if (flying) {
+      depth = Math.min(end, depth + (dt * end) / 70);
+      while (at < stars.length - 1 && stars[at + 1].p[2] <= depth) at++;
+      show();
+      if (depth >= end) { at = stars.length - 1; stop(); show(); }
+    }
+    const [mx, my] = way(depth), s = stars[at].p, k = still ? 1 : 1 - Math.exp(-dt * (flying ? 1.6 : 3.4));
+    const tx = flying ? mx * 0.6 : s[0] * 0.82, ty = flying ? my * 0.6 : s[1] * 0.82;
+    cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
+    cam.focus += (depth - cam.focus) * (still ? 1 : 1 - Math.exp(-dt * 5));
+    galaxy.render(state());
+    if (!still) wake();
+  };
+  function wake() { if (!queued && onScreen && !document.hidden) { queued = true; requestAnimationFrame(draw); } }
+  const measure = () => {
+    w = stage.clientWidth; h = stage.clientHeight;
+    galaxy.resize(w, h, Math.min(devicePixelRatio || 1, 2));
+    wake();
+  };
+
+  slider.addEventListener("input", () => choose(Number(slider.value)));
+  $("#gx-less").addEventListener("click", () => choose(at - 1));
+  $("#gx-plus").addEventListener("click", () => choose(at + 1));
+  choice.addEventListener("change", () => { const i = stars.findIndex((s) => s.b === Number(choice.value)); if (choice.value !== "" && i >= 0) choose(i); });
+  fly.addEventListener("click", () => {
+    if (flying) return stop();
+    if (at >= stars.length - 1) { at = 0; depth = 0; }
+    flying = true;
+    fly.textContent = "Stop here";
+    panel.setAttribute("aria-live", "off"); // too many watches go by to read out
+    wake();
+  });
+  $("canvas").addEventListener("click", (e) => { const b = stage.getBoundingClientRect(), i = galaxy.pick(e.clientX - b.left, e.clientY - b.top, state()); if (i >= 0) choose(i); });
+  new ResizeObserver(measure).observe(stage);
+  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; last = performance.now(); wake(); }).observe(stage);
+  document.addEventListener("visibilitychange", () => { last = performance.now(); wake(); });
+  $("canvas").addEventListener("webglcontextlost", () => { root.hidden = true; });
+  document.fonts?.ready.then(wake);
+  stop();
+  measure();
+  show();
+}

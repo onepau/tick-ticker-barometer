@@ -51,6 +51,8 @@ import {
   pricesComingSoonHtml,
   pricesIndexPage,
 } from "./render/price-hub.ts";
+import { GALAXY_PATH, galaxyPage, loadGalaxy } from "./render/galaxy.ts";
+import galaxyClient from "./galaxy/client.js.txt";
 import { referencePricePage } from "./render/price-pages.ts";
 import {
   brandPage,
@@ -366,6 +368,31 @@ export function createRegistryApp(): Hono<Env> {
     pricesEnabled(c.env) ? htmlPage(c, "", async () => methodologyPage(originOf(c))) : pricesOffPage(c),
   );
 
+  // The price galaxy: page, data and script, all three gated. The data reads every countable
+  // price, so it is cached for an hour, like the feeds.
+  const today = () => new Date().toISOString().slice(0, 10);
+  app.get(GALAXY_PATH, (c) =>
+    pricesEnabled(c.env)
+      ? cachedPage(c, "", HTML_HEADERS["Content-Type"], async () => ({ body: (await galaxyPage(c.env.DB, originOf(c), today())).html }), {
+          "Cache-Control": FEED_CACHE_CONTROL,
+        })
+      : pricesOffPage(c),
+  );
+  app.get(`${GALAXY_PATH}.json`, (c) =>
+    pricesEnabled(c.env)
+      ? cachedJson(c, () => loadGalaxy(c.env.DB, today()))
+      : c.json({ error: "not_found" }, 404),
+  );
+  app.get(`${GALAXY_PATH}.js`, (c) =>
+    pricesEnabled(c.env)
+      ? c.body(galaxyClient, 200, {
+          "Content-Type": "text/javascript; charset=utf-8",
+          "Cache-Control": FEED_CACHE_CONTROL,
+          "X-Content-Type-Options": "nosniff",
+        })
+      : c.json({ error: "not_found" }, 404),
+  );
+
   // Yearly report, e.g. /prices/increases-2027; sorting is a query string (sort, dir).
   app.get("/prices/:slug", (c) => {
     const report = findPriceReport(c.req.param("slug"));
@@ -414,7 +441,7 @@ export function createRegistryApp(): Hono<Env> {
         const refs = await listPriceSitemapRows(c.env.DB);
         if (refs.length) {
           const latest = refs.map((r) => r.lastmod).sort().pop();
-          urls.push(url("/prices", latest), url("/prices/methodology"));
+          urls.push(url("/prices", latest), url(GALAXY_PATH, latest), url("/prices/methodology"));
           // A report with no changes is noindex, so it stays out of the sitemap.
           for (const report of PRICE_REPORTS) {
             const changes = await getPublicPriceChanges(c.env.DB, report);

@@ -1,0 +1,147 @@
+<!doctype html>
+<!-- Social video of the price galaxy. Rendered by tools/promo-video, not published.
+     Data: /data/galaxy.json, a local copy of the page's own feed. NEVER commit it: list prices
+     are not public yet. Without it the film uses invented prices and says so on screen. -->
+<html lang="en">
+<meta charset="utf-8" />
+<title>The price galaxy: video</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500&display=swap" />
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; color: #fcfbf8; background: radial-gradient(120% 70% at 35% 22%, #1b4f8c 0, #123a66 36%, #0a2140 82%); }
+  body { --u: 1vmin; font-family: "IBM Plex Sans", sans-serif; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  div, p { position: absolute; }
+  .serif { font-family: Fraunces, serif; font-weight: 500; letter-spacing: -0.015em; line-height: 1.05; }
+  #title { left: 7%; right: 7%; top: 11%; font-size: calc(10.4 * var(--u)); text-wrap: balance; }
+  #foot { left: 7%; right: 7%; bottom: 4%; font-size: calc(2.35 * var(--u)); color: #d8cfb8; line-height: 1.4; }
+  #run { left: 7%; right: 7%; bottom: 17%; }
+  #run p, #end p { position: static; }
+  #kicker { font-size: calc(3.2 * var(--u)); color: #d8cfb8; }
+  #amount { font-size: calc(14 * var(--u)); font-variant-numeric: tabular-nums; }
+  #what { font-size: calc(4.6 * var(--u)); margin-top: 0.3em; min-height: 2.2em; line-height: 1.15; }
+  #market { font-size: calc(3.1 * var(--u)); color: #e7e1d3; min-height: 1.4em; margin-top: 0.4em; }
+  #shade { left: 0; right: 0; bottom: 0; height: 52%; background: linear-gradient(transparent, #0a2140e8 55%); }
+  #end { left: 7%; right: 7%; top: 34%; text-align: center; }
+  #address { font-size: calc(9.2 * var(--u)); }
+  #count { font-size: calc(4.4 * var(--u)); color: #d8cfb8; margin-top: 0.8em !important; }
+  @media (min-aspect-ratio: 1/1) {
+    #run { left: 5%; right: 50%; bottom: 13%; } #title { left: 5%; right: 40%; } #foot { left: 5%; }
+    #amount { font-size: calc(13 * var(--u)); } #address { font-size: calc(11 * var(--u)); }
+    #shade { height: 100%; top: 0; right: 40%; background: linear-gradient(90deg, #0a2140d0, transparent); }
+  }
+</style>
+<canvas id="stars"></canvas><canvas id="labels"></canvas>
+<div id="shade"></div>
+<p id="title" class="serif">What does a watch cost?</p>
+<div id="run"><p id="kicker"></p><p id="amount" class="serif"></p><p id="what" class="serif"></p><p id="market"></p></div>
+<div id="end"><p id="address" class="serif">prices.tick-ticker.com</p><p id="count" class="serif"></p></div>
+<p id="foot"></p>
+<script type="module">
+  const code = await (await fetch("/galaxy/client.js.txt")).text();
+  const { createGalaxy, route, money, where, day } = await import(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
+  const W = innerWidth, H = innerHeight, tall = H > W, $ = (id) => document.getElementById(id);
+  const reply = await fetch("/data/galaxy.json"), real = reply.ok;
+  const data = real ? await reply.json() : invented();
+  const { stars, brands } = data;
+  const DURATION = 40, FPS = 30;
+
+  /** Made-up brands and prices, for trying the film without the private data. */
+  function invented() {
+    const brands = Array.from({ length: 12 }, (_, i) => ({ slug: `example-${i + 1}`, name: `Example ${i + 1}`, count: 30 }));
+    const r = (n) => { const x = Math.sin(n * 127.1) * 43758.5; return x - Math.floor(x); };
+    const list = Array.from({ length: 360 }, (_, i) => ({ b: i % 12, chf: Math.round(10 ** (4.3 + (i % 12) * 0.2 + r(i) * 1.1) / 1000) * 1000, k: i })).sort((a, b) => a.chf - b.chf);
+    const stars = list.map((s) => ({ b: s.b, slug: "example", name: `Invented watch ${s.k + 1}`, ref: "", chf: s.chf, prices: [{ market: "CH", currency: "CHF", amount: s.chf }],
+      p: [Math.cos(s.b * 2.4) * 18 + (r(s.k + 9) - 0.5) * 13, Math.sin(s.b * 2.4) * 14 + (r(s.k + 5) - 0.5) * 13, Math.log10(s.chf / list[0].chf) * 100] }));
+    const lines = [];
+    stars.forEach((s, i) => { for (let j = i - 1; j >= 0; j--) if (stars[j].b === s.b) { lines.push([j, i]); break; } });
+    return { stars, brands, lines, fxDate: "2026-12-01" };
+  }
+
+  // Stops: the cheapest, then the watches nearest each round figure, then the dearest. Swiss
+  // prices only, a different brand each time, and only names that read as names.
+  const clean = (s) => s.prices[0].currency === "CHF" && s.name.length < 44 && !/Stück|Schnell|Add to|Ø|\d{4}-\d\d|◌|%|ref/i.test(s.name);
+  const used = new Set();
+  const nearest = (francs) => {
+    let best = -1, near = Infinity;
+    stars.forEach((s, i) => { const d = Math.abs(Math.log10(s.chf / 100 / francs)); if (d < near && clean(s) && !used.has(s.b)) { near = d; best = i; } });
+    if (best >= 0) used.add(stars[best].b);
+    return best;
+  };
+  const last = stars.length - 1;
+  used.add(stars[last].b); used.add(stars[0].b);
+  const middle = [1000, 10000, 100000].map(nearest).filter((i) => i > 0);
+  const stops = [0, ...middle, last].map((i, k, all) => { const at = 4.4 + (k * 25.6) / (all.length - 1); return { i, from: at, to: at + (k === all.length - 1 ? 3.2 : 2.3), z: stars[i].p[2] }; });
+  window.stops = stops.map((s) => `${brands[stars[s.i].b].name} | ${stars[s.i].name} | ${money(stars[s.i].prices[0].amount, stars[s.i].prices[0].currency)}`);
+
+  const smooth = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * x * (x * (x * 6 - 15) + 10); };
+  const mix = (a, b, t) => a + (b - a) * t;
+  const BACK_AT = stops.at(-1).to + 0.1, BACK_FOR = 2.6;
+  const depth = (t) => {
+    if (t <= stops[0].from) return mix(-26, 0, smooth(t / stops[0].from));
+    for (let k = 0; k < stops.length; k++) {
+      const s = stops[k], n = stops[k + 1];
+      if (t <= s.to) return s.z;
+      if (n && t < n.from) return mix(s.z, n.z, smooth((t - s.to) / (n.from - s.to)));
+    }
+    return mix(stops.at(-1).z, -34, smooth((t - BACK_AT) / BACK_FOR));
+  };
+  const hold = (s, t) => smooth((t - s.from + 1.1) / 1.1) * (1 - smooth((t - s.to) / 1.1));
+  const way = route(stars), galaxy = createGalaxy($("stars"), $("labels"), data);
+  galaxy.resize(W, H, 1);
+  const fade = (t, a, b, c, d) => smooth((t - a) / (b - a)) * (1 - smooth((t - c) / (d - c)));
+  const francs = (z) => (stars[0].chf / 100) * 10 ** (Math.max(0, z) / 100);
+  const rounded = (x) => { const p = 10 ** Math.max(0, Math.floor(Math.log10(x)) - 2); return Math.round(x / p) * p; };
+
+  function seek(t) {
+    const z = depth(t), [mx, my] = way(Math.max(0, z));
+    let x = mx * 0.6, y = my * 0.6, chosen = -1, stop = null;
+    for (const s of stops) {
+      const k = hold(s, t);
+      x = mix(x, stars[s.i].p[0] * 0.86, k); y = mix(y, stars[s.i].p[1] * 0.86, k);
+      if (t >= s.from - 0.25 && t < s.to + 0.15) { chosen = s.i; stop = s; }
+    }
+    const run = fade(t, 3.6, 4.3, BACK_AT, BACK_AT + 0.5), ending = t > BACK_AT + 1;
+    const clear = ending ? [[0, H * 0.3, W, H * 0.4]] : t < 4 ? [[0, 0, tall ? W : W * 0.6, H * 0.36], [0, H * 0.9, W, H]] : tall ? [[0, H * 0.6, W, H]] : [[0, H * 0.4, W * 0.46, H], [0, H * 0.9, W, H]];
+    galaxy.render({ x, y, focus: z, chosen, time: t, lift: tall ? (ending ? 0 : 0.13) : 0.02, back: 32, roll: Math.sin(t * 0.09) * 0.16, text: tall ? 1.1 : 1.05, keepClear: clear });
+    let passed = 0;
+    while (passed < stars.length && stars[passed].p[2] <= z + 0.001) passed++;
+    $("title").style.opacity = fade(t, 0.2, 0.9, 3, 3.8);
+    $("run").style.opacity = run;
+    $("shade").style.opacity = run;
+    if (stop) {
+      const s = stars[stop.i], p = s.prices[0];
+      $("kicker").textContent = stop === stops[0] ? "The cheapest we track" : stop === stops.at(-1) ? "The dearest we track" : `${stop.i + 1} of ${stars.length.toLocaleString("en-GB")}`;
+      $("amount").textContent = money(p.amount, p.currency);
+      $("what").textContent = `${brands[s.b].name}${clean(s) ? `, ${s.name}` : ""}`;
+      $("market").textContent = where(p);
+    } else {
+      $("kicker").textContent = `${passed.toLocaleString("en-GB")} of ${stars.length.toLocaleString("en-GB")} watches passed`;
+      $("amount").textContent = `CHF\u00a0${rounded(francs(z)).toLocaleString("en-GB")}`;
+      $("what").textContent = $("market").textContent = "";
+    }
+    $("end").style.opacity = fade(t, BACK_AT + 1.6, BACK_AT + 2.5, 99, 100);
+  }
+
+  $("count").textContent = `${stars.length.toLocaleString("en-GB")} watches, ${brands.length} brands`;
+  $("foot").textContent = real
+    ? `Official list prices captured in 2026, up to ${day(data.fxDate)}. Swiss prices include VAT. Watches with no Swiss price are placed at ECB rates.`
+    : "Example only: these brands and prices are invented.";
+
+  const sounds = [];
+  // Five beats a second, as in the movement; a quieter tick while travelling.
+  for (let n = 0; n < DURATION * 5; n++) {
+    const t = n / 5, still = Math.max(...stops.map((s) => hold(s, t)), t < 3.6 || t > BACK_AT + 2 ? 0.8 : 0);
+    sounds.push({ t, type: n % 2 ? "tock" : "tick", gain: 0.3 + 0.4 * still, pan: n % 2 ? 0.14 : -0.14 });
+  }
+  stops.forEach((s, k) => {
+    sounds.push({ t: s.from - 0.1, type: "bell", hz: [523.3, 659.3, 784, 987.8, 1318.5][k] ?? 880, gain: 0.42 });
+    if (k) sounds.push({ t: stops[k - 1].to + 0.5, type: "whoosh", length: 1.5, gain: 0.4 });
+  });
+  sounds.push({ t: BACK_AT + 0.2, type: "whoosh", length: 1.6, gain: 0.8 }, { t: 0, type: "low", length: 11, hz: 55, gain: 0.3 }, { t: 10, type: "low", length: 11, hz: 65.4, gain: 0.3 }, { t: 20, type: "low", length: 11, hz: 73.4, gain: 0.3 }, { t: 30, type: "low", length: 10, hz: 55, gain: 0.3 });
+
+  await Promise.all(["500 40px Fraunces", "400 40px 'IBM Plex Sans'"].map((f) => document.fonts.load(f)));
+  seek(0);
+  window.promo = { duration: DURATION, fps: FPS, seek, sounds };
+</script>
+</html>
