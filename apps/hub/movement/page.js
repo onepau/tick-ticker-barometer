@@ -10,7 +10,8 @@ const secondsToday = () => { const d = new Date(); return d.getHours() * 3600 + 
 export async function start(track) {
   const pin = track.querySelector(".mv-pin"), canvas = track.querySelector("canvas");
   const hero = track.querySelector(".hero"), nav = track.querySelector(".mv-links");
-  const hint = track.querySelector(".mv-hint span");
+  const hint = track.querySelector(".mv-scroll");
+  const skip = track.querySelector(".mv-hint a");
   const links = [...nav.querySelectorAll("a")];
   const phone = matchMedia("(max-width: 899px)").matches;
   let ratio = Math.min(devicePixelRatio || 1, phone ? 1.75 : 2);
@@ -47,8 +48,11 @@ export async function start(track) {
     const j = journey(progress, w, h);
     hero.style.opacity = j.text;
     hero.style.visibility = j.text < 0.02 ? "hidden" : "";
-    hint.style.opacity = 1 - j.explode;
+    hint.style.opacity = j.text;
+    hint.style.visibility = j.text < 0.02 ? "hidden" : "";
     nav.style.opacity = j.labels;
+    skip.style.opacity = 1 - j.labels; // no longer needed once the links are here
+    skip.style.visibility = j.labels > 0.98 ? "hidden" : "";
     nav.classList.toggle("is-live", j.labels > 0.5);
     movement.render({ ...j, yaw: j.yaw + tiltX, pitch: j.pitch + tiltY, seconds: secondsToday(), slots, extra });
   };
@@ -84,6 +88,8 @@ export async function start(track) {
   nav.addEventListener("focusin", () => {
     if (target() < 0.93) scrollTo({ top: track.getBoundingClientRect().top + scrollY + (track.offsetHeight - h) * 0.97, behavior: "instant" });
   });
+  // The cue is also a button: it plays the journey through to the links.
+  hint.addEventListener("click", () => scrollTo({ top: track.getBoundingClientRect().top + scrollY + (track.offsetHeight - h) * 0.97, behavior: "smooth" }));
   canvas.addEventListener("webglcontextlost", () => { running = false; document.documentElement.classList.remove("mv"); });
   update();
 }

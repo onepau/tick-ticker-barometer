@@ -24,6 +24,11 @@ describe("hub home page", () => {
     expect(html).toContain("<h1>The watch world, in data and words.</h1>");
     expect(html).toContain("data-tt-consent");
   });
+  it("shows a scroll cue that is a real button, with a link past the animation", () => {
+    const cue = between('<p class="mv-hint"', "</p>");
+    expect(cue).toMatch(/<button type="button" class="mv-scroll">\s*Scroll down/);
+    expect(cue).toContain('href="#sections"');
+  });
   it("loads the 3D code only after the page, and only without reduced motion", () => {
     expect(html).not.toMatch(/<script[^>]+src="\/movement/);
     expect(html.indexOf("prefers-reduced-motion")).toBeLessThan(html.indexOf('classList.add("mv")'));

@@ -1,7 +1,7 @@
 // Materials, surface finishes and studio light, all generated in code.
 import {
   BackSide, CanvasTexture, Color, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
-  PlaneGeometry, PMREMGenerator, RepeatWrapping, Scene, SphereGeometry, Vector2,
+  PlaneGeometry, PMREMGenerator, RepeatWrapping, Scene, SphereGeometry, SRGBColorSpace, Vector2,
 } from "three";
 
 function pixels(w, h, fn) {
@@ -20,19 +20,38 @@ function pixels(w, h, fn) {
 }
 const normal = (nx, ny) => { const nz = Math.sqrt(Math.max(0.05, 1 - nx * nx - ny * ny)); return [nx / 2 + 0.5, ny / 2 + 0.5, nz / 2 + 0.5]; };
 
-/** Geneva stripes: broad parallel bands, each slightly hollow. */
-const stripes = () => pixels(128, 4, (u) => normal((u - 0.5) * 0.34, 0));
+/** Repeatable noise, so every visit and every video frame gets the same metal. */
+const noise = (n) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 
-/** Perlage: overlapping polished spots. */
-const perlage = () => pixels(256, 256, (u, v) => {
-  let n = [0, 0];
-  for (let j = -1; j <= 4; j++) for (let i = -1; i <= 4; i++) {
-    const cx = (i + (j % 2 ? 0.5 : 0)) / 4, cy = j / 4;
-    const dx = u - cx, dy = v - cy, r = Math.hypot(dx, dy);
-    if (r < 0.17) { const k = 0.05 * Math.sin(r * 150); n = r ? [(dx / r) * k + dx * 1.5, (dy / r) * k + dy * 1.5] : [0, 0]; }
-  }
-  return normal(n[0], n[1]);
+/**
+ * Geneva stripes. Each band is hollow and was cut by a turning abrasive, so it goes from light
+ * to dark across its width, ends in a crisp edge and carries fine curved strokes.
+ */
+const STROKES = 512;
+const stroke = (u, v) => noise(Math.floor((((v + 0.05 * Math.cos((u - 0.5) * 2.6)) % 1) + 1) * STROKES) % STROKES);
+const stripes = () => pixels(256, STROKES, (u, v) => normal((u - 0.5) * 0.62, (stroke(u, v) - 0.5) * 0.1));
+const stripeTone = () => pixels(256, STROKES, (u, v) => {
+  const edge = Math.min(1, u / 0.05, (1 - u) / 0.02); // the thin dark line where two bands meet
+  const g = (0.56 + 0.44 * Math.pow(u, 0.85)) * (0.72 + 0.28 * edge) * (0.93 + 0.07 * stroke(u, v));
+  return [g, g, g];
 });
+
+/** Perlage: overlapping spots, each brushed in circles. fn gets the offset from the top spot's centre and its radius. */
+const SPOTS = 4, SPOT = 0.166;
+const spots = (fn) => pixels(512, 512, (u, v) => {
+  let best = [0, 0, 0];
+  for (let j = -1; j <= SPOTS + 1; j++) for (let i = -1; i <= SPOTS + 1; i++) {
+    const dx = u - (i + (j % 2 ? 0.5 : 0)) / SPOTS, dy = v - j / SPOTS, r = Math.hypot(dx, dy);
+    if (r < SPOT) best = [dx / SPOT, dy / SPOT, r / SPOT];
+  }
+  return fn(...best);
+});
+const perlage = () => spots((x, y, r) => normal(x * 0.4 + (r ? (x / r) * 0.05 * Math.sin(r * 60) : 0), y * 0.4 + (r ? (y / r) * 0.05 * Math.sin(r * 60) : 0)));
+const perlageTone = () => spots((x, y, r) => {
+  const g = (1 - 0.32 * r * r) * (r > 0.92 ? 0.62 : 1) * (0.94 + 0.06 * Math.sin(r * 60));
+  return [g, g, g];
+});
+const perlageBrush = () => spots((x, y, r) => (r ? [-y / r / 2 + 0.5, x / r / 2 + 0.5, 1] : [1, 0.5, 0]));
 
 /** Direction map for circular brushing: highlights fan out from the centre of a wheel. */
 const circular = () => pixels(256, 256, (u, v) => {
@@ -41,10 +60,13 @@ const circular = () => pixels(256, 256, (u, v) => {
 });
 
 export function finishes() {
-  const maps = { stripes: stripes(), perlage: perlage(), circular: circular() };
-  maps.stripes.repeat.set(1 / 1.15, 1);
-  maps.stripes.rotation = 0.6;
-  maps.perlage.repeat.set(1 / 5.2, 1 / 5.2);
+  const maps = {
+    stripes: stripes(), stripeTone: stripeTone(), circular: circular(),
+    perlage: perlage(), perlageTone: perlageTone(), perlageBrush: perlageBrush(),
+  };
+  for (const k of ["stripes", "stripeTone"]) { maps[k].repeat.set(1 / 1.5, 1 / 6); maps[k].rotation = 0.6; }
+  for (const k of ["perlage", "perlageTone", "perlageBrush"]) maps[k].repeat.set(1 / 4.8, 1 / 4.8);
+  for (const k of ["stripeTone", "perlageTone"]) maps[k].colorSpace = SRGBColorSpace;
   const metal = (color, roughness, extra = {}) => new MeshStandardMaterial({ color, metalness: 1, roughness, ...extra });
   const brushed = (color, radius, roughness = 0.34, strength = 0.8) => {
     const map = maps.circular.clone();
@@ -55,18 +77,23 @@ export function finishes() {
   };
   const m = {
     brushed,
-    plate: metal(0xa39c8e, 0.4, { normalMap: maps.perlage, normalScale: new Vector2(0.8, 0.8) }),
-    bridge: metal(0xe4dfd3, 0.27, { normalMap: maps.stripes, normalScale: new Vector2(1, 1) }),
+    plate: new MeshPhysicalMaterial({ color: 0xc9c5be, metalness: 1, roughness: 0.36, map: maps.perlageTone, normalMap: maps.perlage, normalScale: new Vector2(0.9, 0.9), anisotropy: 0.75, anisotropyMap: maps.perlageBrush, envMapIntensity: 0.95 }),
+    // Bridges take three finishes: striped tops, mirror-polished bevels and satin flanks.
+    striped: metal(0xffffff, 0.24, { envMapIntensity: 1.35, map: maps.stripeTone, normalMap: maps.stripes }),
+    mirror: metal(0xffffff, 0.035, { envMapIntensity: 1.25 }),
+    flank: metal(0x8e8b85, 0.42),
     steel: metal(0xdcdcda, 0.2),
     dark: metal(0x8a8478, 0.32),
     gold: metal(0xe0b566, 0.24),
     brass: metal(0xd2a75a, 0.32),
-    blue: metal(0x1a4f9c, 0.16),
-    ruby: new MeshPhysicalMaterial({ color: 0xc4123f, metalness: 0, roughness: 0.18, clearcoat: 0.35, clearcoatRoughness: 0.1, envMapIntensity: 0.5, emissive: 0x70001c, emissiveIntensity: 0.6 }),
+    blue: metal(0x17458c, 0.14),
+    ruby: new MeshPhysicalMaterial({ color: 0xa80f36, metalness: 0, roughness: 0.18, clearcoat: 0.35, clearcoatRoughness: 0.1, envMapIntensity: 0.5, emissive: 0x5c0016, emissiveIntensity: 0.45 }),
     ink: new MeshStandardMaterial({ color: 0x211c15, roughness: 0.6, metalness: 0 }),
     enamel: new MeshPhysicalMaterial({ color: 0xeceae6, roughness: 0.35, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.2 }),
     spring: metal(0x2b6cc0, 0.28),
   };
+  m.bridge = [m.striped, m.mirror, m.flank];
+  m.polished = [m.steel, m.mirror, m.steel];
   m.dispose = () => {
     for (const k in maps) maps[k].dispose();
     for (const k in m) if (m[k].isMaterial) m[k].dispose();
@@ -74,28 +101,53 @@ export function finishes() {
   return m;
 }
 
-/** A photographer's light tent: soft boxes with dark gaps, which is what makes metal read as metal. */
+/**
+ * A photographer's light tent. A flat top seen from the front reflects what is behind the
+ * camera; a 45 degree bevel reflects the horizon all round the watch. So the horizon gets
+ * bright strips with black between them, which is what makes a polished bevel flash.
+ */
 export function studio(renderer) {
   const s = new Scene();
-  s.add(new Mesh(new SphereGeometry(50, 32, 16), new MeshBasicMaterial({ color: new Color(0.42, 0.4, 0.37), side: BackSide })));
+  s.add(new Mesh(new SphereGeometry(50, 32, 16), new MeshBasicMaterial({ color: new Color(0.2, 0.195, 0.19), side: BackSide })));
   const card = (x, y, z, w, h, r, g, b) => {
     const p = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ color: new Color(r, g, b), side: 2 }));
     p.position.set(x, y, z);
     p.lookAt(0, 0, 0);
     s.add(p);
   };
-  card(-14, 22, 20, 26, 12, 7.5, 7.2, 6.6);
-  card(26, 6, 14, 8, 26, 5.2, 5.2, 5.4);
-  card(-28, -4, 8, 6, 30, 3.4, 3.7, 4.4);
-  card(4, -26, 14, 30, 6, 2.6, 2.4, 2);
-  card(0, 4, 34, 7, 7, 3, 2.9, 2.7);
-  card(8, 26, -4, 26, 14, 0.02, 0.02, 0.03);
-  card(-24, 14, 2, 8, 18, 0.03, 0.03, 0.03);
-  card(20, -18, 12, 14, 12, 0.03, 0.03, 0.04);
-  card(-8, -14, 26, 12, 6, 0.05, 0.05, 0.05);
+  /** A card on the horizon: angle in degrees (0 right, 90 top), angular width, brightness, tint. */
+  const strip = (deg, width, level, warm = 0, z = 2, tall = 22) => {
+    const a = (deg * Math.PI) / 180;
+    card(30 * Math.cos(a), 30 * Math.sin(a), z, 60 * Math.tan((width * Math.PI) / 360), tall, level * (1 + warm), level, level * (1 - warm));
+  };
+  // Behind the camera: one large soft box up and to the left, a smaller fill on the right.
+  card(-15, 20, 26, 26, 14, 6.4, 6.2, 5.9);
+  card(20, 4, 28, 9, 20, 2.6, 2.7, 2.9);
+  card(0, 2, 38, 14, 14, 1.9, 1.85, 1.8);
+  card(-2, -26, 20, 30, 7, 1.3, 1.2, 1.05);
+  strip(122, 44, 7.5, 0.02);
+  strip(78, 10, 5);
+  strip(20, 26, 4.6, -0.03);
+  strip(200, 16, 4.2, -0.05);
+  strip(252, 20, 2.4, 0.08);
+  strip(318, 12, 3.6);
+  for (const deg of [50, 160, 225, 285, 345]) strip(deg, 24, 0.012, 0, 1);
   const gen = new PMREMGenerator(renderer);
-  const rt = gen.fromScene(s, 0.012);
+  const rt = gen.fromScene(s, 0.004, 0.1, 100, { size: 512 });
   gen.dispose();
   s.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
   return rt;
+}
+
+/** Soft shadow for the page behind the watch. */
+export function groundShadow(size) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const g = c.getContext("2d"), f = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  for (const [at, a] of [[0, 0.5], [0.62, 0.42], [0.74, 0.2], [0.87, 0.05], [1, 0]]) f.addColorStop(at, `rgba(46,36,22,${a})`);
+  g.fillStyle = f;
+  g.fillRect(0, 0, 256, 256);
+  const map = new CanvasTexture(c);
+  map.colorSpace = SRGBColorSpace;
+  return new Mesh(new PlaneGeometry(size, size), new MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false }));
 }

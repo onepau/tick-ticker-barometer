@@ -1,6 +1,6 @@
 // Geometry built from code: gears, bridges drawn as smooth unions of rounded bars, and the
 // hairspring. Nothing is loaded from a model file.
-import { BufferAttribute, BufferGeometry, ExtrudeGeometry, LatheGeometry, Path, Shape, Vector2 } from "three";
+import { BufferAttribute, BufferGeometry, ExtrudeGeometry, LatheGeometry, Path, Shape, ShapeUtils, Vector2 } from "three";
 
 const TAU = Math.PI * 2;
 const at = (r, a) => new Vector2(r * Math.cos(a), r * Math.sin(a));
@@ -66,10 +66,7 @@ export function escapeWheel({ teeth, radius, depth }) {
 }
 
 export function ring(outer, inner, depth, bevel = 0.05) {
-  const s = new Shape();
-  s.absarc(0, 0, outer, 0, TAU, false);
-  if (inner) s.holes.push(circleHole(0, 0, inner));
-  return extrude(s, depth, bevel, 96);
+  return machined([[inner, 0], [outer, 0], [outer, depth - bevel], [outer - bevel, depth], [inner + bevel, depth], [inner, depth - bevel], [inner, 0]], 160);
 }
 
 export function disc(outer, holes, depth, bevel = 0.08) {
@@ -84,6 +81,50 @@ export function turned(profile, segments = 40) {
   const g = new LatheGeometry(profile.map(([r, z]) => new Vector2(r, z)), segments);
   g.rotateX(Math.PI / 2);
   return g;
+}
+
+/** Turned part with crisp edges: every step of the profile is its own flat or cone. */
+export function machined(profile, segments = 96) {
+  const out = faces();
+  for (let k = 0; k + 1 < profile.length; k++) {
+    const [r0, z0] = profile[k], [r1, z1] = profile[k + 1], l = Math.hypot(r1 - r0, z1 - z0);
+    if (!l) continue;
+    const nr = (z1 - z0) / l, nz = -(r1 - r0) / l;
+    const v = (r, z, a) => [r * Math.cos(a), r * Math.sin(a), z, nr * Math.cos(a), nr * Math.sin(a), nz];
+    for (let i = 0; i < segments; i++) {
+      const a = (i * TAU) / segments, b = ((i + 1) * TAU) / segments;
+      out.quad(v(r0, z0, a), v(r0, z0, b), v(r1, z1, b), v(r1, z1, a));
+    }
+  }
+  return out.geometry();
+}
+
+/** Collects triangles of [x, y, z, nx, ny, nz] corners, each turned to face its own normal. */
+function faces() {
+  const P = [], N = [], U = [], groups = [];
+  const tri = (a, b, c) => {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    const n = [0, 1, 2].map((i) => a[3 + i] + b[3 + i] + c[3 + i]);
+    const d = (uy * vz - uz * vy) * n[0] + (uz * vx - ux * vz) * n[1] + (ux * vy - uy * vx) * n[2];
+    if (Math.abs(d) < 1e-9) return;
+    for (const p of d > 0 ? [a, b, c] : [a, c, b]) {
+      P.push(p[0], p[1], p[2]); N.push(p[3], p[4], p[5]);
+      // Finishes lie flat on tops; an upright side has no plan view, so it is unrolled by height.
+      U.push(Math.abs(n[2]) > 0.6 ? p[0] : p[0] + p[1], Math.abs(n[2]) > 0.6 ? p[1] : p[2]);
+    }
+  };
+  return {
+    tri,
+    quad: (a, b, c, d) => { tri(a, b, c); tri(a, c, d); },
+    /** Everything added since the last call uses material `index`. */
+    group: (index) => { const from = groups.reduce((s, g) => s + g[1], 0); groups.push([from, P.length / 3 - from, index]); },
+    geometry: () => {
+      const g = new BufferGeometry();
+      for (const [name, list, size] of [["position", P, 3], ["normal", N, 3], ["uv", U, 2]]) g.setAttribute(name, new BufferAttribute(new Float32Array(list), size));
+      for (const [from, count, index] of groups) g.addGroup(from, count, index);
+      return g;
+    },
+  };
 }
 
 export const polygon = (pts, depth, bevel = 0.04) => extrude(new Shape(pts.map(([x, y]) => new Vector2(x, y))), depth, bevel);
@@ -102,7 +143,9 @@ export function dauphine(length, half, tail, height) {
 
 /**
  * A bridge: bars [x1, y1, r1, x2, y2, r2] merged with soft fillets, then cut by circles
- * [x, y, r]. The outline is traced from a distance field.
+ * [x, y, r]. The outline is traced from a distance field, whose slope also gives the exact
+ * direction of the edge, so the polished bevel reflects without facets. Three materials:
+ * top and underside, bevel, flank.
  */
 export function bridge(bars, cuts, depth, { fillet = 0.9, step = 0.14, bevel = 0.09, within = null } = {}) {
   const bar = (x, y, [x1, y1, r1, x2, y2, r2]) => {
@@ -117,16 +160,35 @@ export function bridge(bars, cuts, depth, { fillet = 0.9, step = 0.14, bevel = 0
   const field = (x, y) => {
     let d = 1e9;
     for (const b of bars) d = smin(d, bar(x, y, b));
-    if (within) d = Math.max(d, Math.hypot(x, y) - within);
+    if (within) d = -smin(-d, within - Math.hypot(x, y)); // rounded, so the bevel can turn the corner
     for (const [cx, cy, r] of cuts) d = Math.max(d, r - Math.hypot(x - cx, y - cy));
     return d;
   };
   const loops = trace(field, bars, step);
   const area = (l) => Math.abs(l.reduce((s, p, i) => { const q = l[(i + 1) % l.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
   loops.sort((a, b) => area(b) - area(a));
-  const shape = new Shape(loops[0].map(([x, y]) => new Vector2(x, y)));
-  for (const l of loops.slice(1)) if (area(l) > 0.02) shape.holes.push(new Path(l.map(([x, y]) => new Vector2(x, y))));
-  return extrude(shape, depth, bevel);
+  const h = step * 0.2, out = faces();
+  const rims = loops.filter((l, i) => !i || area(l) > 0.02).map((l) => l.map(([x, y]) => {
+    const nx = field(x + h, y) - field(x - h, y), ny = field(x, y + h) - field(x, y - h), k = Math.hypot(nx, ny) || 1;
+    return [x, y, nx / k, ny / k];
+  }));
+  const flat = (inset, z, nz) => {
+    const at = rims.map((l) => l.map(([x, y, nx, ny]) => new Vector2(x - nx * inset, y - ny * inset))), all = at.flat();
+    for (const t of ShapeUtils.triangulateShape(at[0], at.slice(1))) out.tri(...t.map((i) => [all[i].x, all[i].y, z, 0, 0, nz]));
+  };
+  /** A band round every edge from [inset, z] to [inset, z]; tilt 0 faces outwards, 1 upwards. */
+  const band = (i0, z0, t0, i1, z1, t1) => {
+    const v = ([x, y, nx, ny], inset, z, t) => { const a = (t * Math.PI) / 2, c = Math.cos(a); return [x - nx * inset, y - ny * inset, z, nx * c, ny * c, Math.sin(a)]; };
+    for (const l of rims) l.forEach((p, i) => { const q = l[(i + 1) % l.length]; out.quad(v(p, i0, z0, t0), v(q, i0, z0, t0), v(q, i1, z1, t1), v(p, i1, z1, t1)); });
+  };
+  flat(bevel, depth, 1);
+  flat(0, 0, -1);
+  out.group(0);
+  band(bevel, depth, 0.66, 0, depth - bevel * 0.9, 0.36); // slightly rounded, as by hand
+  out.group(1);
+  band(0, depth - bevel * 0.9, 0, 0, 0, 0);
+  out.group(2);
+  return out.geometry();
 }
 
 /** Marching squares: closed outlines where the field is zero. */

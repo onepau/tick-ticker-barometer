@@ -8,9 +8,11 @@ const mix = (a, b, t) => a + (b - a) * t;
 export function journey(progress, w, h) {
   const portrait = w < 900;
   const apart = span(progress, 0.06, 0.52);
+  // On a phone the watch sits between the text and the scroll cue. Same sums as --d in index.html.
+  const small = Math.max(h * 0.4, Math.min(w * 0.94, h * 0.52, h - 394));
   const rest = portrait
-    ? { d: Math.min(w * 0.94, h * 0.52), x: w * 0.5, y: h - Math.min(w * 0.94, h * 0.52) / 2 - h * 0.09 }
-    : { d: Math.min(h * 0.78, w * 0.45), x: w * 0.725, y: h * 0.5 };
+    ? { d: small, x: w * 0.5, y: h - 174 - small / 2 }
+    : { d: Math.min(h * 0.78, w * 0.45), x: w * 0.725, y: h * 0.5 }; // mirrored by --d and .hero in index.html
   // On a phone the stack comes apart upwards; on a wide screen, sideways.
   const open = portrait
     ? { d: Math.min(w * 0.66, h * 0.36), x: w * 0.5, y: h * 0.5, yaw: -0.28, pitch: 1.02 }
