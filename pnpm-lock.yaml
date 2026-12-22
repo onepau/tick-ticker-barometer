@@ -51,6 +51,15 @@ importers:
       '@cloudflare/workers-types':
         specifier: ^4.20241112.0
         version: 4.20260426.1
+      esbuild:
+        specifier: '>=0.24.3'
+        version: 0.28.2
+      three:
+        specifier: 0.187.0
+        version: 0.187.0
+      vitest:
+        specifier: ^3.2.6
+        version: 3.2.7(@types/node@22.20.5)
       wrangler:
         specifier: ^4
         version: 4.160.1(@cloudflare/workers-types@4.20260426.1)(@types/node@22.20.5)
@@ -995,6 +1004,9 @@ packages:
     resolution: {integrity: sha512-SS+jx45GF1QjgEXQx4NJZV9ImqmO2NPz5FNsIHrsDjh2YsHnawpan7SNQ1o8NuhrbHZy9AZhIoCUiCeaW/C80g==}
     engines: {node: '>=18'}
 
+  three@0.187.0:
+    resolution: {integrity: sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==}
+
   tinybench@2.9.0:
     resolution: {integrity: sha512-0+DUvqWMValLmha6lr4kD8iAMK1HzV0/aKnCtWb9v9641TnP/MFb7Pc2bxoxQjTXAErryXVgUOfv2YqNllqGeg==}
 
@@ -1806,6 +1818,8 @@ snapshots:
       js-tokens: 9.0.1
 
   supports-color@10.2.2: {}
+
+  three@0.187.0: {}
 
   tinybench@2.9.0: {}
 
