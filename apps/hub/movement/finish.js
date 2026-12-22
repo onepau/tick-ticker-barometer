@@ -9,7 +9,7 @@ function pixels(w, h, fn) {
   c.width = w; c.height = h;
   const g = c.getContext("2d"), d = g.createImageData(w, h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const [r, gg, b] = fn(x / w, 1 - y / h), o = (y * w + x) * 4;
+    const [r, gg, b] = fn(x / w, 1 - y / h, y * w + x), o = (y * w + x) * 4;
     d.data[o] = r * 255; d.data[o + 1] = gg * 255; d.data[o + 2] = b * 255; d.data[o + 3] = 255;
   }
   g.putImageData(d, 0, 0);
@@ -28,7 +28,8 @@ const noise = (n) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return
  * to dark across its width, ends in a crisp edge and carries fine curved strokes.
  */
 const STROKES = 512;
-const stroke = (u, v) => noise(Math.floor((((v + 0.05 * Math.cos((u - 0.5) * 2.6)) % 1) + 1) * STROKES) % STROKES);
+const STROKE = Array.from({ length: STROKES }, (_, i) => noise(i)); // looked up, as it is read twice per pixel
+const stroke = (u, v) => STROKE[Math.floor((((v + 0.05 * Math.cos((u - 0.5) * 2.6)) % 1) + 1) * STROKES) % STROKES];
 const stripes = () => pixels(256, STROKES, (u, v) => normal((u - 0.5) * 0.62, (stroke(u, v) - 0.5) * 0.1));
 const stripeTone = () => pixels(256, STROKES, (u, v) => {
   const edge = Math.min(1, u / 0.05, (1 - u) / 0.02); // the thin dark line where two bands meet
@@ -36,16 +37,33 @@ const stripeTone = () => pixels(256, STROKES, (u, v) => {
   return [g, g, g];
 });
 
-/** Perlage: overlapping spots, each brushed in circles. fn gets the offset from the top spot's centre and its radius. */
-const SPOTS = 4, SPOT = 0.166;
-const spots = (fn) => pixels(512, 512, (u, v) => {
-  let best = [0, 0, 0];
-  for (let j = -1; j <= SPOTS + 1; j++) for (let i = -1; i <= SPOTS + 1; i++) {
-    const dx = u - (i + (j % 2 ? 0.5 : 0)) / SPOTS, dy = v - j / SPOTS, r = Math.hypot(dx, dy);
-    if (r < SPOT) best = [dx / SPOT, dy / SPOT, r / SPOT];
+/**
+ * Perlage: overlapping spots, each brushed in circles, where the last one struck lies on top.
+ * fn gets the offset from that spot's centre and its radius. Only the spots that can reach a
+ * pixel are tried, from the top one down, and the answer is kept for all three maps: this ran
+ * for over a second on a slow phone when every pixel tried every spot.
+ */
+const SPOTS = 4, SPOT = 0.166, SPOT_MAP = 512;
+export function topSpot(u, v) {
+  const top = Math.min(SPOTS + 1, Math.floor((v + SPOT) * SPOTS)), bottom = Math.max(-1, Math.ceil((v - SPOT) * SPOTS));
+  for (let j = top; j >= bottom; j--) {
+    const shift = j % 2 ? 0.5 : 0, dy = v - j / SPOTS;
+    const right = Math.min(SPOTS + 1, Math.floor((u + SPOT) * SPOTS - shift)), left = Math.max(-1, Math.ceil((u - SPOT) * SPOTS - shift));
+    for (let i = right; i >= left; i--) {
+      const dx = u - (i + shift) / SPOTS, r = Math.hypot(dx, dy);
+      if (r < SPOT) return [dx / SPOT, dy / SPOT, r / SPOT];
+    }
   }
-  return fn(...best);
-});
+  return [0, 0, 0];
+}
+let spotMap;
+const spots = (fn) => {
+  if (!spotMap) {
+    spotMap = new Array(SPOT_MAP * SPOT_MAP);
+    for (let y = 0; y < SPOT_MAP; y++) for (let x = 0; x < SPOT_MAP; x++) spotMap[y * SPOT_MAP + x] = topSpot(x / SPOT_MAP, 1 - y / SPOT_MAP);
+  }
+  return pixels(SPOT_MAP, SPOT_MAP, (u, v, k) => fn(...spotMap[k]));
+};
 const perlage = () => spots((x, y, r) => normal(x * 0.4 + (r ? (x / r) * 0.05 * Math.sin(r * 60) : 0), y * 0.4 + (r ? (y / r) * 0.05 * Math.sin(r * 60) : 0)));
 const perlageTone = () => spots((x, y, r) => {
   const g = (1 - 0.32 * r * r) * (r > 0.92 ? 0.62 : 1) * (0.94 + 0.06 * Math.sin(r * 60));
@@ -59,11 +77,19 @@ const circular = () => pixels(256, 256, (u, v) => {
   return [-Math.sin(a) / 2 + 0.5, Math.cos(a) / 2 + 0.5, 1];
 });
 
-export function finishes() {
-  const maps = {
-    stripes: stripes(), stripeTone: stripeTone(), circular: circular(),
-    perlage: perlage(), perlageTone: perlageTone(), perlageBrush: perlageBrush(),
-  };
+/** Run a stepped job in one go. */
+export function finish(steps) {
+  let r = steps.next();
+  while (!r.done) r = steps.next();
+  return r.value;
+}
+export const finishes = () => finish(finishSteps());
+
+/** The same, pausing after each texture so that a page can stay responsive. */
+export function* finishSteps() {
+  const maps = {}, make = { stripes, stripeTone, circular, perlage, perlageTone, perlageBrush };
+  for (const k in make) { maps[k] = make[k](); yield; }
+  spotMap = undefined;
   for (const k of ["stripes", "stripeTone"]) { maps[k].repeat.set(1 / 1.5, 1 / 6); maps[k].rotation = 0.6; }
   for (const k of ["perlage", "perlageTone", "perlageBrush"]) maps[k].repeat.set(1 / 4.8, 1 / 4.8);
   for (const k of ["stripeTone", "perlageTone"]) maps[k].colorSpace = SRGBColorSpace;

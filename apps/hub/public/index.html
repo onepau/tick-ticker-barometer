@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Google Analytics 4, served first-party via Cloudflare's Google tag gateway: the
          loader comes from /analytics on this origin, not googletagmanager.com. The config
          lives in /ga4.js. Carried over from the retired barometer apex. -->
@@ -10,7 +12,7 @@
          stub this sets up. -->
     <script src="/consent.js"></script>
     <script async src="/analytics/gtag/js?id=G-9ZCDZDCE1P"></script>
-    <script src="/ga4.js"></script>
+    <script defer src="/ga4.js"></script>
     <!-- Microsoft Clarity -->
     <script type="text/javascript">
       (function (c, l, a, r, i, t, y) {
@@ -26,7 +28,6 @@
         y.parentNode.insertBefore(t, y);
       })(window, document, "clarity", "script", "yocs1krkr4");
     </script>
-    <meta charset="utf-8" />
     <!-- 3D movement: only with WebGL 2. Visitors who ask for less motion or data get the still
          picture and a Play animation button (`mv-can`); nothing moves or loads until they press it. -->
     <script>
@@ -43,8 +44,7 @@
         } catch (e) {}
       })(document.documentElement);
     </script>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Tick ticker</title>
+    <title>Tick ticker: GPHG odds, Only Watch results and watch data</title>
     <meta
       name="description"
       content="Tick ticker follows the watch world: win-probability rankings for the Grand Prix d'Horlogerie de Genève, every Only Watch auction result, and long-form writing on the industry."
@@ -55,13 +55,18 @@
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Tick ticker" />
-    <meta property="og:title" content="Tick ticker" />
+    <meta property="og:title" content="Tick ticker: GPHG odds, Only Watch results and watch data" />
     <meta
       property="og:description"
       content="Win-probability rankings for the Grand Prix d'Horlogerie de Genève, every Only Watch auction result, and long-form writing on the watch world."
     />
     <meta property="og:url" content="https://tick-ticker.com/" />
-    <meta property="og:locale" content="en" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:image" content="https://tick-ticker.com/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Tick ticker: the watch world, in data and words, beside an openworked mechanical watch" />
+    <meta name="twitter:card" content="summary_large_image" />
 
     <!-- One publisher, one site family. The @ids are shared with the sub-sites'
          JSON-LD (onlywatch. declares isPartOf https://tick-ticker.com/#website and
@@ -87,6 +92,7 @@
             "hasPart": [
               { "@type": "WebSite", "name": "GPHG Index", "url": "https://gphg.tick-ticker.com/" },
               { "@type": "WebSite", "@id": "https://onlywatch.tick-ticker.com/#website", "name": "Only Watch Index", "url": "https://onlywatch.tick-ticker.com/" },
+              { "@type": "WebSite", "name": "Prices and brands", "url": "https://prices.tick-ticker.com/" },
               { "@type": "Blog", "name": "The Blog", "url": "https://blog.tick-ticker.com/" },
               { "@type": "WebSite", "name": "Watches on Social", "url": "https://social.tick-ticker.com/" }
             ]
@@ -97,10 +103,14 @@
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Fonts must not hold up the first view: text shows in a fallback until they arrive. -->
     <link
       rel="stylesheet"
+      media="print"
+      onload="this.media = 'all'"
       href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Archivo:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&display=swap"
     />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Archivo:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&display=swap" /></noscript>
     <style>
       /* Design system shared with gphg.tick-ticker.com: warm paper ground, blue ink
          accent, Fraunces headings, IBM Plex Sans body, Archivo labels. Tokens mirror the
@@ -118,7 +128,6 @@
         --paper-line-strong: #d8cfb8;
         --ink: #211c15;
         --ink-soft: #6b6252;
-        --ink-faint: #948a76;
         --accent: #1b4f8c;
         --accent-fill: #3b7dc4;
         --accent-deep: #123a66;
@@ -269,7 +278,7 @@
         font-weight: 600;
         letter-spacing: 0.1em;
         text-transform: uppercase;
-        color: var(--ink-faint);
+        color: var(--ink-soft);
       }
       a.card .title {
         font-family: var(--serif);
@@ -298,7 +307,7 @@
       footer {
         flex-shrink: 0;
         border-top: 1px solid var(--paper-line);
-        color: var(--ink-faint);
+        color: var(--ink-soft);
         font-family: var(--label);
         font-size: 12px;
         letter-spacing: 0.03em;
@@ -329,7 +338,8 @@
          picture of the watch. `html.mv` is set by the script in <head> only when the 3D
          version can run; then the hero becomes a pinned stage that scrolling moves through. */
       .mv-track,
-      .mv-pin {
+      .mv-pin,
+      .mv-pin > picture {
         display: contents;
       }
       .mv-pin > canvas,
@@ -551,6 +561,44 @@
         line-height: 1.4;
         color: var(--ink-soft);
       }
+      /* The 3D version failed after the page was laid out for it (`mv-off`). Keep the first
+         screen exactly where it is, with the still, and drop the scrolling stage below it. */
+      html.mv.mv-off .mv-track {
+        height: auto;
+      }
+      html.mv.mv-off .mv-pin {
+        position: relative;
+      }
+      html.mv.mv-off .mv-pin > canvas,
+      html.mv.mv-off .mv-scroll,
+      html.mv.mv-off .mv-links .in-cards {
+        display: none;
+      }
+      html.mv.mv-off .mv-still {
+        opacity: 1;
+      }
+      html.mv.mv-off .mv-links {
+        inset: auto 0 112px; /* just above "Straight to the sites" */
+        display: flex;
+        justify-content: center;
+        gap: 22px;
+        opacity: 1;
+        pointer-events: auto;
+      }
+      html.mv.mv-off .mv-links a {
+        display: block;
+        text-align: center;
+        padding: 0;
+      }
+      html.mv.mv-off .mv-links .mv-wheel,
+      html.mv.mv-off .mv-links small {
+        display: none;
+      }
+      html.mv.mv-off .mv-links b {
+        margin: 0;
+        font: 500 14px/1.4 var(--label);
+        color: var(--accent);
+      }
       html.mv .cards {
         max-width: var(--maxw);
         margin: 0 auto;
@@ -639,6 +687,11 @@
           left: calc(max(0px, 50vw - var(--maxw) / 2) + var(--gutter));
           right: auto;
           bottom: 84px;
+        }
+        html.mv.mv-off .mv-links {
+          left: calc(max(0px, 50vw - var(--maxw) / 2) + var(--gutter));
+          bottom: 116px;
+          justify-content: flex-start;
         }
         html.mv .mv-still {
           --d: min(78svh, 45vw);
@@ -732,13 +785,21 @@
         </button>
       </div>
       <canvas aria-hidden="true"></canvas>
-      <img
-        class="mv-still"
-        src="/movement/still.webp"
-        width="1000"
-        height="1000"
-        alt="An openworked mechanical watch movement with blued hands, brass wheels and a chapter ring"
-      />
+      <picture>
+        <source
+          type="image/avif"
+          srcset="/movement/still-640.avif 640w, /movement/still-1000.avif 1000w"
+          sizes="(min-width: 900px) min(97.5vh, 56.25vw), min(117.5vw, 65vh)"
+        />
+        <img
+          class="mv-still"
+          src="/movement/still.webp"
+          width="1000"
+          height="1000"
+          fetchpriority="high"
+          alt="An openworked mechanical watch movement with blued hands, brass wheels and a chapter ring"
+        />
+      </picture>
       <nav class="mv-links" aria-label="Tick ticker sites">
         <a class="in-cards" href="https://gphg.tick-ticker.com" rel="noopener"
           ><span class="mv-wheel"></span
@@ -924,7 +985,7 @@
               return m.start(document.getElementById("movement"));
             })
             .catch(function () {
-              d.classList.remove("mv");
+              d.classList.add("mv-off");
             });
         }
         function idle() {
