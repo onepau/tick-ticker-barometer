@@ -6,7 +6,7 @@ import {
 } from "three";
 import { anglesAt, ESCAPE_RADIUS, LEVER_TO_BALANCE, LINE_ANGLE, MODULE, POS, TEETH } from "./train.js";
 import { bridge, dauphine, disc, escapeWheel, gear, Hairspring, machined, polygon, ring, turned } from "./shapes.js";
-import { finishes, groundShadow, studio } from "./finish.js";
+import { finish, finishSteps, groundShadow, studio } from "./finish.js";
 
 /** The wheels that become links, in the order of the page's link list. */
 export const LINK_WHEELS = ["barrel", "centre", "third", "fourth", "balance"];
@@ -16,7 +16,20 @@ const ease = (x) => { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); 
 /** Progress of one item in a staggered group. */
 const stagger = (t, i, n, overlap = 0.55) => ease((t * (1 + (n - 1) * (1 - overlap)) - i * (1 - overlap)));
 
-export function createMovement(canvas, { dpr = 1, shadow = 2048 } = {}) {
+/** Build the whole movement at once, for the film. */
+export const createMovement = (canvas, options) => finish(assemble(canvas, options));
+
+/** Build it a few parts at a time, letting the page handle taps and scrolling in between. */
+export async function createMovementGently(canvas, options) {
+  const steps = assemble(canvas, options);
+  for (;;) {
+    const { done, value } = steps.next();
+    if (done) return value;
+    await new Promise((r) => setTimeout(r));
+  }
+}
+
+function* assemble(canvas, { dpr = 1, shadow = 2048 } = {}) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = NeutralToneMapping;
@@ -26,6 +39,7 @@ export function createMovement(canvas, { dpr = 1, shadow = 2048 } = {}) {
   renderer.setPixelRatio(dpr);
 
   const scene = new Scene();
+  yield;
   const env = studio(renderer);
   scene.environment = env.texture;
   scene.environmentIntensity = 1;
@@ -44,7 +58,8 @@ export function createMovement(canvas, { dpr = 1, shadow = 2048 } = {}) {
   const ground = groundShadow(39);
   scene.add(ground);
 
-  const M = finishes();
+  yield;
+  const M = yield* finishSteps();
   M.seat = M.brushed(0xfff0dc, 0.6, 0.3, 0.8);
   const mesh = (geometry, material, parent, x = 0, y = 0, z = 0) => {
     const o = new Mesh(geometry, material);
@@ -98,6 +113,7 @@ export function createMovement(canvas, { dpr = 1, shadow = 2048 } = {}) {
   for (const k of ["centre", "third", "fourth", "escape"]) jewel(plate.spin, POS[k][0], POS[k][1], -0.1, 0.5);
   for (let i = 0; i < 3; i++) { const a = 0.35 + i * 2.1; screwHead(plate.spin, 13.4 * Math.cos(a), 13.4 * Math.sin(a), -0.05, 0.55); }
 
+  yield;
   // Barrel: a drum with teeth round its foot.
   const barrel = part("barrel", POS.barrel, -7.5);
   const rb = (TEETH.barrel * MODULE.barrel) / 2;
@@ -115,10 +131,14 @@ export function createMovement(canvas, { dpr = 1, shadow = 2048 } = {}) {
     return p;
   };
   const T = TEETH;
+  yield;
   wheel("fourth", -4.5, { teeth: T.fourth, module: MODULE.fourth, z: 1.75, pinion: [T.fourthPinion, MODULE.third], pinionZ: 2.65, z1: 6.1, arms: 4 });
+  yield;
   wheel("centre", -1.5, { teeth: T.centre, module: MODULE.centre, z: 2.3, pinion: [T.centrePinion, MODULE.barrel], pinionZ: 0.2, pinionDepth: 0.8, r: 0.34, z1: 6.4 });
+  yield;
   wheel("third", 1.5, { teeth: T.third, module: MODULE.third, z: 2.95, pinion: [T.thirdPinion, MODULE.centre], pinionZ: 1.95, pinionDepth: 0.9 });
 
+  yield;
   // Escape wheel and lever.
   const esc = part("escape", POS.escape, -10.5, [40, -14, -6]);
   mesh(escapeWheel({ teeth: T.escape, radius: ESCAPE_RADIUS, depth: 0.22 }), M.steel, esc.spin, 0, 0, 0.75);
@@ -137,6 +157,7 @@ export function createMovement(canvas, { dpr = 1, shadow = 2048 } = {}) {
     arbor(lev.spin, 0.13, -0.1, 2);
   }
 
+  yield;
   // Balance: rim with timing screws, two arms, roller with its ruby pin, and the hairspring.
   const bal = part("balance", POS.balance, 5);
   {
@@ -156,6 +177,7 @@ export function createMovement(canvas, { dpr = 1, shadow = 2048 } = {}) {
   const hairspring = new Hairspring();
   mesh(hairspring.geometry, M.spring, bal.group, 0, 0, 3.95);
 
+  yield;
   // Bridges. Each outline is a set of bars merged with fillets.
   const [B, C, H, F, E, P, W] = [POS.barrel, POS.centre, POS.third, POS.fourth, POS.escape, POS.lever, POS.balance];
   const barrelBridge = part("barrelBridge", [0, 0], 9.5, [-52, 26, 14]);
@@ -165,6 +187,7 @@ export function createMovement(canvas, { dpr = 1, shadow = 2048 } = {}) {
   mesh(gear({ teeth: 36, module: 0.15, depth: 0.32, bore: 0.5 }), M.brushed(0xd9d6cf, 2.7, 0.26, 0.9), barrelBridge.spin, ...B, 3.3);
   screwHead(barrelBridge.spin, ...B, 3.62, 0.85);
 
+  yield;
   const trainBridge = part("trainBridge", [0, 0], 8.2, [50, 30, 16]);
   mesh(bridge([[...C, 1.3, ...H, 1.25], [...H, 1.25, ...F, 1.2], [...F, 1.2, ...E, 1.12], [...H, 1.25, 5.0, 12.4, 1.15], [...F, 1.2, 13.0, 1.2, 1.15], [...E, 1.12, 11.4, -7.6, 1.05]],
     [[...C, 0.62], [...H, 0.62], [...F, 0.62], [...E, 0.54]], 0.65, { fillet: 2.0, within: 14.2, bevel: 0.27, step: 0.1 }), M.bridge, trainBridge.spin, 0, 0, 3.55);
@@ -172,10 +195,12 @@ export function createMovement(canvas, { dpr = 1, shadow = 2048 } = {}) {
   jewel(trainBridge.spin, ...E, 4.05, 0.54);
   for (const [x, y] of [[5.0, 12.4], [12.9, 1.2], [11.4, -7.6]]) screwHead(trainBridge.spin, x, y, 4.17, 0.52);
 
+  yield;
   const palletBridge = part("palletBridge", [0, 0], -8.5, [34, -34, 0]);
   mesh(bridge([[...P, 0.62, P[0] + 1.6, P[1] - 3.4, 0.6]], [[...P, 0.26]], 0.4, { fillet: 0.8, step: 0.09, bevel: 0.14 }), M.bridge, palletBridge.spin, 0, 0, 1.75);
   screwHead(palletBridge.spin, P[0] + 1.6, P[1] - 3.4, 2.12, 0.36);
 
+  yield;
   const cock = part("balanceCock", [0, 0], 13, [-40, -34, 18]);
   mesh(bridge([[...W, 1.5, -3.9, -8.7, 1.2], [-3.9, -8.7, 1.2, -5.6, -9.7, 1.05], [-3.9, -8.7, 1.2, -7.5, -7.6, 1.05]], [[...W, 0.72]], 0.75, { fillet: 2.2, within: 12.1, bevel: 0.3, step: 0.1 }), M.bridge, cock.spin, 0, 0, 4.75);
   jewel(cock.spin, ...W, 5.3, 0.55);
@@ -184,10 +209,12 @@ export function createMovement(canvas, { dpr = 1, shadow = 2048 } = {}) {
   mesh(bridge([[...W, 0.5, W[0] + 1.9, W[1] + 2.6, 0.1]], [[...W, 0.92]], 0.12, { fillet: 0.6, step: 0.07, bevel: 0.05 }), [M.blue, M.blue, M.blue], cock.spin, 0, 0, 5.52);
   mesh(ring(1.3, 0.92, 0.14, 0.03), M.blue, cock.spin, ...W, 5.52);
 
+  yield;
   // Stud: holds the fixed outer end of the hairspring.
   mesh(bridge([[...W, 0.4, W[0] + 2.7, W[1], 0.24]], [[...W, 0.92]], 0.2, { fillet: 0.5, step: 0.07, bevel: 0.06 }), M.polished, cock.spin, 0, 0, 5.3);
   mesh(turned([[0, 0], [0.17, 0], [0.17, 1.5], [0, 1.5]], 16), M.steel, cock.spin, W[0] + 2.7, W[1], 3.85);
 
+  yield;
   // Motion work under the hands.
   const minute = part("minute", POS.minute, 11, [-30, 40, 16]);
   mesh(gear({ teeth: T.minuteWheel, module: MODULE.cannon, depth: 0.22, arms: 4, hub: 0.6, rim: 0.3, arm: 0.26, bore: 0.15 }), M.brass, minute.spin, 0, 0, 4.45);
@@ -196,6 +223,7 @@ export function createMovement(canvas, { dpr = 1, shadow = 2048 } = {}) {
   mesh(gear({ teeth: T.hourWheel, module: MODULE.hour, depth: 0.22, arms: 4, hub: 0.9, rim: 0.34, arm: 0.3, bore: 0.42 }), M.brass, hour.spin, 0, 0, 4.85);
   mesh(gear({ teeth: T.cannonPinion, module: MODULE.cannon, depth: 0.5, bore: 0.3, bevel: 0.02 }), M.steel, hour.spin, 0, 0, 4.3);
 
+  yield;
   // Chapter ring, minute track and small seconds.
   const dial = part("dial", [0, 0], 15.5, [0, 54, 26]);
   mesh(ring(14.75, 12.35, 0.3, 0.06), M.enamel, dial.spin, 0, 0, 5.0);
@@ -218,6 +246,7 @@ export function createMovement(canvas, { dpr = 1, shadow = 2048 } = {}) {
     o.castShadow = false;
   }
 
+  yield;
   // Hands: blued and ridged, pointing to 12 at zero.
   const hand = (name, pos, lift, z, length, half, tail, height, cap) => {
     const p = part(name, pos, lift, [6, 60, 34]);

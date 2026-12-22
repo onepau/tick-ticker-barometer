@@ -1,6 +1,6 @@
 // Runs the movement on the hub home page: the clock drives the wheels, scrolling drives the
 // journey, and the five floating wheels sit over ordinary HTML links.
-import { createMovement } from "./scene.js";
+import { createMovement, createMovementGently } from "./scene.js";
 import { journey } from "./journey.js";
 import { BEATS_PER_SECOND } from "./train.js";
 
@@ -16,7 +16,16 @@ export async function start(track) {
   const links = [...nav.querySelectorAll("a")];
   const phone = matchMedia("(max-width: 899px)").matches;
   let ratio = Math.min(devicePixelRatio || 1, phone ? 1.75 : 2);
-  const movement = createMovement(canvas, { dpr: ratio, shadow: phone ? 1024 : 2048 });
+  // The browser can take the graphics away at any time, even while the watch is being built.
+  let running = false, lost = false;
+  const styled = [hero, hint, nav, skip];
+  canvas.addEventListener("webglcontextlost", () => {
+    running = false;
+    lost = true;
+    for (const el of styled) el.removeAttribute("style");
+    document.documentElement.classList.add("mv-off");
+  });
+  const movement = await createMovementGently(canvas, { dpr: ratio, shadow: phone ? 1024 : 2048 });
 
   let w = 0, h = 0, slots = [];
   const measure = () => {
@@ -29,7 +38,7 @@ export async function start(track) {
     movement.resize(w, h, ratio);
   };
 
-  let progress = 0, tiltX = 0, tiltY = 0, aimX = 0, aimY = 0, last = 0, running = false, onScreen = true;
+  let progress = 0, tiltX = 0, tiltY = 0, aimX = 0, aimY = 0, last = 0, onScreen = true;
   const extra = [0, 0, 0, 0, 0], speed = [0, 0, 0, 0, 0];
   const target = () => {
     const room = track.offsetHeight - h;
@@ -68,12 +77,13 @@ export async function start(track) {
     requestAnimationFrame(loop);
   };
   const update = () => {
-    const should = onScreen && !document.hidden;
+    const should = onScreen && !lost && !document.hidden;
     if (should && !running) { running = true; last = performance.now(); frames = 0; requestAnimationFrame(loop); }
     if (!should) running = false;
   };
 
   await movement.ready();
+  if (lost) return;
   measure();
   progress = target();
   draw(performance.now());
@@ -91,6 +101,5 @@ export async function start(track) {
   });
   // The cue is also a button: it plays the journey through to the links.
   hint.addEventListener("click", () => scrollTo({ top: track.getBoundingClientRect().top + scrollY + (track.offsetHeight - h) * 0.97, behavior: "smooth" }));
-  canvas.addEventListener("webglcontextlost", () => { running = false; document.documentElement.classList.remove("mv"); });
   update();
 }
