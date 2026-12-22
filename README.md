@@ -84,8 +84,12 @@ catch new posts without hammering the source. To backfill ~12 months in one
 pass, POST `/run?pages=N`:
 
 ```sh
-curl -X POST "https://baromontres-cron.<sub>.workers.dev/run?pages=40"
+curl -X POST -H "Authorization: Bearer $RUN_TOKEN" \
+  "https://baromontres-cron.<sub>.workers.dev/run?pages=40"
 ```
+
+`RUN_TOKEN` is a secret of the cron worker (`cd apps/cron && wrangler secret put
+RUN_TOKEN`, 16+ characters). Every endpoint except `GET /` answers 401 without it.
 
 Discovery stops early when a page yields no new URLs or returns 404, so an
 oversized `pages` value is safe. Each listing fetch sleeps ~700 ms.
