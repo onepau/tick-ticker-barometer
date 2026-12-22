@@ -17,13 +17,14 @@ const VOICES = {
   // A beat heard through a closed case: the same pallets and fork every time, so one sound with
   // only a hair of variation. Three knocks within 7 ms, bright, and damped almost at once.
   beat: { len: 0.05, make: (r, e) => {
-    const vary = 1 + 0.006 * r(), hit = 1 + 0.05 * r(), grit = noise(4242), hiss = Array.from({ length: 200 }, grit);
-    const knocks = [[0, 0.3], [0.0031, 0.5], [0.0068, 1]], modes = [[4750, 560, 1], [7600, 760, 0.62], [10400, 1000, 0.3], [2900, 480, 0.26]];
+    const attack = e.attack ?? 0.0006, vary = 1 + 0.006 * r(), hit = 1 + 0.05 * r(), grit = noise(4242), hiss = Array.from({ length: 200 }, grit);
+    const knocks = [[0, 0.3], [0.0031, 0.5], [0.0068, 1]], modes = [[4750, 560, 1], [7600, 760, 0.56], [10400, 1000, 0.23], [2900, 480, 0.33]];
     return (t) => knocks.reduce((s, [at, gain]) => {
       const u = t - at;
       if (u < 0) return s;
       const ring = modes.reduce((m, [hz, decay, a]) => m + a * Math.exp(-u * decay) * Math.sin(2 * Math.PI * hz * vary * u), 0);
-      return s + gain * hit * (ring * 0.5 + (hiss[Math.floor(u * RATE)] ?? 0) * Math.exp(-u * 2200) * 0.35);
+      const rise = 1 - Math.exp(-((u / attack) ** 2)); // the knock swells in rather than clicking
+      return s + gain * hit * rise * (ring * 0.5 + (hiss[Math.floor(u * RATE)] ?? 0) * Math.exp(-u * 2200) * 0.2);
     }, 0);
   } },
   whoosh: { len: 1.6, make: (r, e) => { let lo = 0, hi = 0; const d = e.length ?? 1.4; return (t) => { const p = t / d; if (p > 1) return 0; const x = r(); const f = 0.015 + 0.09 * Math.sin(Math.PI * p); lo += f * (x - lo); hi += 0.004 * (lo - hi); return (lo - hi) * Math.sin(Math.PI * p) ** 2 * 1.6; }; } },
@@ -52,8 +53,9 @@ function ringing(r, knocks, modes, pitch) {
 /**
  * events: [{ t, type, gain = 1, pan = 0 (-1 left to 1 right), …voice options }]
  * room: how much the space answers (0 is dry). drive: how hard the limiter pushes quiet detail up.
+ * level: the loudest peak, 0 to 1.
  */
-export function soundtrack(path, duration, events, { room = 1, drive = 3.2 } = {}) {
+export function soundtrack(path, duration, events, { room = 1, drive = 3.2, level = 0.86 } = {}) {
   const n = Math.round(duration * RATE), L = new Float32Array(n), R = new Float32Array(n);
   events.forEach((e, i) => {
     const v = VOICES[e.type];
@@ -78,7 +80,7 @@ export function soundtrack(path, duration, events, { room = 1, drive = 3.2 } = {
     peak = Math.max(peak, Math.abs(outL[i]), Math.abs(outR[i]));
   }
   // Gentle limiting: ticks are all peak, so this makes them loud enough for a phone.
-  const soft = (x) => (0.86 * Math.tanh(drive * x)) / Math.tanh(drive);
+  const soft = (x) => (level * Math.tanh(drive * x)) / Math.tanh(drive);
   const k = peak ? 1 / peak : 0, pcm = Buffer.alloc(44 + n * 4);
   pcm.write("RIFF", 0); pcm.writeUInt32LE(36 + n * 4, 4); pcm.write("WAVEfmt ", 8);
   pcm.writeUInt32LE(16, 16); pcm.writeUInt16LE(1, 20); pcm.writeUInt16LE(2, 22); pcm.writeUInt32LE(RATE, 24);

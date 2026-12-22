@@ -19,7 +19,7 @@ node tools/promo-video/render.mjs --root apps/hub/public --mount /promo/=apps/hu
 A scene page sets `window.promo = { duration, fps, seek(seconds), sounds, acoustics }`. `seek` draws one
 instant and depends on nothing else. `sounds` is a list of events for `sound.mjs`, which makes
 the ticks, bells and gavel in code; no recordings are used. `acoustics` is optional: `room` sets the echo
-(0 is dry) and `drive` the limiter. `--resound film.mp4` redoes the sound of a finished film
+(0 is dry), `drive` the limiter and `level` the peak. `--resound film.mp4` redoes the sound of a finished film
 without drawing it again.
 
 Do not commit rendered videos, or any scene data containing list prices: this repository is
