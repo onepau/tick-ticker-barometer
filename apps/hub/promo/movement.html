@@ -16,6 +16,7 @@
   .label span { display: block; margin-top: 0.35em; font-size: calc(3 * var(--u)); color: #6b6252; line-height: 1.3; }
   #address { color: #1b4f8c; font-size: calc(10.4 * var(--u)); }
   #tag { font-family: "IBM Plex Sans"; font-weight: 400; letter-spacing: 0; color: #6b6252; font-size: calc(3.9 * var(--u)); }
+  .clean .line, .clean #labels { display: none; }
   @media (min-aspect-ratio: 1/1) {
     .line { font-size: calc(7.6 * var(--u)); }
     .label { text-align: center; }
@@ -32,6 +33,9 @@
 <script type="module">
   import { createMovement } from "/movement/movement.js";
   const W = innerWidth, H = innerHeight, tall = H > W;
+  // ?clean leaves out every word and centres the watch, for use on its own.
+  const clean = new URLSearchParams(location.search).has("clean");
+  if (clean) document.body.classList.add("clean");
   const DURATION = 32, FPS = 30, BLUR = 5, START = 10 * 3600 + 8 * 60 + 12;
   const film = document.getElementById("film"), ctx = film.getContext("2d");
   film.width = W; film.height = H;
@@ -45,7 +49,7 @@
   const SITES = [["GPHG Index", "Who wins each prize"], ["Only Watch Index", "Every lot since 2005"], ["Prices and brands", "The watch brand registry"], ["Watches on Social", "The view from social media"], ["The Blog", "Notes and analysis"]];
   const slots = SITES.map((_, i) => tall
     ? { x: W * (i % 2 ? 0.76 : 0.24), y: H * (0.14 + i * 0.168), r: H * 0.074 }
-    : { x: W * (0.12 + i * 0.19), y: H * 0.44, r: W * 0.078 });
+    : { x: W * (0.12 + i * 0.19), y: H * (clean ? 0.5 : 0.44), r: W * 0.078 });
   const labels = SITES.map(([name, text], i) => {
     const d = document.createElement("div"), s = slots[i];
     d.className = "label";
@@ -64,7 +68,7 @@
     return keys.at(-1)[1];
   };
   const S = Math.min(W, H);
-  const full = tall ? { d: W * 0.9, x: W * 0.5, y: H * 0.56 } : { d: H * 0.84, x: W * 0.72, y: H * 0.5 };
+  const full = tall ? { d: W * 0.9, x: W * 0.5, y: H * 0.56 } : { d: H * 0.84, x: W * (clean ? 0.5 : 0.72), y: H * 0.5 };
   const open = tall ? { d: W * 0.66, x: W * 0.5, y: H * 0.5, yaw: -0.3, pitch: 1.0 } : { d: H * 0.62, x: W * 0.5, y: H * 0.5, yaw: -0.95, pitch: 0.38 };
   const macro = { d: S * 3.1, x: W * 0.5 - S * 0.06, y: H * 0.5 - S * 0.68 };
   const T = { back: [4.2, 8], apart: [11, 16.5], links: [17.6, 21.2], home: [26, 29.4] };
