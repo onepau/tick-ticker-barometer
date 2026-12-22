@@ -1,0 +1,113 @@
+<!doctype html>
+<!-- Social video of the living movement. Rendered by tools/promo-video, not published. -->
+<html lang="en">
+<meta charset="utf-8" />
+<title>The living movement: video</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Archivo:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&display=swap" />
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #fcfbf8; color: #211c15; }
+  body { --u: 1vmin; font-family: "IBM Plex Sans", sans-serif; }
+  canvas#film { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .line { position: absolute; left: 7%; right: 7%; text-align: center; font-family: Fraunces, serif; font-weight: 500; letter-spacing: -0.015em; line-height: 1.06; font-size: calc(8.4 * var(--u)); opacity: 0; text-wrap: balance; }
+  #beat i { position: absolute; z-index: -1; inset: -55% -20% -400%; background: linear-gradient(transparent, #fcfbf8f0 24%); }
+  .label { position: absolute; opacity: 0; }
+  .label b { display: block; font-family: Fraunces, serif; font-weight: 600; font-size: calc(4.9 * var(--u)); line-height: 1.12; letter-spacing: -0.01em; }
+  .label span { display: block; margin-top: 0.35em; font-size: calc(3 * var(--u)); color: #6b6252; line-height: 1.3; }
+  #address { color: #1b4f8c; font-size: calc(10.4 * var(--u)); }
+  #tag { font-family: "IBM Plex Sans"; font-weight: 400; letter-spacing: 0; color: #6b6252; font-size: calc(3.9 * var(--u)); }
+  @media (min-aspect-ratio: 1/1) {
+    .line { font-size: calc(7.6 * var(--u)); }
+    .label { text-align: center; }
+    .label b { font-size: calc(3.7 * var(--u)); } .label span { font-size: calc(2.4 * var(--u)); }
+    .side { left: 5%; right: auto; width: 42%; text-align: left; }
+  }
+</style>
+<canvas id="film"></canvas>
+<p class="line" id="beat"><i></i>Five beats a second.</p>
+<p class="line side" id="title">The watch world, in data and words.</p>
+<div id="labels"></div>
+<p class="line side" id="address">tick-ticker.com</p>
+<p class="line side" id="tag">Prizes, auctions and stories from the watch world</p>
+<script type="module">
+  import { createMovement } from "/movement/movement.js";
+  const W = innerWidth, H = innerHeight, tall = H > W;
+  const DURATION = 32, FPS = 30, BLUR = 5, START = 10 * 3600 + 8 * 60 + 12;
+  const film = document.getElementById("film"), ctx = film.getContext("2d");
+  film.width = W; film.height = H;
+  const gl = document.createElement("canvas");
+  const flat = new OffscreenCanvas(W, H), fctx = flat.getContext("2d");
+  fctx.fillStyle = "#fcfbf8";
+  const movement = createMovement(gl, { dpr: 1, shadow: 4096 });
+  await movement.ready();
+  movement.resize(W, H, 1);
+
+  const SITES = [["GPHG Index", "Who wins each prize"], ["Only Watch Index", "Every lot since 2005"], ["Prices and brands", "The watch brand registry"], ["Watches on Social", "The view from social media"], ["The Blog", "Notes and analysis"]];
+  const slots = SITES.map((_, i) => tall
+    ? { x: W * (i % 2 ? 0.76 : 0.24), y: H * (0.14 + i * 0.168), r: H * 0.074 }
+    : { x: W * (0.12 + i * 0.19), y: H * 0.44, r: W * 0.078 });
+  const labels = SITES.map(([name, text], i) => {
+    const d = document.createElement("div"), s = slots[i];
+    d.className = "label";
+    d.innerHTML = `<b>${name}</b><span>${text}</span>`;
+    if (tall) Object.assign(d.style, { top: `${s.y}px`, transform: "translateY(-50%)", width: `${W * 0.5}px`, ...(i % 2 ? { right: `${W * 0.43}px`, textAlign: "right" } : { left: `${W * 0.43}px` }) });
+    else Object.assign(d.style, { left: `${s.x - W * 0.092}px`, width: `${W * 0.184}px`, top: `${s.y + s.r + H * 0.05}px` });
+    document.getElementById("labels").append(d);
+    return d;
+  });
+
+  const smooth = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * x * (x * (x * 6 - 15) + 10); };
+  /** Value at t from [time, value] keys, easing in and out of each. */
+  const key = (t, keys) => {
+    if (t <= keys[0][0]) return keys[0][1];
+    for (let i = 1; i < keys.length; i++) if (t < keys[i][0]) { const [a, u] = keys[i - 1], [b, v] = keys[i]; return u + (v - u) * smooth((t - a) / (b - a)); }
+    return keys.at(-1)[1];
+  };
+  const S = Math.min(W, H);
+  const full = tall ? { d: W * 0.9, x: W * 0.5, y: H * 0.56 } : { d: H * 0.84, x: W * 0.72, y: H * 0.5 };
+  const open = tall ? { d: W * 0.66, x: W * 0.5, y: H * 0.5, yaw: -0.3, pitch: 1.0 } : { d: H * 0.62, x: W * 0.5, y: H * 0.5, yaw: -0.95, pitch: 0.38 };
+  const macro = { d: S * 3.1, x: W * 0.5 - S * 0.06, y: H * 0.5 - S * 0.68 };
+  const T = { back: [4.2, 8], apart: [11, 16.5], links: [17.6, 21.2], home: [26, 29.4] };
+  const pose = (t) => ({
+    diameter: key(t, [[0, macro.d * 1.08], [T.back[0], macro.d], [T.back[1], full.d], [T.apart[0], full.d * 1.02], [T.apart[1], open.d], [T.home[0], open.d], [T.home[1], full.d]]),
+    x: key(t, [[T.back[0], macro.x], [T.back[1], full.x], [T.apart[0], full.x], [T.apart[1], open.x], [T.home[0], open.x], [T.home[1], full.x]]),
+    y: key(t, [[0, macro.y + S * 0.02], [T.back[0], macro.y], [T.back[1], full.y], [T.apart[0], full.y], [T.apart[1], open.y], [T.home[0], open.y], [T.home[1], full.y * (tall ? 0.72 : 1)]]),
+    yaw: key(t, [[0, -0.42], [T.back[0], -0.22], [T.back[1], -0.12], [T.apart[0], -0.2], [T.apart[1], open.yaw], [T.links[1], open.yaw + 0.1], [T.home[0], open.yaw], [T.home[1], -0.14], [DURATION, -0.04]]),
+    pitch: key(t, [[0, 0.5], [T.back[0], 0.34], [T.back[1], 0.16], [T.apart[0], 0.16], [T.apart[1], open.pitch], [T.home[0], open.pitch], [T.home[1], 0.17], [DURATION, 0.1]]),
+    explode: key(t, [[T.apart[0], 0], [T.apart[1], 1], [T.home[0] + 0.5, 1], [T.home[1], 0]]),
+    links: t < 24 ? Math.min(1, Math.max(0, (t - T.links[0]) / (T.links[1] - T.links[0]))) : 1 - Math.min(1, Math.max(0, (t - 25.2) / 2.2)),
+  });
+  const fade = (t, a, b, c, d) => smooth((t - a) / (b - a)) * (1 - smooth((t - c) / (d - c)));
+  const put = (id, o, y, dy = 0) => { const s = document.getElementById(id).style; s.opacity = o; s.top = `${y * H}px`; s.transform = `translateY(${dy * (1 - o) * H * 0.02}px)`; };
+
+  function seek(t) {
+    // Average a few instants inside the frame: the balance is quick enough to need motion blur.
+    for (let i = 0; i < BLUR; i++) {
+      const u = t + (i / BLUR) * (0.6 / FPS);
+      movement.render({ ...pose(u), seconds: START + u, slots });
+      fctx.fillRect(0, 0, W, H);
+      fctx.drawImage(gl, 0, 0);
+      ctx.globalAlpha = 1 / (i + 1); // a running average
+      ctx.drawImage(flat, 0, 0);
+    }
+    put("beat", fade(t, 0.8, 1.6, 3.6, 4.4), tall ? 0.83 : 0.84, 1);
+    put("title", fade(t, 7.4, 8.4, 11, 12), tall ? 0.1 : 0.36, 1);
+    labels.forEach((l, i) => { l.style.opacity = fade(t, 20 + i * 0.22, 20.7 + i * 0.22, 24.8, 25.4); });
+    put("address", fade(t, 28.4, 29.3, 99, 100), tall ? 0.72 : 0.4, 1);
+    put("tag", fade(t, 28.9, 29.8, 99, 100), tall ? 0.8 : 0.53, 1);
+  }
+  const sounds = [];
+  for (let n = 0; n < DURATION * 5; n++) {
+    const t = n / 5; // beats fall on the balance's passes through rest, as in train.js
+    const near = key(t, [[0, 1], [T.back[0], 0.95], [T.back[1], 0.55], [T.apart[1], 0.34], [T.home[0], 0.34], [T.home[1], 0.7], [DURATION, 0.75]]);
+    sounds.push({ t, type: n % 2 ? "tock" : "tick", gain: near, pan: n % 2 ? 0.12 : -0.12 });
+  }
+  sounds.push({ t: T.apart[0] + 0.6, type: "whoosh", length: 1.5, gain: 0.55 }, { t: T.links[0] + 0.7, type: "whoosh", length: 1.5, gain: 0.5 }, { t: 25.6, type: "whoosh", length: 1.5, gain: 0.6 },
+    { t: T.home[1] - 0.1, type: "bell", hz: 1174.7, gain: 0.3 });
+  SITES.forEach((_, i) => sounds.push({ t: 20.1 + i * 0.22, type: "bell", hz: [587.3, 659.3, 784, 880, 1046.5][i], gain: 0.13, pan: -0.5 + i * 0.25 }));
+
+  await Promise.all(["500 40px Fraunces", "600 40px Fraunces", "400 40px 'IBM Plex Sans'"].map((f) => document.fonts.load(f)));
+  seek(0);
+  window.promo = { duration: DURATION, fps: FPS, seek, sounds };
+</script>
+</html>

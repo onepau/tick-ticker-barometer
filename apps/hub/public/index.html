@@ -27,6 +27,20 @@
       })(window, document, "clarity", "script", "yocs1krkr4");
     </script>
     <meta charset="utf-8" />
+    <!-- 3D movement: only with WebGL 2, and never against a request for less motion or data. -->
+    <script>
+      (function (d) {
+        try {
+          if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+          if (navigator.connection && navigator.connection.saveData) return;
+          var gl = document.createElement("canvas").getContext("webgl2");
+          if (!gl) return;
+          var lose = gl.getExtension("WEBGL_lose_context");
+          if (lose) lose.loseContext();
+          d.classList.add("mv");
+        } catch (e) {}
+      })(document.documentElement);
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Tick ticker</title>
     <meta
@@ -308,6 +322,184 @@
 
       /* Desktop: additive only. Widen the shared container and turn the main area into a
          two-column editorial split — hero on the left, cards on the right. */
+      /* The living movement (movement/ in this app). Plain page first: the wrappers have no
+         box of their own, so the hero and the cards keep the layout below, with a still
+         picture of the watch. `html.mv` is set by the script in <head> only when the 3D
+         version can run; then the hero becomes a pinned stage that scrolling moves through. */
+      .mv-track,
+      .mv-pin {
+        display: contents;
+      }
+      .mv-pin > canvas,
+      .mv-hint {
+        display: none;
+      }
+      .mv-still {
+        display: block;
+        width: min(100%, 440px);
+        height: auto;
+        margin: 0 auto 36px;
+      }
+      .mv-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 22px;
+        margin: 0 0 28px;
+        font-size: 15px;
+      }
+      .mv-links .mv-wheel,
+      .mv-links small,
+      .mv-links .in-cards {
+        display: none;
+      }
+      .mv-links a:focus-visible,
+      .mv-hint a:focus-visible,
+      a.card:focus-visible {
+        outline: 2px solid var(--accent-fill);
+        outline-offset: 3px;
+      }
+      html.mv body {
+        overflow-x: clip;
+      }
+      html.mv .backdrop {
+        display: none;
+      }
+      html.mv main {
+        display: block;
+        max-width: none;
+        padding: 0;
+      }
+      html.mv .mv-track {
+        display: block;
+        height: 420vh;
+        height: 420svh;
+      }
+      html.mv .mv-pin {
+        display: block;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        height: 100svh;
+        overflow: hidden;
+      }
+      html.mv .mv-pin > canvas {
+        display: block;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        transition: opacity 0.5s ease;
+      }
+      html.mv .is-ready canvas {
+        opacity: 1;
+      }
+      /* Same place and size as the watch at rest in movement/journey.js. */
+      html.mv .mv-still {
+        --d: min(94vw, 52svh);
+        position: absolute;
+        width: calc(var(--d) * 1.14);
+        max-width: none;
+        margin: 0;
+        left: 50%;
+        top: calc(91svh - var(--d) / 2);
+        transform: translate(-50%, -50%);
+        transition: opacity 0.4s ease 0.2s;
+      }
+      html.mv .is-ready .mv-still {
+        opacity: 0;
+      }
+      html.mv .hero {
+        position: relative;
+        z-index: 1;
+        max-width: var(--maxw);
+        margin: 0 auto;
+        padding: clamp(20px, 4.5svh, 48px) var(--gutter) 0;
+        pointer-events: none;
+      }
+      html.mv .lede {
+        margin: 12px 0 0;
+        font-size: 16px;
+      }
+      html.mv .mv-hint {
+        display: flex;
+        justify-content: center;
+        gap: 18px;
+        position: absolute;
+        z-index: 1;
+        left: 0;
+        right: 0;
+        bottom: 14px;
+        margin: 0;
+        font-family: var(--label);
+        font-size: 12.5px;
+        color: var(--ink-soft);
+      }
+      .mv-hint a {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      html.mv .mv-links {
+        position: absolute;
+        inset: 14px var(--gutter) 40px;
+        display: grid;
+        grid-template-rows: repeat(5, minmax(0, 1fr));
+        gap: 0;
+        margin: 0;
+        opacity: 0;
+        pointer-events: none;
+      }
+      html.mv .mv-links.is-live {
+        pointer-events: auto;
+      }
+      html.mv .mv-links a {
+        display: grid;
+        grid-template-columns: min(34vw, 15svh) minmax(0, 1fr);
+        align-items: center;
+        gap: 20px;
+        color: var(--ink);
+        border-radius: 6px;
+      }
+      html.mv .mv-links a:nth-child(even) {
+        grid-template-columns: minmax(0, 1fr) min(34vw, 15svh);
+        text-align: right;
+      }
+      html.mv .mv-links a:nth-child(even) .mv-wheel {
+        order: 2;
+      }
+      html.mv .mv-links .mv-wheel {
+        display: block;
+        aspect-ratio: 1;
+      }
+      html.mv .mv-links b {
+        display: block;
+        font-family: var(--serif);
+        font-weight: 600;
+        font-size: 20px;
+        line-height: 1.2;
+        text-decoration: underline;
+        text-decoration-color: transparent;
+        text-underline-offset: 4px;
+        transition: text-decoration-color 0.15s ease;
+      }
+      html.mv .mv-links a:hover b {
+        color: var(--accent);
+        text-decoration-color: currentColor;
+      }
+      html.mv .mv-links small {
+        display: block;
+        margin-top: 3px;
+        font-size: 14px;
+        line-height: 1.4;
+        color: var(--ink-soft);
+      }
+      html.mv .cards {
+        max-width: var(--maxw);
+        margin: 0 auto;
+        padding: 56px var(--gutter) 72px;
+        scroll-margin-top: 0;
+      }
+
       @media (min-width: 900px) {
         :root {
           --maxw: 1080px;
@@ -330,6 +522,74 @@
         .lede {
           margin-bottom: 0;
           font-size: 18px;
+        }
+        /* Still version: hero, watch and links on the left, cards on the right. */
+        main {
+          row-gap: 28px;
+          padding-top: 64px;
+        }
+        .hero,
+        .mv-still,
+        .mv-links {
+          grid-column: 1;
+        }
+        .mv-still {
+          margin: 0 0 0 -12px;
+          width: min(100%, 400px);
+        }
+        .mv-links {
+          margin: 0;
+        }
+        .cards {
+          grid-column: 2;
+          grid-row: 1 / span 3;
+        }
+        html.mv {
+          --maxw: 1240px;
+        }
+        html.mv main {
+          display: block;
+          padding: 0;
+        }
+        html.mv .hero {
+          position: absolute;
+          left: max(0px, calc(50% - var(--maxw) / 2));
+          top: 47%;
+          transform: translateY(-50%);
+          width: 45%;
+          margin: 0;
+          padding: 0 0 0 var(--gutter);
+        }
+        html.mv .hero h1 {
+          font-size: clamp(38px, 4.3vw, 64px);
+        }
+        html.mv .lede {
+          margin-top: 22px;
+          font-size: 18px;
+        }
+        html.mv .mv-still {
+          --d: min(78svh, 45vw);
+          left: 72.5%;
+          top: 50%;
+        }
+        html.mv .mv-links {
+          left: max(var(--gutter), calc(50% - var(--maxw) / 2 + var(--gutter)));
+          right: max(var(--gutter), calc(50% - var(--maxw) / 2 + var(--gutter)));
+          grid-template: none / repeat(5, minmax(0, 1fr));
+          align-content: center;
+          gap: 26px;
+        }
+        html.mv .mv-links a,
+        html.mv .mv-links a:nth-child(even) {
+          display: block;
+          text-align: center;
+          padding: 0 0 12px;
+        }
+        html.mv .mv-links b {
+          margin-top: 26px;
+        }
+        html.mv .cards {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
         }
       }
     </style>
@@ -384,6 +644,8 @@
     </header>
 
     <main id="main">
+      <div class="mv-track" id="movement">
+      <div class="mv-pin">
       <div class="hero">
         <h1>The watch world, in data and words.</h1>
         <p class="lede">
@@ -392,8 +654,44 @@
           watch world.
         </p>
       </div>
+      <canvas aria-hidden="true"></canvas>
+      <img
+        class="mv-still"
+        src="/movement/still.webp"
+        width="912"
+        height="912"
+        alt="An openworked mechanical watch movement with blued hands, brass wheels and a chapter ring"
+      />
+      <nav class="mv-links" aria-label="Tick ticker sites">
+        <a class="in-cards" href="https://gphg.tick-ticker.com" rel="noopener"
+          ><span class="mv-wheel"></span
+          ><span><b>GPHG Index</b><small>Who wins each prize</small></span></a
+        >
+        <a class="in-cards" href="https://onlywatch.tick-ticker.com" rel="noopener"
+          ><span class="mv-wheel"></span
+          ><span><b>Only Watch Index</b><small>Every lot since 2005</small></span></a
+        >
+        <a href="https://prices.tick-ticker.com" rel="noopener"
+          ><span class="mv-wheel"></span
+          ><span><b>Prices and brands</b><small>The watch brand registry</small></span></a
+        >
+        <a href="https://social.tick-ticker.com" rel="noopener"
+          ><span class="mv-wheel"></span
+          ><span><b>Watches on Social</b><small>The view from social media</small></span></a
+        >
+        <a class="in-cards" href="https://blog.tick-ticker.com" rel="noopener"
+          ><span class="mv-wheel"></span
+          ><span><b>The Blog</b><small>Notes and analysis</small></span></a
+        >
+      </nav>
+      <p class="mv-hint">
+        <span>Scroll to take it apart</span>
+        <a href="#sections">Straight to the sites</a>
+      </p>
+      </div>
+      </div>
 
-      <nav class="cards" aria-label="Sections">
+      <nav class="cards" id="sections" aria-label="Sections">
         <a class="card" href="https://gphg.tick-ticker.com" rel="noopener">
           <span class="card-top">
             <svg class="motif" viewBox="0 0 40 26" aria-hidden="true">
@@ -535,5 +833,24 @@
         <button type="button" class="linkbtn" data-tt-consent>Cookie settings</button>
       </div>
     </footer>
+    <script>
+      // Fetch the movement once the page itself is done; until then the still picture shows.
+      (function (d) {
+        if (!d.classList.contains("mv")) return;
+        function load() {
+          import("/movement/movement.js")
+            .then(function (m) {
+              return m.start(document.getElementById("movement"));
+            })
+            .catch(function () {
+              d.classList.remove("mv");
+            });
+        }
+        function idle() {
+          window.requestIdleCallback ? requestIdleCallback(load, { timeout: 1500 }) : setTimeout(load, 200);
+        }
+        document.readyState === "complete" ? idle() : addEventListener("load", idle);
+      })(document.documentElement);
+    </script>
   </body>
 </html>
