@@ -45,6 +45,7 @@ export function createMovement(canvas, { dpr = 1, shadow = 2048 } = {}) {
   scene.add(ground);
 
   const M = finishes();
+  M.seat = M.brushed(0xfff0dc, 0.6, 0.3, 0.8);
   const mesh = (geometry, material, parent, x = 0, y = 0, z = 0) => {
     const o = new Mesh(geometry, material);
     o.position.set(x, y, z);
@@ -74,7 +75,20 @@ export function createMovement(canvas, { dpr = 1, shadow = 2048 } = {}) {
   };
   const jewel = (parent, x, y, z, r = 0.6) => {
     mesh(ring(r * 1.42, r * 0.98, 0.16, 0.05), M.gold, parent, x, y, z);
-    mesh(turned([[r * 0.98, 0], [r * 0.98, 0.14], [r * 0.62, 0.2], [r * 0.3, 0.11], [r * 0.2, 0.02]], 32), M.ruby, parent, x, y, z);
+    // Seat and pivot, seen through the stone.
+    mesh(machined([[r * 0.98, 0.1], [r * 0.8, 0.015], [r * 0.2, 0.015], [r * 0.2, -0.06], [0, -0.06]], 48), M.seat, parent, x, y, z);
+    mesh(turned([[r * 0.13, -0.05], [r * 0.13, 0.07], [r * 0.08, 0.1], [0, 0.105]], 20), M.steel, parent, x, y, z);
+    // The stone: a flat polished top, a narrow chamfer and a small hollow for the oil.
+    const pieces = [
+      [machined([[r * 0.9, 0.145], [r * 0.4, 0.145]], 64), M.stone],
+      [machined([[r * 0.98, 0.1], [r * 0.9, 0.145]], 64), M.stoneEdge],
+      [turned([[r * 0.4, 0.145], [r * 0.34, 0.118], [r * 0.25, 0.092], [r * 0.15, 0.08]], 40), M.stoneSink],
+    ];
+    for (const [g, tint] of pieces) for (const [material, order] of [[tint, 1], [M.gloss, 2]]) {
+      const o = mesh(g, material, parent, x, y, z);
+      o.castShadow = o.receiveShadow = false;
+      o.renderOrder = order;
+    }
   };
 
   // Main plate, with openings so the light comes through behind the balance and barrel.

@@ -1,6 +1,6 @@
 // Materials, surface finishes and studio light, all generated in code.
 import {
-  BackSide, CanvasTexture, Color, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
+  AdditiveBlending, BackSide, CanvasTexture, Color, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, MultiplyBlending,
   PlaneGeometry, PMREMGenerator, RepeatWrapping, Scene, SphereGeometry, SRGBColorSpace, Vector2,
 } from "three";
 
@@ -75,6 +75,7 @@ export function finishes() {
     map.needsUpdate = true;
     return new MeshPhysicalMaterial({ color, metalness: 1, roughness, anisotropy: strength, anisotropyMap: map });
   };
+  const filter = (color) => new MeshBasicMaterial({ color, transparent: true, premultipliedAlpha: true, depthWrite: false, toneMapped: false, blending: MultiplyBlending });
   const m = {
     brushed,
     plate: new MeshPhysicalMaterial({ color: 0xc9c5be, metalness: 1, roughness: 0.36, map: maps.perlageTone, normalMap: maps.perlage, normalScale: new Vector2(0.9, 0.9), anisotropy: 0.75, anisotropyMap: maps.perlageBrush, envMapIntensity: 0.95 }),
@@ -87,7 +88,11 @@ export function finishes() {
     gold: metal(0xe0b566, 0.24),
     brass: metal(0xd2a75a, 0.32),
     blue: metal(0x17458c, 0.14),
-    ruby: new MeshPhysicalMaterial({ color: 0xa80f36, metalness: 0, roughness: 0.18, clearcoat: 0.35, clearcoatRoughness: 0.1, envMapIntensity: 0.5, emissive: 0x5c0016, emissiveIntensity: 0.45 }),
+    ruby: new MeshPhysicalMaterial({ color: 0x8a0a2a, metalness: 0, roughness: 0.12, clearcoat: 0.5, clearcoatRoughness: 0.05, emissive: 0x45000f, emissiveIntensity: 0.4 }),
+    // A jewel is clear: the stone filters the light coming back from its seat, and its
+    // polished surface adds reflections on top. Two passes, no refraction buffer needed.
+    stone: filter(0xc21238), stoneEdge: filter(0x8c0a26), stoneSink: filter(0xd42048),
+    gloss: new MeshPhysicalMaterial({ color: 0x000000, metalness: 0, roughness: 0.05, ior: 1.77, transparent: true, depthWrite: false, blending: AdditiveBlending }),
     ink: new MeshStandardMaterial({ color: 0x211c15, roughness: 0.6, metalness: 0 }),
     enamel: new MeshPhysicalMaterial({ color: 0xeceae6, roughness: 0.35, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.2 }),
     spring: metal(0x2b6cc0, 0.28),
