@@ -127,4 +127,23 @@ describe('validation report', () => {
     expect(await listOpenReviewFlags(t.d1)).toEqual([]);
     expect(t.raw.prepare(`SELECT COUNT(*) AS n FROM price_snapshots_countable WHERE run_id = ?`).get(r2)).toEqual({ n: 1 });
   });
+
+  it('takes the same few queries however many snapshots the run has', async () => {
+    const ids = Array.from({ length: 300 }, (_, i) => i + 100);
+    for (const id of ids) t.raw.exec(`INSERT INTO watch_references (id, brand_id, slug, ref_code) VALUES (${id}, 1, 'omega/r${id}', 'R${id}')`);
+    const r1 = await startCaptureRun(t.d1, 'cron');
+    for (const id of ids) await snap(r1, { reference_id: id, source: 'retailer:www.bucherer.com' });
+    const r2 = await startCaptureRun(t.d1, 'cron');
+    for (const id of ids) await snap(r2, { reference_id: id, source: 'retailer:www.bucherer.com', amount_minor: 130_000 });
+    let calls = 0;
+    const counted = {
+      prepare: (sql: string) => (calls++, t.d1.prepare(sql)),
+      batch: (s: D1PreparedStatement[]) => (calls++, t.d1.batch(s)),
+    } as unknown as D1Database;
+    const r = await storeRunReport(counted, r2, ids.map((id) => cell(id, 'CH', 'omega')));
+    expect(r.changes).toHaveLength(300);
+    expect(r.outliers).toHaveLength(600);
+    expect(await listOpenReviewFlags(t.d1)).toHaveLength(600);
+    expect(calls).toBeLessThan(10);
+  });
 });

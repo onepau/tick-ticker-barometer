@@ -147,4 +147,50 @@ describe('PoliteFetcher', () => {
     expect((await f.get('https://a.example/gone')).status).toBe('not_found');
     expect((await f.get('http://a.example/p')).status).toBe('error');
   });
+
+  const to = (location: string) => () => new Response('', { status: 302, headers: { location } });
+
+  it.each([429, 500, 503])('robots.txt answering %i closes the domain for now, not for good', async (status) => {
+    const h = harness({ 'https://a.example/robots.txt': () => new Response('', { status }), 'https://a.example/p': ok() });
+    const f = new PoliteFetcher({ fetch: h.fetchFn, sleep: h.sleep, now: h.now });
+    expect(await f.get('https://a.example/p')).toMatchObject({ status: 'robots_unavailable' });
+    expect(h.calls).toHaveLength(1);
+  });
+
+  it('robots.txt that cannot be reached closes the domain for now', async () => {
+    const h = harness({ 'https://a.example/robots.txt': () => { throw new Error('network down'); } });
+    const f = new PoliteFetcher({ fetch: h.fetchFn, sleep: h.sleep, now: h.now });
+    expect(await f.get('https://a.example/p')).toMatchObject({ status: 'robots_unavailable', message: expect.stringMatching(/network down/) });
+  });
+
+  it('follows a redirect as a paced, counted request', async () => {
+    const h = harness({ 'https://a.example/robots.txt': ok(''), 'https://a.example/en-ch/p': to('/en-ch/q'), 'https://a.example/en-ch/q': ok('landed') });
+    const f = new PoliteFetcher({ fetch: h.fetchFn, sleep: h.sleep, now: h.now });
+    expect(await f.get('https://a.example/en-ch/p')).toMatchObject({ status: 'ok', html: 'landed', finalUrl: 'https://a.example/en-ch/q' });
+    expect(f.requestsMade).toBe(3);
+    expect(h.calls[2]!.at - h.calls[1]!.at).toBeGreaterThanOrEqual(3000);
+  });
+
+  it('does not follow a redirect to another market', async () => {
+    const h = harness({ 'https://a.example/robots.txt': ok(''), 'https://a.example/en-ch/p': to('https://a.example/en-gb/p'), 'https://a.example/en-gb/p': ok() });
+    const f = new PoliteFetcher({ fetch: h.fetchFn, sleep: h.sleep, now: h.now });
+    expect(await f.get('https://a.example/en-ch/p')).toEqual({ status: 'error', message: 'redirected to another market (/en-ch/ to /en-gb/); not followed' });
+    expect(h.calls.some((c) => c.url.includes('/en-gb/'))).toBe(false);
+  });
+
+  it('stops at a redirect loop, a long chain and the request budget', async () => {
+    const h = harness({
+      'https://a.example/robots.txt': ok(''),
+      'https://a.example/loop': to('/loop'),
+      'https://a.example/1': to('/2'), 'https://a.example/2': to('/3'), 'https://a.example/3': to('/4'), 'https://a.example/4': to('/5'), 'https://a.example/5': ok(),
+    });
+    const opts = { fetch: h.fetchFn, sleep: h.sleep, now: h.now };
+    const f = new PoliteFetcher(opts);
+    expect(await f.get('https://a.example/loop')).toMatchObject({ status: 'error', message: 'redirect loop at /loop' });
+    expect(f.requestsMade).toBe(2);
+    expect(await f.get('https://a.example/1')).toMatchObject({ status: 'error', message: 'more than 3 redirects' });
+    const small = new PoliteFetcher({ ...opts, maxRequests: 3 });
+    expect((await small.get('https://a.example/1')).status).toBe('budget');
+    expect(small.requestsMade).toBe(3);
+  });
 });

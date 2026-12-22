@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getCaptureRun } from '@baromontres/shared';
+import { getCaptureRun, getRunReport } from '@baromontres/shared';
 import { periodFor } from '../src/calendar.ts';
 import { runCapture } from '../src/run.ts';
 import { fakeR2, fixtureNet, seededDb } from './helpers.ts';
@@ -28,11 +28,12 @@ describe('periodFor: the capture calendar', () => {
     expect(at('2027-01-01T00:00:00Z')).toBe('2027-01-01T00:00:00.000Z');
   });
 
-  it('daily from 1 to 20 January: each day is its own period', () => {
-    expect(at('2027-01-02T00:05:00Z')).toBe('2027-01-02T00:00:00.000Z');
-    expect(at('2027-01-02T23:55:00Z')).toBe('2027-01-02T00:00:00.000Z');
-    expect(at('2027-01-10T12:00:00Z')).toBe('2027-01-10T00:00:00.000Z');
-    expect(at('2027-01-20T23:59:59Z')).toBe('2027-01-20T00:00:00.000Z');
+  it('1 to 20 January: a period every two days, each open until the next', () => {
+    const starts = new Set(Array.from({ length: 20 }, (_, i) => at(`2027-01-${String(i + 1).padStart(2, '0')}T12:00:00Z`)));
+    expect([...starts].map((s) => Number(s!.slice(8, 10)))).toEqual([1, 3, 5, 7, 9, 11, 13, 15, 17, 19]);
+    expect(at('2027-01-02T23:55:00Z')).toBe('2027-01-01T00:00:00.000Z');
+    expect(at('2027-01-03T00:00:00Z')).toBe('2027-01-03T00:00:00.000Z');
+    expect(at('2027-01-20T23:59:59Z')).toBe('2027-01-19T00:00:00.000Z');
   });
 
   it('20 to 21 January: back to monthly, so nothing is open', () => {
@@ -70,12 +71,21 @@ describe('cron run per capture period', () => {
     expect(t.raw.prepare(`SELECT COUNT(*) AS n FROM capture_runs`).get()).toEqual({ n: 1 });
   });
 
+  it('closes a stale run, with its report, once its period is over and nothing follows', async () => {
+    const t = seededDb();
+    const jan19 = await cron(t, '2027-01-19T00:05:00Z', 2);
+    expect(jan19.finished).toBe(false);
+    expect(await cron(t, '2027-01-21T00:05:00Z')).toMatchObject({ runId: 0, attempted: 0, requests: 0 });
+    expect((await getCaptureRun(t.d1, jan19.runId))!.finished_at).not.toBeNull();
+    expect((await getRunReport(t.d1, jan19.runId))!.coverage.by_status).toEqual({ unavailable: 1, not_attempted: 2 });
+  });
+
   it('closes a stale run when a new period starts, then starts a new one', async () => {
     const t = seededDb();
     const jan5 = await cron(t, '2027-01-05T00:05:00Z', 1);
     expect(jan5.finished).toBe(false);
-    const jan6 = await cron(t, '2027-01-06T00:05:00Z');
-    expect(jan6.runId).not.toBe(jan5.runId);
+    const jan7 = await cron(t, '2027-01-07T00:05:00Z');
+    expect(jan7.runId).not.toBe(jan5.runId);
     const old = (await getCaptureRun(t.d1, jan5.runId))!;
     expect(old.finished_at).not.toBeNull();
     expect(JSON.parse(old.counts!)).toMatchObject({ closed_unfinished: 1 });

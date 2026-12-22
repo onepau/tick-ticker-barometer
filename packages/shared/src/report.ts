@@ -161,20 +161,39 @@ export async function buildRunReport(
   const outliers: ReportOutlier[] = [];
   const ident = (s: SnapRow) => ({ snapshot_id: s.id, reference: s.slug, market: s.market_code, source: s.source });
 
+  // Read in two queries, not one or two per snapshot: a run has over 800 snapshots, and
+  // Workers Free allows 1,000 calls to D1 and R2 per invocation.
+  const { results: prevRows } = await db
+    .prepare(
+      `SELECT s.id AS snapshot_id, p.amount_minor, p.currency, p.captured_at
+         FROM price_snapshots s
+         JOIN price_snapshots p ON p.id = (
+                SELECT MAX(x.id) FROM price_snapshots x
+                 WHERE x.reference_id = s.reference_id AND x.market_code = s.market_code
+                   AND x.status = 'ok' AND x.id < s.id
+                   AND COALESCE(x.source, '') = COALESCE(s.source, ''))
+        WHERE s.run_id = ? AND s.status = 'ok'`,
+    )
+    .bind(runId)
+    .all<{ snapshot_id: number; amount_minor: number; currency: string; captured_at: string }>();
+  const previous = new Map(prevRows.map((p) => [p.snapshot_id, p]));
+  // References with an 'ok' manual capture from the brand's own site.
+  const { results: manualRows } = await db
+    .prepare(
+      `SELECT DISTINCT reference_id FROM price_snapshots
+        WHERE method = 'manual' AND source GLOB 'brand:*' AND status = 'ok'
+          AND reference_id IN (SELECT reference_id FROM price_snapshots WHERE run_id = ? AND source GLOB 'retailer:*')`,
+    )
+    .bind(runId)
+    .all<{ reference_id: number }>();
+  const confirmed = new Set(manualRows.map((m) => m.reference_id));
+
   for (const s of snaps) {
     if (s.currency !== s.mcur) {
       outliers.push({ kind: "currency_mismatch", ...ident(s), detail: `snapshot is in ${s.currency}, the ${s.market_code} market is in ${s.mcur}` });
     }
     if (s.status !== "ok" || s.amount_minor === null) continue;
-    const prev = await db
-      .prepare(
-        `SELECT amount_minor, currency, captured_at FROM price_snapshots
-          WHERE reference_id = ? AND market_code = ? AND status = 'ok' AND id < ?
-            AND COALESCE(source, '') = COALESCE(?, '')
-          ORDER BY id DESC LIMIT 1`,
-      )
-      .bind(s.reference_id, s.market_code, s.id, s.source)
-      .first<{ amount_minor: number; currency: string; captured_at: string }>();
+    const prev = previous.get(s.id);
     if (prev) {
       if (prev.currency !== s.currency) {
         outliers.push({ kind: "currency_mismatch", ...ident(s), detail: `currency changed from ${prev.currency} to ${s.currency} since the previous capture` });
@@ -189,14 +208,7 @@ export async function buildRunReport(
       }
     }
     if (s.source?.startsWith("retailer:")) {
-      const manual = await db
-        .prepare(
-          `SELECT 1 AS ok FROM price_snapshots
-            WHERE reference_id = ? AND method = 'manual' AND source GLOB 'brand:*' AND status = 'ok' LIMIT 1`,
-        )
-        .bind(s.reference_id)
-        .first<{ ok: number }>();
-      if (!manual) {
+      if (!confirmed.has(s.reference_id)) {
         outliers.push({ kind: "retailer_unconfirmed", ...ident(s), detail: "retailer price, no manual capture from the brand's own site yet" });
       }
     }
@@ -229,19 +241,17 @@ export async function storeRunReport(
   now: Date = new Date(),
 ): Promise<RunReport> {
   const report = await buildRunReport(db, runId, cells, problems, now);
-  await db
-    .prepare(`INSERT OR REPLACE INTO run_reports (run_id, created_at, report) VALUES (?, ?, ?)`)
-    .bind(runId, report.generated_at, JSON.stringify(report))
-    .run();
-  for (const o of report.outliers) {
-    await db
-      .prepare(
-        `INSERT OR IGNORE INTO price_review_flags (snapshot_id, run_id, kind, detail, created_at)
-         VALUES (?, ?, ?, ?, ?)`,
-      )
-      .bind(o.snapshot_id, runId, o.kind, o.detail, report.generated_at)
-      .run();
-  }
+  // One transaction: a stored report always has its flags.
+  const flag = db.prepare(
+    `INSERT OR IGNORE INTO price_review_flags (snapshot_id, run_id, kind, detail, created_at)
+     VALUES (?, ?, ?, ?, ?)`,
+  );
+  await db.batch([
+    db
+      .prepare(`INSERT OR REPLACE INTO run_reports (run_id, created_at, report) VALUES (?, ?, ?)`)
+      .bind(runId, report.generated_at, JSON.stringify(report)),
+    ...report.outliers.map((o) => flag.bind(o.snapshot_id, runId, o.kind, o.detail, report.generated_at)),
+  ]);
   return report;
 }
 

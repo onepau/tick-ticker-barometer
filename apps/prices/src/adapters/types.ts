@@ -46,6 +46,11 @@ export interface Adapter {
   kind: "brand" | "retailer";
   /** Brands this adapter may be used for (retailers), or the brand itself. */
   brands: string[];
+  /**
+   * Set when scheduled runs leave the site out, with the reason. POST /api/run still
+   * tries it, to see whether the site has changed; prices come from the bookmarklet.
+   */
+  notScheduled?: string;
   parse(
     html: string,
     ref: AdapterReference,

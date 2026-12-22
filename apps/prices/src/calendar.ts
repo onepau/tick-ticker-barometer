@@ -7,19 +7,23 @@
 //
 //   - Monthly: the 1st of every month. Open for 3 days, as spare time for rate limits.
 //   - Extra dates: the days in EXTRA_RUNS. Same 3 days, cut short by the next period.
-//   - Daily ranges: every day in DAILY_RANGES. Open for that day only; a run left
-//     unfinished is closed when the next day starts.
+//   - Repeated runs: one every N days in REPEAT_RANGES, open until the next one; a
+//     run left unfinished is closed when the next period starts.
 //
-// To add a capture date, add it to EXTRA_RUNS (one day) or DAILY_RANGES (a stretch
+// To add a capture date, add it to EXTRA_RUNS (one day) or REPEAT_RANGES (a stretch
 // of days), run `pnpm test`, and redeploy the price Worker. See
 // docs/runbooks/price-capture.md.
 
 /** Extra single-day runs, UTC dates (YYYY-MM-DD). 29 December 2026 is the second December run. */
 export const EXTRA_RUNS: readonly string[] = ["2026-12-29"];
 
-/** Daily runs, inclusive UTC date ranges. 1 to 20 January 2027 dates the January price increases. */
-export const DAILY_RANGES: readonly (readonly [from: string, to: string])[] = [
-  ["2027-01-01", "2027-01-20"],
+/**
+ * One run every `everyDays` days, inclusive UTC date ranges. 1 to 20 January 2027 dates
+ * the January price increases to within two days. A run of about 800 pages takes some
+ * 14 hours, too close to a single day once a site or a daily limit holds it up.
+ */
+export const REPEAT_RANGES: readonly (readonly [from: string, to: string, everyDays: number])[] = [
+  ["2027-01-01", "2027-01-20", 2],
 ];
 
 const DAY_MS = 86_400_000;
@@ -38,9 +42,10 @@ function candidates(now: Date): Candidate[] {
   const m = now.getUTCMonth();
   const out: Candidate[] = [{ start: Date.UTC(y, m, 1), days: SPAN_DAYS }];
   for (const d of EXTRA_RUNS) out.push({ start: utcDay(d), days: SPAN_DAYS });
-  for (const [from, to] of DAILY_RANGES) {
-    for (let t = utcDay(from); t <= utcDay(to); t += DAY_MS)
-      out.push({ start: t, days: 1 });
+  for (const [from, to, every] of REPEAT_RANGES) {
+    const end = utcDay(to) + DAY_MS;
+    for (let t = utcDay(from); t < end; t += every * DAY_MS)
+      out.push({ start: t, days: Math.min(every, (end - t) / DAY_MS) });
   }
   return out;
 }
@@ -48,7 +53,7 @@ function candidates(now: Date): Candidate[] {
 /**
  * The start (ISO instant) of the capture period `now` falls in, or null when no
  * period is open. The latest start at or before `now` wins, so a later period
- * (the daily January runs, 29 December) closes the one before it.
+ * (the January runs, 29 December) closes the one before it.
  */
 export function periodFor(now: Date): string | null {
   const t = now.getTime();

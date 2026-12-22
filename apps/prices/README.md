@@ -6,9 +6,11 @@ Captures official list prices for the tracked references in four markets (CH, FR
 
 | Source                                                                                     | How                                                      | Stored as                                          |
 | ------------------------------------------------------------------------------------------ | -------------------------------------------------------- | -------------------------------------------------- |
-| Brand site that allows it (Cartier, Breitling, Longines, Tissot, Rado, Omega CH, Oris, Grand Seiko)                            | Cron fetches the product page with plain `fetch` | `method = 'fetch'`, `source = 'brand:<domain>'`    |
+| Brand site that allows it (Cartier, Breitling, Longines, Tissot, Rado, Oris, Grand Seiko and others in `src/adapters`) | Cron fetches the product page with plain `fetch` | `method = 'fetch'`, `source = 'brand:<domain>'`    |
 | Authorised retailer (Bucherer CH, FR, US; Watches of Switzerland UK) for Rolex and Panerai | Same cron                                                | `method = 'fetch'`, `source = 'retailer:<domain>'` |
-| Rolex and Panerai brand sites                                                              | Paul's bookmarklet, on a page he opened himself          | `method = 'manual'`, `source = 'brand:<domain>'`   |
+| Rolex, Panerai and Omega brand sites                                                       | Paul's bookmarklet, on a page he opened himself          | `method = 'manual'`, `source = 'brand:<domain>'`   |
+
+Omega has an adapter but is left out of scheduled runs (`notScheduled`): the site redirects by the visitor's location, so all 20 pages failed from the Worker on 1 December 2026, and the redirect is not worked around. `POST /api/run?brands=omega&markets=CH&limit=1` still tries a page, to see whether that has changed.
 
 A retailer price only **counts** once the same reference has an `ok` manual capture from the brand's own site: that is the check that the reference is still in the brand's catalogue. Query `price_snapshots_countable` (migration 0008) rather than `price_snapshots` for anything published. `GET /api/report` lists retailer prices still waiting for a brand capture.
 
@@ -20,6 +22,8 @@ Evidence goes to the R2 bucket `tick-ticker-price-evidence` under `runs/<run>/<b
 - `robots.txt` is read once per domain per invocation and obeyed, including `Crawl-delay`; the result is recorded in `price_sources.robots_ok` and `robots_rules`.
 - One request at a time per domain, at least 3 s apart (never less, whatever `MIN_DELAY_MS` says).
 - 429 and 5xx: back off (honouring `Retry-After`) up to two retries, never waiting more than 2 minutes; a page still refused waits for the next invocation.
+- `robots.txt` answering 429 or 5xx, or not at all: nothing is fetched from that domain in this invocation; its pages wait for the next one.
+- Redirects: followed one paced, counted request at a time, at most 3. A redirect to another market (`/en-ch/` to `/en-gb/`) is not followed; the page is recorded as an error.
 - 403: never retried; the domain is left alone for the rest of the invocation.
 
 ## Schedule
@@ -30,13 +34,13 @@ One cron trigger, `*/5 * * * *` (the Free plan allows five per account, shared w
 | ----------------------- | ---------------------------- | ------------------------------- |
 | Monthly                 | the 1st of every month       | 3 days (spare time for limits)  |
 | Second December run     | 29 December 2026             | until 31 December               |
-| Daily January runs      | 1 to 20 January 2027         | that day only                   |
+| January runs            | every 2 days, 1 to 20 January 2027 | 2 days                    |
 
-The 1 December 2026 run is the baseline (due by 15 December). A period gets one run: each firing resumes the period's open run, skipping pages already captured, and does nothing once it has finished. A run left unfinished is closed when the next period starts. Outside every period a firing exits at once, with no D1 query. Add a date in `EXTRA_RUNS` or `DAILY_RANGES` in `src/calendar.ts` (see `docs/runbooks/price-capture.md`).
+The 1 December 2026 run is the baseline (due by 15 December). A period gets one run: each firing resumes the period's open run, skipping pages already captured, and does nothing once it has finished. A run left unfinished is closed, with its report, once its period is over. Outside every period a firing makes one small D1 query and exits. Add a date in `EXTRA_RUNS` or `REPEAT_RANGES` in `src/calendar.ts` (see `docs/runbooks/price-capture.md`).
 
-Each working firing handles one domain, rotating (`MAX_HOSTS_PER_INVOCATION`), with at most `MAX_REQUESTS_PER_INVOCATION` requests (6, robots.txt included) within `INVOCATION_BUDGET_MS` (2 minutes). 561 pages need about 115 firings (5 pages each), so a run takes about 10 hours at one firing per 5 minutes; a day has 288 firings, so a daily run has 2.5 times the firings it needs. Requests to one domain stay at least 3 s apart.
+Each working firing handles one domain, rotating (`MAX_HOSTS_PER_INVOCATION`), with at most `MAX_REQUESTS_PER_INVOCATION` requests (6, robots.txt included) within `INVOCATION_BUDGET_MS` (2 minutes). About 790 pages (December 2026) need about 160 firings (5 pages each), so a run takes about 14 hours at one firing per 5 minutes; a two-day period has 576 firings, over 3 times what it needs. Requests to one domain stay at least 3 s apart.
 
-Workers Free sizing per day of a daily run: 288 firings (100,000 requests a day allowed), about 690 outgoing requests (50 per invocation allowed), about 1.2 million D1 rows read (5 million allowed) and roughly 5,000 rows written (100,000 allowed). The page-to-capture query reads the run's snapshots once (`NOT IN`), not once per URL.
+Workers Free sizing per run: about 160 working firings (100,000 requests a day allowed), about 950 outgoing requests (50 per invocation allowed), an estimated 2 million D1 rows read (5 million a day allowed, shared by the whole account) and roughly 7,000 rows written (100,000 allowed). The page-to-capture query reads the run's snapshots once (`NOT IN`), not once per URL.
 
 Pages whose host has no adapter are left out of a run (`ADAPTER_BY_HOST` in `scripts/references-sql.ts` marks them `adapter pending` when the seed is built). All eight sources now have one; Bell & Ross and Montblanc are out (blocked), and Rolex, Tudor and other blocked brands are not fetched.
 
@@ -132,7 +136,7 @@ Tax wording: Cartier, Breitling and the retailers print it; Longines, Tissot, Ra
 
 ## Validation report
 
-When a run finishes (a manual run at once, a cron run when nothing is left), the Worker builds a report, stores it in `run_reports` and serves it on `GET /api/report` (`Bearer RUN_TOKEN`; `?run=ID` for an older run).
+When a run finishes (a manual run at once, a cron run when nothing is left or its period is over), the Worker builds a report, stores it in `run_reports` and serves it on `GET /api/report` (`Bearer RUN_TOKEN`; `?run=ID` for an older run). A cron run is marked finished only once its report and flags are stored; if that fails, the next firing tries again.
 
 - **Coverage**: reference × market cells of the run's scope with an `ok` snapshot, as a share, overall and by brand and market, with the other statuses counted (`price_on_request`, `unavailable`, `error`, `not_attempted`).
 - **Changes**: each cell whose `ok` price differs from its previous `ok` price (same cell, same source), with the percentage change, largest first.

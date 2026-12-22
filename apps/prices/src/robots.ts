@@ -10,6 +10,8 @@ export interface RobotsRules {
   crawlDelaySec: number | null;
   /** Set when robots.txt could not be read in a way that allows crawling. */
   blockedReason?: string;
+  /** blockedReason may clear by itself (429, 5xx, network error): try again later. */
+  temporary?: boolean;
 }
 
 export const ALLOW_ALL: RobotsRules = {
