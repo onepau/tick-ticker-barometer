@@ -136,6 +136,7 @@
         --label: "Archivo", Arial, sans-serif;
         --maxw: 720px;
         --gutter: 28px;
+        --notice: 0px; /* height of the open cookie notice, set by the script below the footer */
       }
       * {
         box-sizing: border-box;
@@ -153,6 +154,7 @@
         line-height: 1.6;
         -webkit-font-smoothing: antialiased;
         min-height: 100vh;
+        padding-bottom: var(--notice); /* so the end of the page can scroll clear of it */
         display: flex;
         flex-direction: column;
         overflow-x: hidden;
@@ -511,8 +513,11 @@
         text-underline-offset: 3px;
       }
       html.mv .mv-links {
+        /* The links sit above the cookie notice while it is open, with wheels to fit. */
+        --foot: max(40px, var(--notice) + 12px);
+        --wheel: min(34vw, 15svh, (100svh - 14px - var(--foot)) / 5 - 6px);
         position: absolute;
-        inset: 14px var(--gutter) 40px;
+        inset: 14px var(--gutter) var(--foot);
         display: grid;
         grid-template-rows: repeat(5, minmax(0, 1fr));
         gap: 0;
@@ -525,14 +530,14 @@
       }
       html.mv .mv-links a {
         display: grid;
-        grid-template-columns: min(34vw, 15svh) minmax(0, 1fr);
+        grid-template-columns: var(--wheel) minmax(0, 1fr);
         align-items: center;
         gap: 20px;
         color: var(--ink);
         border-radius: 6px;
       }
       html.mv .mv-links a:nth-child(even) {
-        grid-template-columns: minmax(0, 1fr) min(34vw, 15svh);
+        grid-template-columns: minmax(0, 1fr) var(--wheel);
         text-align: right;
       }
       html.mv .mv-links a:nth-child(even) .mv-wheel {
@@ -979,6 +984,18 @@
         <button type="button" class="linkbtn" data-tt-consent>Cookie settings</button>
       </div>
     </footer>
+    <script>
+      // Tell the styles how much of the screen the cookie notice (/consent.js) takes up.
+      new MutationObserver(function (_, seen) {
+        var notice = document.querySelector('body > [aria-label="Cookie choices"]');
+        if (!notice) return;
+        seen.disconnect();
+        new ResizeObserver(function () {
+          var up = notice.offsetHeight; // 0 once a choice hides it
+          document.documentElement.style.setProperty("--notice", (up && up + 16) + "px");
+        }).observe(notice);
+      }).observe(document.body, { childList: true });
+    </script>
     <script>
       // Fetch the movement once the page itself is done; until then the still picture shows.
       (function (d) {

@@ -28,13 +28,16 @@ export async function start(track) {
   const movement = await createMovementGently(canvas, { dpr: ratio, shadow: phone ? 1024 : 2048 });
 
   let w = 0, h = 0, slots = [];
-  const measure = () => {
-    w = pin.clientWidth; h = pin.clientHeight;
+  const place = () => {
     const o = pin.getBoundingClientRect();
     slots = links.map((a) => {
       const b = a.querySelector(".mv-wheel").getBoundingClientRect();
       return { x: b.left - o.left + b.width / 2, y: b.top - o.top + b.height / 2, r: b.width / 2 };
     });
+  };
+  const measure = () => {
+    w = pin.clientWidth; h = pin.clientHeight;
+    place();
     movement.resize(w, h, ratio);
   };
 
@@ -92,6 +95,7 @@ export async function start(track) {
   new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; update(); }).observe(pin);
   document.addEventListener("visibilitychange", update);
   new ResizeObserver(measure).observe(pin);
+  new ResizeObserver(place).observe(nav); // the links move when the cookie notice opens or closes
   document.fonts?.ready.then(measure);
   if (matchMedia("(pointer: fine)").matches)
     pin.addEventListener("pointermove", (e) => { aimX = (e.clientX / w - 0.5) * 0.16; aimY = (e.clientY / h - 0.5) * 0.12; }, { passive: true });

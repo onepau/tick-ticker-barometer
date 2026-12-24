@@ -25,6 +25,13 @@ describe("hub home page", () => {
     expect(html).toMatch(/html\.mv \.mv-hint \{[^}]*pointer-events: none;/);
     expect(html).toMatch(/html\.mv \.mv-hint > \* \{[^}]*pointer-events: auto;/);
   });
+  it("keeps the site links clear of the cookie notice", () => {
+    const label = readFileSync(new URL("../public/consent.js", import.meta.url), "utf8").match(/"aria-label", "(Cookie [^"]+)"/)[1];
+    expect(html).toContain(`[aria-label="${label}"]`);
+    expect(html).toContain("--foot: max(40px, var(--notice) + 12px);");
+    expect(html).toContain("inset: 14px var(--gutter) var(--foot);");
+    expect(html).toContain("padding-bottom: var(--notice);");
+  });
   it("keeps consent before analytics, the canonical URL, the structured data and the text", () => {
     expect(html.indexOf('src="/consent.js"')).toBeGreaterThan(0);
     expect(html.indexOf('src="/consent.js"')).toBeLessThan(html.indexOf("/analytics/gtag/js"));
