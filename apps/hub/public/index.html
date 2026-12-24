@@ -473,6 +473,10 @@
         font-family: var(--label);
         font-size: 12.5px;
         color: var(--ink-soft);
+        pointer-events: none; /* on a phone this strip lies over the last site link */
+      }
+      html.mv .mv-hint > * {
+        pointer-events: auto;
       }
       .mv-scroll {
         padding: 0;

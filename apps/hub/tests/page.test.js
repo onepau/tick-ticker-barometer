@@ -21,6 +21,10 @@ describe("hub home page", () => {
     const hiding = hidden.map((s) => s.trim()).filter((s) => /\.mv-links$|\.mv-links (a|b|\.(?!mv-wheel))/.test(s));
     expect(hiding).toEqual([]);
   });
+  it("lets taps through the scroll cue's strip, which covers the blog link on a phone", () => {
+    expect(html).toMatch(/html\.mv \.mv-hint \{[^}]*pointer-events: none;/);
+    expect(html).toMatch(/html\.mv \.mv-hint > \* \{[^}]*pointer-events: auto;/);
+  });
   it("keeps consent before analytics, the canonical URL, the structured data and the text", () => {
     expect(html.indexOf('src="/consent.js"')).toBeGreaterThan(0);
     expect(html.indexOf('src="/consent.js"')).toBeLessThan(html.indexOf("/analytics/gtag/js"));
