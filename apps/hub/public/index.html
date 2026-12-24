@@ -387,8 +387,7 @@
         font-size: 15px;
       }
       .mv-links .mv-wheel,
-      .mv-links small,
-      .mv-links .in-cards {
+      .mv-links small {
         display: none;
       }
       .mv-links a:focus-visible,
@@ -570,8 +569,7 @@
         position: relative;
       }
       html.mv.mv-off .mv-pin > canvas,
-      html.mv.mv-off .mv-scroll,
-      html.mv.mv-off .mv-links .in-cards {
+      html.mv.mv-off .mv-scroll {
         display: none;
       }
       html.mv.mv-off .mv-still {
@@ -581,7 +579,7 @@
         inset: auto 0 112px; /* just above "Straight to the sites" */
         display: flex;
         justify-content: center;
-        gap: 22px;
+        gap: 4px 22px;
         opacity: 1;
         pointer-events: auto;
       }
@@ -690,6 +688,7 @@
         }
         html.mv.mv-off .mv-links {
           left: calc(max(0px, 50vw - var(--maxw) / 2) + var(--gutter));
+          right: 54%; /* wrap before the watch */
           bottom: 116px;
           justify-content: flex-start;
         }
@@ -801,11 +800,11 @@
         />
       </picture>
       <nav class="mv-links" aria-label="Tick ticker sites">
-        <a class="in-cards" href="https://gphg.tick-ticker.com" rel="noopener"
+        <a href="https://gphg.tick-ticker.com" rel="noopener"
           ><span class="mv-wheel"></span
           ><span><b>GPHG Index</b><small>Who wins each prize</small></span></a
         >
-        <a class="in-cards" href="https://onlywatch.tick-ticker.com" rel="noopener"
+        <a href="https://onlywatch.tick-ticker.com" rel="noopener"
           ><span class="mv-wheel"></span
           ><span><b>Only Watch Index</b><small>Every lot since 2005</small></span></a
         >
@@ -817,7 +816,7 @@
           ><span class="mv-wheel"></span
           ><span><b>Watches on Social</b><small>The view from social media</small></span></a
         >
-        <a class="in-cards" href="https://blog.tick-ticker.com" rel="noopener"
+        <a href="https://blog.tick-ticker.com" rel="noopener"
           ><span class="mv-wheel"></span
           ><span><b>The Blog</b><small>Notes and analysis</small></span></a
         >
