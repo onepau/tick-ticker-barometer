@@ -97,7 +97,8 @@ export function anglesAt(seconds) {
     escapePinion: escapePinionA, escape: escapeA, minute: minuteA, hour: hourA,
     // The lever crosses while the balance passes its rest point (the start of each beat).
     lever: LEVER_SWING * side * (2 * step - 1),
-    balance: BALANCE_AMPLITUDE * Math.sin(Math.PI * BEATS_PER_SECOND * seconds),
+    // It turns against the lever, as its ruby pin sits on the side that faces the fork.
+    balance: -BALANCE_AMPLITUDE * Math.sin(Math.PI * BEATS_PER_SECOND * seconds),
     // Hands show the time itself. Zero is 12 o'clock.
     minuteHand: (-TAU * (t % 3600)) / 3600,
     hourHand: (-TAU * (t % 43200)) / 43200,
