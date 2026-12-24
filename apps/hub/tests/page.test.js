@@ -16,6 +16,11 @@ describe("hub home page", () => {
     expect(wheels).toHaveLength(LINK_WHEELS.length);
     expect(new Set(wheels)).toEqual(new Set(["gphg", "onlywatch", "prices", "social", "blog"].map((s) => `https://${s}.tick-ticker.com`)));
   });
+  it("shows all five site links in the still version too", () => {
+    const hidden = [...html.matchAll(/([^{}]*)\{[^{}]*display: none;[^{}]*\}/g)].flatMap((m) => m[1].split(","));
+    const hiding = hidden.map((s) => s.trim()).filter((s) => /\.mv-links$|\.mv-links (a|b|\.(?!mv-wheel))/.test(s));
+    expect(hiding).toEqual([]);
+  });
   it("keeps consent before analytics, the canonical URL, the structured data and the text", () => {
     expect(html.indexOf('src="/consent.js"')).toBeGreaterThan(0);
     expect(html.indexOf('src="/consent.js"')).toBeLessThan(html.indexOf("/analytics/gtag/js"));
