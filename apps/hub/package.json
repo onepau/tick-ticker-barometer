@@ -1,0 +1,20 @@
+{
+  "name": "@baromontres/hub",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "build": "node movement/build.mjs --check",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "build:movement": "node movement/build.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20241112.0",
+    "esbuild": "0.28.2",
+    "three": "0.187.0",
+    "vitest": "^3.2.6",
+    "wrangler": "^4"
+  }
+}

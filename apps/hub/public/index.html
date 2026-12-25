@@ -1,0 +1,1027 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Google Analytics 4, served first-party via Cloudflare's Google tag gateway: the
+         loader comes from /analytics on this origin, not googletagmanager.com. The config
+         lives in /ga4.js. Carried over from the retired barometer apex. -->
+    <!-- Cookie consent, shared by every tick-ticker host (canonical copy in the GPHG repo,
+         worker/src/assets/consent.js). Must stay first: Consent Mode's default has to be
+         queued before gtag('config') in /ga4.js, and Clarity reads its consent from the
+         stub this sets up. -->
+    <script src="/consent.js"></script>
+    <script async src="/analytics/gtag/js?id=G-9ZCDZDCE1P"></script>
+    <script defer src="/ga4.js"></script>
+    <!-- Microsoft Clarity -->
+    <script type="text/javascript">
+      (function (c, l, a, r, i, t, y) {
+        c[a] =
+          c[a] ||
+          function () {
+            (c[a].q = c[a].q || []).push(arguments);
+          };
+        t = l.createElement(r);
+        t.async = 1;
+        t.src = "https://www.clarity.ms/tag/" + i;
+        y = l.getElementsByTagName(r)[0];
+        y.parentNode.insertBefore(t, y);
+      })(window, document, "clarity", "script", "yocs1krkr4");
+    </script>
+    <!-- 3D movement: only with WebGL 2. Visitors who ask for less motion or data get the still
+         picture and a Play animation button (`mv-can`); nothing moves or loads until they press it. -->
+    <script>
+      (function (d) {
+        try {
+          var ask =
+            matchMedia("(prefers-reduced-motion: reduce)").matches ||
+            (navigator.connection && navigator.connection.saveData);
+          var gl = document.createElement("canvas").getContext("webgl2");
+          if (!gl) return;
+          var lose = gl.getExtension("WEBGL_lose_context");
+          if (lose) lose.loseContext();
+          d.classList.add(ask ? "mv-can" : "mv");
+        } catch (e) {}
+      })(document.documentElement);
+    </script>
+    <title>Tick ticker: GPHG odds, Only Watch results and watch data</title>
+    <meta
+      name="description"
+      content="Tick ticker follows the watch world: win-probability rankings for the Grand Prix d'Horlogerie de Genève, every Only Watch auction result, and long-form writing on the industry."
+    />
+
+    <link rel="canonical" href="https://tick-ticker.com/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Tick ticker" />
+    <meta property="og:title" content="Tick ticker: GPHG odds, Only Watch results and watch data" />
+    <meta
+      property="og:description"
+      content="Win-probability rankings for the Grand Prix d'Horlogerie de Genève, every Only Watch auction result, and long-form writing on the watch world."
+    />
+    <meta property="og:url" content="https://tick-ticker.com/" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:image" content="https://tick-ticker.com/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Tick ticker: the watch world, in data and words, beside an openworked mechanical watch" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- One publisher, one site family. The @ids are shared with the sub-sites'
+         JSON-LD (onlywatch. declares isPartOf https://tick-ticker.com/#website and
+         publisher https://tick-ticker.com/#organization), so the hosts resolve to one graph. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://tick-ticker.com/#organization",
+            "name": "Tick ticker",
+            "url": "https://tick-ticker.com/",
+            "logo": "https://tick-ticker.com/favicon.svg"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://tick-ticker.com/#website",
+            "name": "Tick ticker",
+            "url": "https://tick-ticker.com/",
+            "inLanguage": "en",
+            "publisher": { "@id": "https://tick-ticker.com/#organization" },
+            "hasPart": [
+              { "@type": "WebSite", "name": "GPHG Index", "url": "https://gphg.tick-ticker.com/" },
+              { "@type": "WebSite", "@id": "https://onlywatch.tick-ticker.com/#website", "name": "Only Watch Index", "url": "https://onlywatch.tick-ticker.com/" },
+              { "@type": "WebSite", "name": "Prices and brands", "url": "https://prices.tick-ticker.com/" },
+              { "@type": "Blog", "name": "The Blog", "url": "https://blog.tick-ticker.com/" },
+              { "@type": "WebSite", "name": "Watches on Social", "url": "https://social.tick-ticker.com/" }
+            ]
+          }
+        ]
+      }
+    </script>
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Fonts must not hold up the first view: text shows in a fallback until they arrive. -->
+    <link
+      rel="stylesheet"
+      media="print"
+      onload="this.media = 'all'"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Archivo:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&display=swap"
+    />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Archivo:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&display=swap" /></noscript>
+    <style>
+      /* Design system shared with gphg.tick-ticker.com: warm paper ground, blue ink
+         accent, Fraunces headings, IBM Plex Sans body, Archivo labels. Tokens mirror the
+         GPHG index's :root so the two sites read as one family.
+
+         Mobile-first: the base rules are the phone layout — one column, masthead, hero,
+         then the two cards stacked. The single @media(min-width:900px) block is purely
+         additive: it widens the container and lays the hero and the cards out as two
+         columns, so a large desktop uses its width without changing the mobile view. */
+      :root {
+        color-scheme: light;
+        --paper: #fcfbf8;
+        --paper-hi: #f3f0e7;
+        --paper-line: #e7e1d3;
+        --paper-line-strong: #d8cfb8;
+        --ink: #211c15;
+        --ink-soft: #6b6252;
+        --accent: #1b4f8c;
+        --accent-fill: #3b7dc4;
+        --accent-deep: #123a66;
+        --serif: "Fraunces", Georgia, serif;
+        --sans: "IBM Plex Sans", system-ui, sans-serif;
+        --label: "Archivo", Arial, sans-serif;
+        --maxw: 720px;
+        --gutter: 28px;
+        --notice: 0px; /* height of the open cookie notice, set by the script below the footer */
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+      }
+      body {
+        position: relative;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 16px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+        min-height: 100vh;
+        padding-bottom: var(--notice); /* so the end of the page can scroll clear of it */
+        display: flex;
+        flex-direction: column;
+        overflow-x: hidden;
+      }
+      /* A large, very faint dial bleeding off the top-right corner — texture that fills
+         the desktop void without competing with the content. Hidden on small screens. */
+      .backdrop {
+        display: none;
+        position: absolute;
+        top: -140px;
+        right: -160px;
+        width: 620px;
+        height: 620px;
+        color: var(--accent);
+        opacity: 0.05;
+        pointer-events: none;
+        z-index: 0;
+      }
+      .mast,
+      main,
+      footer {
+        position: relative;
+        z-index: 1;
+      }
+      h1,
+      h2 {
+        margin: 0;
+        font-family: var(--serif);
+        font-weight: 500;
+        letter-spacing: -0.01em;
+        text-wrap: balance;
+      }
+      a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+
+      .mast {
+        border-bottom: 1px solid var(--paper-line);
+        background: color-mix(in srgb, var(--paper) 88%, transparent);
+        backdrop-filter: blur(6px);
+      }
+      .mast-in {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        max-width: var(--maxw);
+        margin: 0 auto;
+        padding: 14px var(--gutter);
+      }
+      .brandmark {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .brandmark .logo {
+        width: 26px;
+        height: 26px;
+        flex: none;
+      }
+      .brandmark b {
+        font-family: var(--serif);
+        font-weight: 600;
+        font-size: 19px;
+        letter-spacing: -0.01em;
+        color: var(--ink);
+      }
+
+      main {
+        flex: 1 0 auto;
+        width: 100%;
+        max-width: var(--maxw);
+        margin: 0 auto;
+        padding: clamp(44px, 10vh, 96px) var(--gutter) 56px;
+      }
+      .hero h1 {
+        font-size: clamp(32px, 4.6vw, 54px);
+        line-height: 1.03;
+      }
+      .lede {
+        color: var(--ink-soft);
+        font-size: 17px;
+        line-height: 1.5;
+        max-width: 40ch;
+        margin: 18px 0 36px;
+      }
+
+      .cards {
+        display: grid;
+        gap: 16px;
+      }
+      a.card {
+        display: block;
+        background: #fff;
+        border: 1px solid var(--paper-line);
+        border-radius: 3px;
+        padding: 22px 24px;
+        color: var(--ink);
+        transition:
+          border-color 0.15s ease,
+          background 0.15s ease,
+          transform 0.15s ease;
+      }
+      a.card:hover {
+        border-color: var(--accent-fill);
+        background: var(--paper-hi);
+        transform: translateY(-2px);
+      }
+      .card-top {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        margin-bottom: 12px;
+      }
+      .motif {
+        width: 40px;
+        height: 26px;
+        flex: none;
+      }
+      .chip {
+        font-family: var(--label);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--ink-soft);
+      }
+      a.card .title {
+        font-family: var(--serif);
+        font-weight: 600;
+        font-size: 1.5rem;
+        margin: 0 0 6px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--ink);
+      }
+      a.card .title::after {
+        content: "→";
+        font-family: var(--sans);
+        color: var(--accent);
+        transition: transform 0.15s ease;
+      }
+      a.card:hover .title::after {
+        transform: translateX(3px);
+      }
+      a.card .desc {
+        color: var(--ink-soft);
+        font-size: 0.97rem;
+      }
+
+      footer {
+        flex-shrink: 0;
+        border-top: 1px solid var(--paper-line);
+        color: var(--ink-soft);
+        font-family: var(--label);
+        font-size: 12px;
+        letter-spacing: 0.03em;
+      }
+      footer a,
+      .linkbtn {
+        color: inherit;
+        text-decoration: underline;
+      }
+      .linkbtn {
+        font: inherit;
+        letter-spacing: inherit;
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+      }
+      footer .wrap {
+        max-width: var(--maxw);
+        margin: 0 auto;
+        padding: 20px var(--gutter);
+      }
+
+      /* Desktop: additive only. Widen the shared container and turn the main area into a
+         two-column editorial split — hero on the left, cards on the right. */
+      /* The living movement (movement/ in this app). Plain page first: the wrappers have no
+         box of their own, so the hero and the cards keep the layout below, with a still
+         picture of the watch. `html.mv` is set by the script in <head> only when the 3D
+         version can run; then the hero becomes a pinned stage that scrolling moves through. */
+      .mv-track,
+      .mv-pin,
+      .mv-pin > picture {
+        display: contents;
+      }
+      .mv-pin > canvas,
+      .mv-hint,
+      .mv-play {
+        display: none;
+      }
+      html.mv-can .mv-play {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 44px;
+        margin: 0 0 28px;
+        padding: 0 18px;
+        border: 1px solid var(--accent-fill);
+        border-radius: 4px;
+        background: none;
+        color: var(--accent);
+        font: 500 14px/1 var(--label);
+        cursor: pointer;
+      }
+      .mv-play svg {
+        width: 11px;
+        height: 12px;
+      }
+      .mv-play:hover {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      .mv-play:focus-visible {
+        outline: 2px solid var(--accent-fill);
+        outline-offset: 3px;
+      }
+      .mv-still {
+        display: block;
+        width: min(100%, 480px);
+        height: auto;
+        margin: 0 auto 36px;
+      }
+      .mv-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 22px;
+        margin: 0 0 28px;
+        font-size: 15px;
+      }
+      .mv-links .mv-wheel,
+      .mv-links small {
+        display: none;
+      }
+      .mv-links a:focus-visible,
+      .mv-hint a:focus-visible,
+      a.card:focus-visible {
+        outline: 2px solid var(--accent-fill);
+        outline-offset: 3px;
+      }
+      html.mv body {
+        overflow-x: clip;
+      }
+      html.mv .backdrop {
+        display: none;
+      }
+      html.mv main {
+        display: block;
+        max-width: none;
+        padding: 0;
+      }
+      html.mv .mv-track {
+        display: block;
+        height: 420vh;
+        height: 420svh;
+      }
+      html.mv .mv-pin {
+        display: block;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        height: 100svh;
+        overflow: hidden;
+      }
+      html.mv .mv-pin > canvas {
+        display: block;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        transition: opacity 0.5s ease;
+      }
+      html.mv .is-ready canvas {
+        opacity: 1;
+      }
+      /* Same place and size as the watch at rest in movement/journey.js. */
+      html.mv .mv-still {
+        --d: max(40svh, min(94vw, 52svh, 100svh - 394px));
+        position: absolute;
+        width: calc(var(--d) * 1.25);
+        max-width: none;
+        margin: 0;
+        left: 50%;
+        top: calc(100svh - 174px - var(--d) / 2);
+        transform: translate(-50%, -50%);
+        transition: opacity 0.4s ease 0.2s;
+      }
+      html.mv .is-ready .mv-still {
+        opacity: 0;
+      }
+      html.mv .hero {
+        position: relative;
+        z-index: 1;
+        max-width: var(--maxw);
+        margin: 0 auto;
+        padding: clamp(20px, 4.5svh, 48px) var(--gutter) 0;
+        pointer-events: none;
+      }
+      html.mv .lede {
+        margin: 12px 0 0;
+        font-size: 16px;
+      }
+      html.mv .mv-hint {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        position: absolute;
+        z-index: 1;
+        left: 0;
+        right: 0;
+        bottom: 72px; /* the header pushes the stage this much below the fold */
+        margin: 0;
+        font-family: var(--label);
+        font-size: 12.5px;
+        color: var(--ink-soft);
+        pointer-events: none; /* on a phone this strip lies over the last site link */
+      }
+      html.mv .mv-hint > * {
+        pointer-events: auto;
+      }
+      .mv-scroll {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--ink);
+        font: 500 12px/1 var(--label);
+        letter-spacing: 0.14em;
+        cursor: pointer;
+      }
+      .mv-scroll svg {
+        display: block;
+        width: 14px;
+        height: 34px;
+        margin: 8px auto 0;
+        color: var(--accent);
+        animation: mv-nudge 2.4s ease-in-out infinite;
+      }
+      .mv-scroll:hover {
+        color: var(--accent);
+      }
+      .mv-scroll:focus-visible {
+        outline: 2px solid var(--accent-fill);
+        outline-offset: 6px;
+      }
+      @keyframes mv-nudge {
+        0%, 60%, 100% { transform: none; }
+        30% { transform: translateY(6px); }
+      }
+      .mv-hint a {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      html.mv .mv-links {
+        /* The links sit above the cookie notice while it is open, with wheels to fit. */
+        --foot: max(40px, var(--notice) + 12px);
+        --wheel: min(34vw, 15svh, (100svh - 14px - var(--foot)) / 5 - 6px);
+        position: absolute;
+        inset: 14px var(--gutter) var(--foot);
+        display: grid;
+        grid-template-rows: repeat(5, minmax(0, 1fr));
+        gap: 0;
+        margin: 0;
+        opacity: 0;
+        pointer-events: none;
+      }
+      html.mv .mv-links.is-live {
+        pointer-events: auto;
+      }
+      html.mv .mv-links a {
+        display: grid;
+        grid-template-columns: var(--wheel) minmax(0, 1fr);
+        align-items: center;
+        gap: 20px;
+        color: var(--ink);
+        border-radius: 6px;
+      }
+      html.mv .mv-links a:nth-child(even) {
+        grid-template-columns: minmax(0, 1fr) var(--wheel);
+        text-align: right;
+      }
+      html.mv .mv-links a:nth-child(even) .mv-wheel {
+        order: 2;
+      }
+      html.mv .mv-links .mv-wheel {
+        display: block;
+        aspect-ratio: 1;
+      }
+      html.mv .mv-links b {
+        display: block;
+        font-family: var(--serif);
+        font-weight: 600;
+        font-size: 20px;
+        line-height: 1.2;
+        text-decoration: underline;
+        text-decoration-color: transparent;
+        text-underline-offset: 4px;
+        transition: text-decoration-color 0.15s ease;
+      }
+      html.mv .mv-links a:hover b {
+        color: var(--accent);
+        text-decoration-color: currentColor;
+      }
+      html.mv .mv-links small {
+        display: block;
+        margin-top: 3px;
+        font-size: 14px;
+        line-height: 1.4;
+        color: var(--ink-soft);
+      }
+      /* The 3D version failed after the page was laid out for it (`mv-off`). Keep the first
+         screen exactly where it is, with the still, and drop the scrolling stage below it. */
+      html.mv.mv-off .mv-track {
+        height: auto;
+      }
+      html.mv.mv-off .mv-pin {
+        position: relative;
+      }
+      html.mv.mv-off .mv-pin > canvas,
+      html.mv.mv-off .mv-scroll {
+        display: none;
+      }
+      html.mv.mv-off .mv-still {
+        opacity: 1;
+      }
+      html.mv.mv-off .mv-links {
+        inset: auto 0 112px; /* just above "Straight to the sites" */
+        display: flex;
+        justify-content: center;
+        gap: 4px 22px;
+        opacity: 1;
+        pointer-events: auto;
+      }
+      html.mv.mv-off .mv-links a {
+        display: block;
+        text-align: center;
+        padding: 0;
+      }
+      html.mv.mv-off .mv-links .mv-wheel,
+      html.mv.mv-off .mv-links small {
+        display: none;
+      }
+      html.mv.mv-off .mv-links b {
+        margin: 0;
+        font: 500 14px/1.4 var(--label);
+        color: var(--accent);
+      }
+      html.mv .cards {
+        max-width: var(--maxw);
+        margin: 0 auto;
+        padding: 56px var(--gutter) 72px;
+        scroll-margin-top: 0;
+      }
+
+      @media (min-width: 900px) {
+        :root {
+          --maxw: 1080px;
+          --gutter: 40px;
+        }
+        .backdrop {
+          display: block;
+        }
+        main {
+          display: grid;
+          grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+          gap: 64px;
+          align-items: center;
+          padding-top: clamp(72px, 15vh, 168px);
+          padding-bottom: 96px;
+        }
+        .hero {
+          align-self: center;
+        }
+        .lede {
+          margin-bottom: 0;
+          font-size: 18px;
+        }
+        html.mv-can .mv-play {
+          margin: 24px 0 0;
+        }
+        /* Still version: hero, watch and links on the left, cards on the right. */
+        main {
+          row-gap: 28px;
+          padding-top: 64px;
+        }
+        .hero,
+        .mv-still,
+        .mv-links {
+          grid-column: 1;
+        }
+        .mv-still {
+          margin: 0 0 0 -34px;
+          width: min(100%, 440px);
+        }
+        .mv-links {
+          margin: 0;
+        }
+        .cards {
+          grid-column: 2;
+          grid-row: 1 / span 3;
+        }
+        html.mv {
+          --maxw: 1240px;
+        }
+        html.mv main {
+          display: block;
+          padding: 0;
+        }
+        html.mv .hero {
+          position: absolute;
+          /* The column ends short of the watch, so the text wraps beside it at any size. */
+          --d: min(78svh, 45vw);
+          --from: max(0px, calc(50vw - var(--maxw) / 2));
+          left: var(--from);
+          top: 47%;
+          transform: translateY(-50%);
+          width: calc(72.5vw - var(--d) * 0.53 - var(--from) - clamp(20px, 3vw, 56px));
+          margin: 0;
+          padding: 0 0 0 var(--gutter);
+        }
+        html.mv .hero h1 {
+          font-size: clamp(34px, 4vw, 62px);
+          text-wrap: balance;
+        }
+        html.mv .lede {
+          margin-top: 22px;
+          font-size: 18px;
+        }
+        /* Under the text column, where the cookie notice does not cover it. */
+        html.mv .mv-hint {
+          align-items: flex-start;
+          gap: 10px;
+          left: calc(max(0px, 50vw - var(--maxw) / 2) + var(--gutter));
+          right: auto;
+          bottom: 84px;
+        }
+        html.mv.mv-off .mv-links {
+          left: calc(max(0px, 50vw - var(--maxw) / 2) + var(--gutter));
+          right: 54%; /* wrap before the watch */
+          bottom: 116px;
+          justify-content: flex-start;
+        }
+        html.mv .mv-still {
+          --d: min(78svh, 45vw);
+          left: 72.5%;
+          top: 50%;
+        }
+        html.mv .mv-links {
+          left: max(var(--gutter), calc(50% - var(--maxw) / 2 + var(--gutter)));
+          right: max(var(--gutter), calc(50% - var(--maxw) / 2 + var(--gutter)));
+          grid-template: none / repeat(5, minmax(0, 1fr));
+          align-content: center;
+          gap: 26px;
+        }
+        html.mv .mv-links a,
+        html.mv .mv-links a:nth-child(even) {
+          display: block;
+          text-align: center;
+          padding: 0 0 12px;
+        }
+        html.mv .mv-links b {
+          margin-top: 26px;
+        }
+        html.mv .cards {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg class="backdrop" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <circle
+        cx="20"
+        cy="20"
+        r="18.5"
+        stroke="currentColor"
+        stroke-width="0.5"
+      />
+      <circle cx="20" cy="20" r="14" stroke="currentColor" stroke-width="0.5" />
+      <line
+        x1="20"
+        y1="20"
+        x2="30.5"
+        y2="9.5"
+        stroke="currentColor"
+        stroke-width="0.6"
+        stroke-linecap="round"
+      />
+      <circle cx="20" cy="20" r="1.4" fill="currentColor" />
+    </svg>
+
+    <header class="mast">
+      <div class="mast-in">
+        <a class="brandmark" href="/" aria-label="Tick ticker home">
+          <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+            <circle
+              cx="20"
+              cy="20"
+              r="18.5"
+              fill="none"
+              stroke="var(--paper-line-strong)"
+            />
+            <line
+              x1="20"
+              y1="20"
+              x2="30.5"
+              y2="9.5"
+              stroke="var(--accent)"
+              stroke-width="1.6"
+              stroke-linecap="round"
+            />
+            <circle cx="20" cy="20" r="2.1" fill="var(--accent)" />
+          </svg>
+          <b>Tick ticker</b>
+        </a>
+      </div>
+    </header>
+
+    <main id="main">
+      <div class="mv-track" id="movement">
+      <div class="mv-pin">
+      <div class="hero">
+        <h1>The watch world, in data and words.</h1>
+        <p class="lede">
+          Win-probability rankings for the Grand Prix d'Horlogerie de Genève,
+          every Only Watch auction result, and long-form writing on the wider
+          watch world.
+        </p>
+        <button type="button" class="mv-play">
+          <svg viewBox="0 0 11 12" fill="currentColor" aria-hidden="true"><path d="M0 0v12l11-6z" /></svg>
+          Play animation
+        </button>
+      </div>
+      <canvas aria-hidden="true"></canvas>
+      <picture>
+        <source
+          type="image/avif"
+          srcset="/movement/still-640.avif 640w, /movement/still-1000.avif 1000w"
+          sizes="(min-width: 900px) min(97.5vh, 56.25vw), min(117.5vw, 65vh)"
+        />
+        <img
+          class="mv-still"
+          src="/movement/still.webp"
+          width="1000"
+          height="1000"
+          fetchpriority="high"
+          alt="An openworked mechanical watch movement with blued hands, brass wheels and a chapter ring"
+        />
+      </picture>
+      <nav class="mv-links" aria-label="Tick ticker sites">
+        <a href="https://gphg.tick-ticker.com" rel="noopener"
+          ><span class="mv-wheel"></span
+          ><span><b>GPHG Index</b><small>Who wins each prize</small></span></a
+        >
+        <a href="https://onlywatch.tick-ticker.com" rel="noopener"
+          ><span class="mv-wheel"></span
+          ><span><b>Only Watch Index</b><small>Every lot since 2005</small></span></a
+        >
+        <a href="https://prices.tick-ticker.com" rel="noopener"
+          ><span class="mv-wheel"></span
+          ><span><b>Prices and brands</b><small>The watch brand registry</small></span></a
+        >
+        <a href="https://social.tick-ticker.com" rel="noopener"
+          ><span class="mv-wheel"></span
+          ><span><b>Watches on Social</b><small>The view from social media</small></span></a
+        >
+        <a href="https://blog.tick-ticker.com" rel="noopener"
+          ><span class="mv-wheel"></span
+          ><span><b>The Blog</b><small>Notes and analysis</small></span></a
+        >
+      </nav>
+      <p class="mv-hint">
+        <button type="button" class="mv-scroll">
+          Scroll down
+          <svg viewBox="0 0 14 34" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 1v31M1.5 26.5 7 32l5.5-5.5" />
+          </svg>
+        </button>
+        <a href="#sections">Straight to the sites</a>
+      </p>
+      </div>
+      </div>
+
+      <nav class="cards" id="sections" aria-label="Sections">
+        <a class="card" href="https://gphg.tick-ticker.com" rel="noopener">
+          <span class="card-top">
+            <svg class="motif" viewBox="0 0 40 26" aria-hidden="true">
+              <path
+                d="M4 23 A16 16 0 0 1 36 23"
+                fill="none"
+                stroke="var(--paper-line-strong)"
+                stroke-width="3"
+                stroke-linecap="round"
+              />
+              <path
+                d="M4 23 A16 16 0 0 1 25 7"
+                fill="none"
+                stroke="var(--accent)"
+                stroke-width="3"
+                stroke-linecap="round"
+              />
+              <line
+                x1="20"
+                y1="23"
+                x2="26"
+                y2="11"
+                stroke="var(--accent-deep)"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+              <circle cx="20" cy="23" r="2.3" fill="var(--accent-deep)" />
+            </svg>
+            <span class="chip">Predictions</span>
+          </span>
+          <span class="title">GPHG Index</span>
+          <span class="desc"
+            >A statistical model's odds on who wins each prize at the Grand Prix
+            d'Horlogerie de Genève.</span
+          >
+        </a>
+        <a class="card" href="https://onlywatch.tick-ticker.com" rel="noopener">
+          <span class="card-top">
+            <svg class="motif" viewBox="0 0 40 26" aria-hidden="true">
+              <line
+                x1="4"
+                y1="23"
+                x2="36"
+                y2="23"
+                stroke="var(--paper-line-strong)"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+              <line
+                x1="9"
+                y1="23"
+                x2="9"
+                y2="17"
+                stroke="var(--paper-line-strong)"
+                stroke-width="4"
+                stroke-linecap="round"
+              />
+              <line
+                x1="17"
+                y1="23"
+                x2="17"
+                y2="13"
+                stroke="var(--accent)"
+                stroke-width="4"
+                stroke-linecap="round"
+              />
+              <line
+                x1="25"
+                y1="23"
+                x2="25"
+                y2="5"
+                stroke="var(--accent-deep)"
+                stroke-width="4"
+                stroke-linecap="round"
+              />
+              <line
+                x1="33"
+                y1="23"
+                x2="33"
+                y2="11"
+                stroke="var(--accent)"
+                stroke-width="4"
+                stroke-linecap="round"
+              />
+            </svg>
+            <span class="chip">Auction data</span>
+          </span>
+          <span class="title">Only Watch Index</span>
+          <span class="desc"
+            >Every lot, estimate and hammer price from the Only Watch charity
+            auctions, 2005–2024.</span
+          >
+        </a>
+        <a class="card" href="https://blog.tick-ticker.com" rel="noopener">
+          <span class="card-top">
+            <svg class="motif" viewBox="0 0 40 26" aria-hidden="true">
+              <line
+                x1="4"
+                y1="7"
+                x2="36"
+                y2="7"
+                stroke="var(--paper-line-strong)"
+                stroke-width="3"
+                stroke-linecap="round"
+              />
+              <line
+                x1="4"
+                y1="14"
+                x2="36"
+                y2="14"
+                stroke="var(--paper-line-strong)"
+                stroke-width="3"
+                stroke-linecap="round"
+              />
+              <line
+                x1="4"
+                y1="21"
+                x2="22"
+                y2="21"
+                stroke="var(--accent)"
+                stroke-width="3"
+                stroke-linecap="round"
+              />
+            </svg>
+            <span class="chip">Journal</span>
+          </span>
+          <span class="title">The Blog</span>
+          <span class="desc"
+            >Notes and analysis on watchmaking — from the grandes maisons to
+            microbrands.</span
+          >
+        </a>
+      </nav>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        © Tick ticker · <a href="/privacy">Privacy</a> ·
+        <button type="button" class="linkbtn" data-tt-consent>Cookie settings</button>
+      </div>
+    </footer>
+    <script>
+      // Tell the styles how much of the screen the cookie notice (/consent.js) takes up.
+      new MutationObserver(function (_, seen) {
+        var notice = document.querySelector('body > [aria-label="Cookie choices"]');
+        if (!notice) return;
+        seen.disconnect();
+        new ResizeObserver(function () {
+          var up = notice.offsetHeight; // 0 once a choice hides it
+          document.documentElement.style.setProperty("--notice", (up && up + 16) + "px");
+        }).observe(notice);
+      }).observe(document.body, { childList: true });
+    </script>
+    <script>
+      // Fetch the movement once the page itself is done; until then the still picture shows.
+      (function (d) {
+        function load() {
+          import("/movement/movement.js")
+            .then(function (m) {
+              return m.start(document.getElementById("movement"));
+            })
+            .catch(function () {
+              d.classList.add("mv-off");
+            });
+        }
+        function idle() {
+          window.requestIdleCallback ? requestIdleCallback(load, { timeout: 1500 }) : setTimeout(load, 200);
+        }
+        if (d.classList.contains("mv")) {
+          document.readyState === "complete" ? idle() : addEventListener("load", idle);
+        } else if (d.classList.contains("mv-can")) {
+          document.querySelector(".mv-play").addEventListener("click", function () {
+            d.classList.replace("mv-can", "mv");
+            scrollTo(0, 0);
+            document.querySelector(".mv-scroll").focus({ preventScroll: true });
+            load();
+          });
+        }
+      })(document.documentElement);
+    </script>
+  </body>
+</html>
