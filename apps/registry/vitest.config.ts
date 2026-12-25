@@ -1,12 +1,12 @@
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  // Load .md as a plain string, as wrangler's Text rule does in the Worker.
+  // Load .md and .js.txt as plain strings, as wrangler's Text rule does in the Worker.
   plugins: [
     {
       name: 'md-as-text',
       transform(code, id) {
-        if (id.endsWith('.md')) return { code: `export default ${JSON.stringify(code)};`, map: null };
+        if (id.endsWith('.md') || id.endsWith('.js.txt')) return { code: `export default ${JSON.stringify(code)};`, map: null };
       },
     },
   ],
